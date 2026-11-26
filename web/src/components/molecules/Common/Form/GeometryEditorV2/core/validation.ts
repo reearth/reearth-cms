@@ -311,6 +311,8 @@ export abstract class GeometryValidation {
     each: (entry: unknown, entryPath: string) => readonly GeometryIssue[],
   ): readonly GeometryIssue[] {
     if (!Array.isArray(value)) return [this.issue(path, t("Expected a list"))];
+    // Every caller's list is a geometry's parts, and the backend rejects a geometry with none.
+    if (value.length === 0) return [this.issue(path, t("A geometry can't be empty"))];
 
     return value.flatMap((entry, i) => each(entry, `${path}[${i}]`));
   }
