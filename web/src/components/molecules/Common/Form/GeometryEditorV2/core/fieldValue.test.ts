@@ -82,9 +82,34 @@ describe("readFieldValue / writeFieldValue", () => {
     expect(writeFieldValue(store.getSnapshot().collection, false, result.originals)).toBe(precise);
   });
 
-  test("multiple: a value that isn't a list reads as an empty document", () => {
+  test("multiple: a single stored geometry is read as a one-entry list", () => {
     const result = readFieldValue(POINT, true);
-    expect(result.ok && result.collection.features).toEqual([]);
+    if (!result.ok) throw new Error("expected ok");
+    expect(result.collection.features).toHaveLength(1);
+    expect(writeFieldValue(result.collection, true, result.originals)).toEqual([POINT]);
+  });
+
+  test("multiple: a single legacy string is read as a one-entry list", () => {
+    const result = readFieldValue(JSON.stringify(POINT), true);
+    if (!result.ok) throw new Error("expected ok");
+    expect(result.collection.features).toHaveLength(1);
+  });
+
+  test.each<StoredValue>([undefined, null, ""])(
+    "multiple: %j reads as an empty document",
+    value => {
+      const result = readFieldValue(value, true);
+      if (!result.ok) throw new Error("expected ok");
+      expect(result.collection.features).toEqual([]);
+    },
+  );
+
+  test("multiple: an invalid single value is reported against its entry, raw value kept", () => {
+    const result = readFieldValue({ type: "Point", coordinates: [35.68, 139.76] }, true);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues[0].path).toBe("[0].coordinates");
+    expect(result.text).toContain("139.76");
   });
 
   test("invalid stored values are reported with the raw value kept", () => {
