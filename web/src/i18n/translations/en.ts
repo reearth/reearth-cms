@@ -38,6 +38,7 @@ export default {
   "A bbox's lowest altitude can't be above its highest": "",
   "A bbox's south edge can't be north of its north edge": "",
   "A bidirectional relationship where two items refer to each other": "",
+  "A geometry can't be empty": "",
   "A geometry needs a type": "",
   "A GeometryCollection can't contain another GeometryCollection": "",
   "A line needs at least 2 vertices.": "",
