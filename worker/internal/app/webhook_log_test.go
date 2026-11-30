@@ -84,7 +84,7 @@ func TestWebhookHandler_LogsOmitSecret(t *testing.T) {
 			log.SetOutput(&out)
 			t.Cleanup(func() { log.SetOutput(log.DefaultOutput) })
 
-			uc := interactor.NewUsecase(nil, &repo.Container{Webhook: &memWebhookRepo{sent: map[string]bool{}}})
+			uc := interactor.NewUsecase(&repo.Container{Webhook: &memWebhookRepo{sent: map[string]bool{}}})
 			e := initEcho(context.Background(), &ServerConfig{Config: &Config{}}, NewHandler(rhttp.NewController(uc), newTestAuth(validPayload(), nil)))
 
 			data, err := json.Marshal(map[string]any{
