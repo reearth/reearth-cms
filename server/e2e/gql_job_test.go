@@ -2,10 +2,8 @@ package e2e
 
 import (
 	"context"
-	"net/http"
 	"testing"
 
-	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
@@ -16,16 +14,6 @@ import (
 	"github.com/reearth/reearthx/account/accountdomain/user"
 	"github.com/reearth/reearthx/account/accountdomain/workspace"
 )
-
-func gqlAs(e *httpexpect.Expect, u accountdomain.UserID, query string, vars map[string]any) *httpexpect.Object {
-	return e.POST("/api/graphql").
-		WithHeader("Origin", "https://example.com").
-		WithHeader("X-Reearth-Debug-User", u.String()).
-		WithJSON(GraphQLRequest{Query: query, Variables: vars}).
-		Expect().
-		Status(http.StatusOK).
-		JSON().Object()
-}
 
 func TestGQLJob_ProjectScope(t *testing.T) {
 	pid := id.NewProjectID()
