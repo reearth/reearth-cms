@@ -18,6 +18,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/version"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
+	"github.com/samber/lo"
 )
 
 var unsupportedTypes = []value.Type{
@@ -54,6 +55,9 @@ func (c *Controller) GetItem(ctx context.Context, wsAlias, pAlias, mKey, i strin
 	}
 
 	itv := it.Value()
+	if itv.Model() != wpm.Model.ID() {
+		return Item{}, rerror.ErrNotFound
+	}
 
 	sp, err := c.usecases.Schema.FindByModel(ctx, wpm.Model.ID(), nil)
 	if err != nil {
@@ -68,7 +72,7 @@ func (c *Controller) GetItem(ctx context.Context, wsAlias, pAlias, mKey, i strin
 		}
 	}
 
-	return NewItem(itv, sp, assets, getReferencedItems(ctx, itv, sp, wpm.PublicAssets)), nil
+	return NewItem(itv, sp, assets, getReferencedItems(ctx, itv, sp, wpm.PublicModels, wpm.PublicAssets)), nil
 }
 
 func (c *Controller) GetPublicItems(ctx context.Context, wsAlias, pAlias, mKey, ext string, p *usecasex.Pagination, w io.Writer) error {
@@ -112,8 +116,7 @@ func (c *Controller) GetPublicItems(ctx context.Context, wsAlias, pAlias, mKey, 
 	return nil
 }
 
-func getReferencedItems(ctx context.Context, i *item.Item, sp *schema.Package, prp bool) []Item {
-	op := adapter.Operator(ctx)
+func getReferencedItems(ctx context.Context, i *item.Item, sp *schema.Package, publicModels id.ModelIDList, prp bool) []Item {
 	uc := adapter.Usecases(ctx)
 
 	if i == nil {
@@ -128,8 +131,14 @@ func getReferencedItems(ctx context.Context, i *item.Item, sp *schema.Package, p
 	}
 
 	// Step 2: Batch load all referenced items
-	referencedItems, err := uc.Item.FindByIDs(ctx, refItemIDs, op)
-	if err != nil || len(referencedItems) == 0 {
+	referencedItems, err := uc.Item.FindPublicByIDs(ctx, refItemIDs, nil)
+	if err != nil {
+		return nil
+	}
+	referencedItems = lo.Filter(referencedItems, func(ii item.Versioned, _ int) bool {
+		return publicModels.Has(ii.Value().Model())
+	})
+	if len(referencedItems) == 0 {
 		return nil
 	}
 

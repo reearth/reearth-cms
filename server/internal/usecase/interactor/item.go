@@ -75,6 +75,10 @@ func (i Item) FindPublicByID(ctx context.Context, itemID id.ItemID, _ *usecase.O
 	return i.repos.Item.FindByID(ctx, itemID, version.Public.Ref())
 }
 
+func (i Item) FindPublicByIDs(ctx context.Context, ids id.ItemIDList, _ *usecase.Operator) (item.VersionedList, error) {
+	return i.repos.Item.FindByIDs(ctx, ids, version.Public.Ref())
+}
+
 func (i Item) FindByIDs(ctx context.Context, ids id.ItemIDList, _ *usecase.Operator) (item.VersionedList, error) {
 	items, err := i.repos.Item.FindByIDs(ctx, ids, nil)
 	if err != nil {
