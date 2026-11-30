@@ -176,6 +176,25 @@ func TestItem_FindByIDs(t *testing.T) {
 	}
 }
 
+func TestItem_FindPublicByIDs(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db := memory.New()
+	newItem := func() *item.Item {
+		it := item.New().NewID().Schema(id.NewSchemaID()).Model(id.NewModelID()).Project(id.NewProjectID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
+		require.NoError(t, db.Item.Save(ctx, it))
+		return it
+	}
+	published := newItem()
+	draft := newItem()
+	require.NoError(t, db.Item.UpdateRef(ctx, published.ID(), version.Public, version.Latest.OrVersion().Ref()))
+
+	got, err := NewItem(db, nil).FindPublicByIDs(ctx, id.ItemIDList{published.ID(), draft.ID()}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []id.ItemID{published.ID()}, lo.Map(got, func(v item.Versioned, _ int) id.ItemID { return v.Value().ID() }))
+}
+
 func TestItem_FindBySchema(t *testing.T) {
 	uid := accountdomain.NewUserID()
 	wid := accountdomain.NewWorkspaceID()
