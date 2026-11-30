@@ -33,11 +33,11 @@ func (h Handler) WebhookHandler() echo.HandlerFunc {
 		}
 
 		if err := h.Controller.WebhookController.Webhook(c.Request().Context(), &webhook); err != nil {
-			log.Errorf("failed to send webhook. webhook: %#v err:%s", webhook, err.Error())
+			log.Errorf("failed to send webhook: event=%s webhook=%s host=%s err:%s", webhook.EventID, webhook.WebhookID, webhook.Host(), err.Error())
 			return err
 		}
 
-		log.Infof("webhook has been sent: %#v", webhook)
+		log.Infof("webhook has been sent: event=%s webhook=%s host=%s", webhook.EventID, webhook.WebhookID, webhook.Host())
 		return c.NoContent(http.StatusOK)
 	}
 }
