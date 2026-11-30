@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -45,7 +46,7 @@ func Send(ctx context.Context, w *Webhook) error {
 
 	req, err := http.NewRequestWithContext(ctx, "POST", w.URL, bytes.NewBuffer(b))
 	if err != nil {
-		return fmt.Errorf("failed to create a request: %w", err)
+		return fmt.Errorf("failed to create a request: %w", unwrapURLError(err))
 	}
 
 	now := util.Now()
@@ -55,7 +56,7 @@ func Send(ctx context.Context, w *Webhook) error {
 
 	res, err := httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("failed to send a request: %w", err)
+		return fmt.Errorf("failed to send a request to %s: %w", w.Host(), unwrapURLError(err))
 	}
 	defer func(Body io.ReadCloser) {
 		err := Body.Close()
@@ -65,7 +66,7 @@ func Send(ctx context.Context, w *Webhook) error {
 	}(res.Body)
 
 	if res.StatusCode > 300 {
-		return fmt.Errorf("ERROR: id=%s, url=%s, status=%d", w.EventID, w.URL, res.StatusCode)
+		return fmt.Errorf("ERROR: id=%s, host=%s, status=%d", w.EventID, w.Host(), res.StatusCode)
 	}
 
 	return nil
@@ -77,6 +78,13 @@ func (w Webhook) Host() string {
 		return ""
 	}
 	return u.Host
+}
+
+func unwrapURLError(err error) error {
+	if uerr, ok := errors.AsType[*url.Error](err); ok {
+		return uerr.Err
+	}
+	return err
 }
 
 func (w Webhook) requestBody() ([]byte, error) {
