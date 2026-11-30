@@ -54,6 +54,14 @@ func TestWebhookHandler_LogsOmitSecret(t *testing.T) {
 		s.Close()
 		return s.URL
 	}
+	malformedRedirect := func(t *testing.T) string {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", "/services/T000/B000/"+pathToken+"%zz?token="+queryToken)
+			w.WriteHeader(http.StatusFound)
+		}))
+		t.Cleanup(s.Close)
+		return s.URL
+	}
 	withTokens := func(base string) string {
 		u, err := url.Parse(base)
 		require.NoError(t, err)
@@ -73,6 +81,7 @@ func TestWebhookHandler_LogsOmitSecret(t *testing.T) {
 		{name: "sent with url tokens", url: func(t *testing.T) string { return withTokens(receiver(t, http.StatusOK)) }, code: http.StatusOK},
 		{name: "receiver error with url tokens", url: func(t *testing.T) string { return withTokens(receiver(t, http.StatusInternalServerError)) }, code: http.StatusBadRequest},
 		{name: "host down with url tokens", url: func(t *testing.T) string { return withTokens(down(t)) }, code: http.StatusBadRequest},
+		{name: "malformed redirect with location tokens", url: func(t *testing.T) string { return malformedRedirect(t) + "/hook" }, code: http.StatusBadRequest},
 		{name: "invalid url with tokens", url: func(t *testing.T) string { return strings.Replace(withTokens(down(t)), "?", "%zz?", 1) }, code: http.StatusBadRequest},
 	}
 

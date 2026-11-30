@@ -143,6 +143,18 @@ func TestSend_ErrorOmitsURLSecrets(t *testing.T) {
 		s.Close()
 		return withTokens(t, s.URL)
 	}
+	badLocation := "/services/T000/B000/" + pathToken + "%zz?token=" + queryToken
+	malformedRedirect := func(t *testing.T) string {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", badLocation)
+			w.WriteHeader(http.StatusFound)
+		}))
+		t.Cleanup(s.Close)
+		return withTokens(t, s.URL)
+	}
+	badPort := func(t *testing.T) string {
+		return strings.Replace(down(t), "127.0.0.1:", "127.0.0.1:x9z1", 1)
+	}
 
 	tests := []struct {
 		name     string
@@ -150,6 +162,7 @@ func TestSend_ErrorOmitsURLSecrets(t *testing.T) {
 		ctx      func() context.Context
 		wantHost bool
 		wantIs   error
+		absent   []string
 	}{
 		{name: "receiver error", url: func(t *testing.T) string { return receiver(t, http.StatusInternalServerError) }, wantHost: true},
 		{name: "host down", url: down, wantHost: true},
@@ -158,7 +171,9 @@ func TestSend_ErrorOmitsURLSecrets(t *testing.T) {
 			cancel()
 			return ctx
 		}, wantHost: true, wantIs: context.Canceled},
-		{name: "unparseable url", url: func(t *testing.T) string { return strings.Replace(down(t), "?", "%zz?", 1) }},
+		{name: "unparseable url", url: func(t *testing.T) string { return strings.Replace(down(t), "?", "%zz?", 1) }, absent: []string{"%zz", "/services", "hook-user", "token="}},
+		{name: "bad port", url: badPort, absent: []string{"x9z1", "/services", "hook-user", "token="}},
+		{name: "malformed redirect", url: malformedRedirect, wantHost: true, absent: []string{badLocation, "%zz", "/services", "token="}},
 	}
 
 	for _, tt := range tests {
@@ -171,7 +186,7 @@ func TestSend_ErrorOmitsURLSecrets(t *testing.T) {
 
 			err := Send(ctx, &Webhook{URL: hookURL, Secret: "secret", EventID: "ev-synthetic-01"})
 			require.Error(t, err)
-			for _, s := range []string{password, pathToken, queryToken} {
+			for _, s := range append([]string{password, pathToken, queryToken}, tt.absent...) {
 				assert.NotContains(t, err.Error(), s)
 			}
 			if tt.wantHost {
