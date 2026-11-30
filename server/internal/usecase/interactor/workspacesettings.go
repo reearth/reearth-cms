@@ -12,6 +12,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
 	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
+	"github.com/samber/lo"
 )
 
 type WorkspaceSettings struct {
@@ -38,6 +39,11 @@ func (ws *WorkspaceSettings) Fetch(ctx context.Context, wid accountdomain.Worksp
 		if err := doCheckPermission(ctx, ws.gateways, rbac.ResourceWorkspaceSettings, rbac.ActionRead, wid...); err != nil {
 			return nil, err
 		}
+	}
+	if !lo.EveryBy(wid, func(id accountdomain.WorkspaceID) bool {
+		return op.IsReadableWorkspace(id)
+	}) {
+		return nil, interfaces.ErrOperationDenied
 	}
 	return ws.repos.WorkspaceSettings.FindByIDs(ctx, wid)
 }
