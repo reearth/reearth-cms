@@ -30,28 +30,34 @@ func NewJob(r *repo.Container, g *gateway.Container) interfaces.Job {
 	}
 }
 
-func (i *Job) FindByID(ctx context.Context, jobID id.JobID, _ *usecase.Operator) (*job.Job, error) {
+func (i *Job) FindByID(ctx context.Context, jobID id.JobID, op *usecase.Operator) (*job.Job, error) {
 	j, err := i.repos.Job.FindByID(ctx, jobID)
 	if err != nil {
 		return nil, err
 	}
-	if j == nil {
+	if j == nil || !op.IsReadableProject(j.ProjectID()) {
 		return nil, ErrJobNotFound
 	}
 	return j, nil
 }
 
-func (i *Job) FindByProject(ctx context.Context, projectID id.ProjectID, jobType *job.Type, status *job.Status, _ *usecase.Operator) ([]*job.Job, error) {
+func (i *Job) FindByProject(ctx context.Context, projectID id.ProjectID, jobType *job.Type, status *job.Status, op *usecase.Operator) ([]*job.Job, error) {
+	if !op.IsReadableProject(projectID) {
+		return nil, rerror.ErrNotFound
+	}
 	return i.repos.Job.FindByProject(ctx, projectID, jobType, status)
 }
 
-func (i *Job) Cancel(ctx context.Context, jobID id.JobID, _ *usecase.Operator) (*job.Job, error) {
+func (i *Job) Cancel(ctx context.Context, jobID id.JobID, op *usecase.Operator) (*job.Job, error) {
 	j, err := i.repos.Job.FindByID(ctx, jobID)
 	if err != nil {
 		return nil, err
 	}
-	if j == nil {
+	if j == nil || !op.IsReadableProject(j.ProjectID()) {
 		return nil, ErrJobNotFound
+	}
+	if !op.IsWritableProject(j.ProjectID()) {
+		return nil, interfaces.ErrOperationDenied
 	}
 
 	if j.IsFinished() {
@@ -67,13 +73,12 @@ func (i *Job) Cancel(ctx context.Context, jobID id.JobID, _ *usecase.Operator) (
 	return j, nil
 }
 
-func (i *Job) Subscribe(ctx context.Context, jobID id.JobID, _ *usecase.Operator) (<-chan job.State, error) {
-	// Verify job exists
+func (i *Job) Subscribe(ctx context.Context, jobID id.JobID, op *usecase.Operator) (<-chan job.State, error) {
 	j, err := i.repos.Job.FindByID(ctx, jobID)
 	if err != nil {
 		return nil, err
 	}
-	if j == nil {
+	if j == nil || !op.IsReadableProject(j.ProjectID()) {
 		return nil, ErrJobNotFound
 	}
 
