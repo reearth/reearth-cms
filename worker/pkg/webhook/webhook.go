@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/reearth/reearthx/util"
@@ -68,6 +69,14 @@ func Send(ctx context.Context, w *Webhook) error {
 	}
 
 	return nil
+}
+
+func (w Webhook) Host() string {
+	u, err := url.Parse(w.URL)
+	if err != nil {
+		return ""
+	}
+	return u.Host
 }
 
 func (w Webhook) requestBody() ([]byte, error) {
