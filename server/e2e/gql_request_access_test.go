@@ -180,4 +180,9 @@ func TestWorkspaceSettingsAccessByOperator(t *testing.T) {
 	query := `query($id: ID!) { node(id: $id, type: WorkspaceSettings) { id } }`
 	gqlAs(e, uOutside, query, map[string]any{"id": wId.String()}).Path("$.data.node").IsNull()
 	gqlAs(e, uReader, query, map[string]any{"id": wId.String()}).Path("$.data.node.id").IsEqual(wId.String())
+
+	nodesQuery := `query($ids: [ID!]!) { nodes(id: $ids, type: WorkspaceSettings) { id } }`
+	gqlAs(e, uOutside, nodesQuery, map[string]any{"ids": []string{wId.String()}}).Path("$.errors").Array().NotEmpty()
+	gqlAs(e, uReader, nodesQuery, map[string]any{"ids": []string{wId.String(), wOutside.String()}}).Path("$.errors").Array().NotEmpty()
+	gqlAs(e, uReader, nodesQuery, map[string]any{"ids": []string{wId.String()}}).Path("$.data.nodes[0].id").IsEqual(wId.String())
 }
