@@ -123,8 +123,8 @@ func getReferencedItems(ctx context.Context, i *item.Item, sp *schema.Package, p
 		return nil
 	}
 
-	// Step 1: Collect all referenced item IDs
-	refItemIDs := item.List{i}.RefItemsIDs(*sp)
+	// Step 1: Collect referenced item IDs, only from reference fields whose target model is public
+	refItemIDs := i.RefItemsIDsByModels(*sp, publicModels)
 
 	if len(refItemIDs) == 0 {
 		return nil
@@ -135,6 +135,9 @@ func getReferencedItems(ctx context.Context, i *item.Item, sp *schema.Package, p
 	if err != nil {
 		return nil
 	}
+	// A stored reference may point at an item outside the field's target model, so check the loaded item's model too.
+	// TODO: remove this filter once item writes validate that reference values belong to the field's target model.
+	// https://www.notion.so/42816e0fb16581b1980ec65c15186611
 	referencedItems = lo.Filter(referencedItems, func(ii item.Versioned, _ int) bool {
 		return publicModels.Has(ii.Value().Model())
 	})
