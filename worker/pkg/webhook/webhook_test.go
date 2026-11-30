@@ -8,6 +8,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestSend(t *testing.T) {
@@ -106,4 +109,85 @@ func TestWebhook_requestBody(t *testing.T) {
 func TestSign(t *testing.T) {
 	time := time.Date(2022, 10, 10, 1, 1, 1, 1, time.UTC)
 	assert.Equal(t, "v1,t=1665363661,df7340aca1823ae160b7f72e3851b4d6da7c026588b467a6c59fd0f7350c1e7f", Sign([]byte("a"), []byte("b"), time, "v1"))
+}
+
+func TestWebhook_Host(t *testing.T) {
+	assert.Equal(t, "example.com:8443", Webhook{URL: "https://user:pass@example.com:8443/path?token=x"}.Host())
+	assert.Equal(t, "", Webhook{URL: "https://example.com/%zz"}.Host())
+}
+
+func TestSend_ErrorOmitsURLSecrets(t *testing.T) {
+	const (
+		password   = "synthetic-userinfo-pass-4b1e"
+		pathToken  = "synthetic-path-token-9d2c"
+		queryToken = "synthetic-query-token-6a8f"
+	)
+
+	withTokens := func(t *testing.T, base string) string {
+		u, err := url.Parse(base)
+		require.NoError(t, err)
+		u.User = url.UserPassword("hook-user", password)
+		u.Path = "/services/T000/B000/" + pathToken
+		u.RawQuery = "token=" + queryToken
+		return u.String()
+	}
+	receiver := func(t *testing.T, status int) string {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+		}))
+		t.Cleanup(s.Close)
+		return withTokens(t, s.URL)
+	}
+	down := func(t *testing.T) string {
+		s := httptest.NewServer(http.NotFoundHandler())
+		s.Close()
+		return withTokens(t, s.URL)
+	}
+
+	tests := []struct {
+		name     string
+		url      func(t *testing.T) string
+		ctx      func() context.Context
+		wantHost bool
+		wantIs   error
+	}{
+		{name: "receiver error", url: func(t *testing.T) string { return receiver(t, http.StatusInternalServerError) }, wantHost: true},
+		{name: "host down", url: down, wantHost: true},
+		{name: "canceled", url: func(t *testing.T) string { return receiver(t, http.StatusOK) }, ctx: func() context.Context {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			return ctx
+		}, wantHost: true, wantIs: context.Canceled},
+		{name: "unparseable url", url: func(t *testing.T) string { return strings.Replace(down(t), "?", "%zz?", 1) }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hookURL := tt.url(t)
+			ctx := context.Background()
+			if tt.ctx != nil {
+				ctx = tt.ctx()
+			}
+
+			err := Send(ctx, &Webhook{URL: hookURL, Secret: "secret", EventID: "ev-synthetic-01"})
+			require.Error(t, err)
+			for _, s := range []string{password, pathToken, queryToken} {
+				assert.NotContains(t, err.Error(), s)
+			}
+			if tt.wantHost {
+				u, perr := url.Parse(hookURL)
+				require.NoError(t, perr)
+				assert.Contains(t, err.Error(), u.Host)
+			}
+			if tt.wantIs != nil {
+				assert.ErrorIs(t, err, tt.wantIs)
+			}
+		})
+	}
+}
+
+func TestUnwrapURLError(t *testing.T) {
+	inner := errors.New("inner")
+	assert.Equal(t, inner, unwrapURLError(&url.Error{Op: "Post", URL: "https://example.com/?token=x", Err: inner}))
+	assert.Equal(t, inner, unwrapURLError(inner))
 }
