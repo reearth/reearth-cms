@@ -12,6 +12,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
 	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
+	"github.com/samber/lo"
 )
 
 type WorkspaceSettings struct {
@@ -39,6 +40,9 @@ func (ws *WorkspaceSettings) Fetch(ctx context.Context, wid accountdomain.Worksp
 			return nil, err
 		}
 	}
+	wid = lo.Filter(wid, func(id accountdomain.WorkspaceID, _ int) bool {
+		return op.IsReadableWorkspace(id)
+	})
 	return ws.repos.WorkspaceSettings.FindByIDs(ctx, wid)
 }
 

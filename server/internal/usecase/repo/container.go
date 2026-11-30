@@ -50,7 +50,7 @@ func (c *Container) Filtered(workspace WorkspaceFilter, project ProjectFilter) *
 		Transaction:       c.Transaction,
 		Workspace:         c.Workspace,
 		User:              c.User,
-		Request:           c.Request,
+		Request:           c.Request.Filtered(project),
 		Group:             c.Group.Filtered(project),
 		Item:              c.Item.Filtered(project),
 		View:              c.View.Filtered(project),
