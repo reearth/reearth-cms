@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -162,18 +163,24 @@ func TestSend_ErrorOmitsURLSecrets(t *testing.T) {
 		ctx      func() context.Context
 		wantHost bool
 		wantIs   error
+		wantText string
 		absent   []string
 	}{
 		{name: "receiver error", url: func(t *testing.T) string { return receiver(t, http.StatusInternalServerError) }, wantHost: true},
-		{name: "host down", url: down, wantHost: true},
+		{name: "host down", url: down, wantHost: true, wantText: "dial: connection refused"},
 		{name: "canceled", url: func(t *testing.T) string { return receiver(t, http.StatusOK) }, ctx: func() context.Context {
 			ctx, cancel := context.WithCancel(context.Background())
 			cancel()
 			return ctx
-		}, wantHost: true, wantIs: context.Canceled},
+		}, wantHost: true, wantIs: context.Canceled, wantText: "context canceled"},
+		{name: "deadline", url: func(t *testing.T) string { return receiver(t, http.StatusOK) }, ctx: func() context.Context {
+			ctx, cancel := context.WithDeadline(context.Background(), time.Unix(0, 0))
+			t.Cleanup(cancel)
+			return ctx
+		}, wantHost: true, wantIs: context.DeadlineExceeded, wantText: "deadline exceeded"},
 		{name: "unparseable url", url: func(t *testing.T) string { return strings.Replace(down(t), "?", "%zz?", 1) }, absent: []string{"%zz", "/services", "hook-user", "token="}},
 		{name: "bad port", url: badPort, absent: []string{"x9z1", "/services", "hook-user", "token="}},
-		{name: "malformed redirect", url: malformedRedirect, wantHost: true, absent: []string{badLocation, "%zz", "/services", "token="}},
+		{name: "malformed redirect", url: malformedRedirect, wantHost: true, wantText: "request failed", absent: []string{badLocation, "%zz", "/services", "token="}},
 	}
 
 	for _, tt := range tests {
@@ -197,12 +204,29 @@ func TestSend_ErrorOmitsURLSecrets(t *testing.T) {
 			if tt.wantIs != nil {
 				assert.ErrorIs(t, err, tt.wantIs)
 			}
+			assert.Contains(t, err.Error(), tt.wantText)
 		})
 	}
 }
 
-func TestUnwrapURLError(t *testing.T) {
-	inner := errors.New("inner")
-	assert.Equal(t, inner, unwrapURLError(&url.Error{Op: "Post", URL: "https://example.com/?token=x", Err: inner}))
-	assert.Equal(t, inner, unwrapURLError(inner))
+type timeoutError struct{}
+
+func (timeoutError) Error() string   { return "i/o timeout on synthetic-host" }
+func (timeoutError) Timeout() bool   { return true }
+func (timeoutError) Temporary() bool { return true }
+
+func TestSend_ErrorReason(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{name: "timeout", err: &url.Error{Op: "Post", URL: "https://synthetic-host/?token=x", Err: timeoutError{}}, want: "timeout"},
+		{name: "dns", err: &url.Error{Op: "Post", URL: "https://synthetic-host/?token=x", Err: &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Name: "synthetic-host", Err: "no such host"}}}, want: "dial failed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, reason(tt.err))
+		})
+	}
 }

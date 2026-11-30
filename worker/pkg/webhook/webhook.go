@@ -10,8 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"time"
 
 	"github.com/reearth/reearthx/util"
@@ -46,7 +48,7 @@ func Send(ctx context.Context, w *Webhook) error {
 
 	req, err := http.NewRequestWithContext(ctx, "POST", w.URL, bytes.NewBuffer(b))
 	if err != nil {
-		return fmt.Errorf("failed to create a request: %w", unwrapURLError(err))
+		return &requestError{msg: "failed to create a request", cause: err}
 	}
 
 	now := util.Now()
@@ -56,7 +58,7 @@ func Send(ctx context.Context, w *Webhook) error {
 
 	res, err := httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("failed to send a request to %s: %w", w.Host(), unwrapURLError(err))
+		return &requestError{msg: fmt.Sprintf("failed to send a request to %s: %s", w.Host(), reason(err)), cause: err}
 	}
 	defer func(Body io.ReadCloser) {
 		err := Body.Close()
@@ -80,11 +82,32 @@ func (w Webhook) Host() string {
 	return u.Host
 }
 
-func unwrapURLError(err error) error {
-	if uerr, ok := errors.AsType[*url.Error](err); ok {
-		return uerr.Err
+type requestError struct {
+	msg   string
+	cause error
+}
+
+func (e *requestError) Error() string { return e.msg }
+
+func (e *requestError) Unwrap() error { return e.cause }
+
+func reason(err error) string {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return "context canceled"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "deadline exceeded"
 	}
-	return err
+	if nerr, ok := errors.AsType[net.Error](err); ok && nerr.Timeout() {
+		return "timeout"
+	}
+	if operr, ok := errors.AsType[*net.OpError](err); ok {
+		if serr, ok := errors.AsType[*os.SyscallError](operr.Err); ok {
+			return operr.Op + ": " + serr.Err.Error()
+		}
+		return operr.Op + " failed"
+	}
+	return "request failed"
 }
 
 func (w Webhook) requestBody() ([]byte, error) {
