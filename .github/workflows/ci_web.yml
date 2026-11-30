@@ -20,7 +20,7 @@ jobs:
         working-directory: web
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - name: Checkout
@@ -51,7 +51,7 @@ jobs:
         working-directory: web
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - name: Checkout
@@ -84,7 +84,7 @@ jobs:
         working-directory: web
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - name: Checkout
@@ -121,7 +121,7 @@ jobs:
         working-directory: web
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - name: Checkout

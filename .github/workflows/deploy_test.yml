@@ -47,7 +47,7 @@ jobs:
       id-token: write # To authenticate with Google Cloud using OIDC
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -87,7 +87,7 @@ jobs:
       id-token: write # To authenticate with Google Cloud using OIDC
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -121,7 +121,7 @@ jobs:
       id-token: write # To authenticate with Google Cloud using OIDC
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
