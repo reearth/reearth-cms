@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
+	"strings"
 	"testing"
 
 	rhttp "github.com/reearth/reearth-cms/worker/internal/adapter/http"
@@ -35,33 +35,60 @@ func (r *memWebhookRepo) Delete(_ context.Context, id string) error {
 }
 
 func TestWebhookHandler_LogsOmitSecret(t *testing.T) {
-	const secret = "synthetic-webhook-secret-7f3a9c"
+	const (
+		secret     = "synthetic-webhook-secret-7f3a9c"
+		password   = "synthetic-userinfo-pass-4b1e"
+		pathToken  = "synthetic-path-token-9d2c"
+		queryToken = "synthetic-query-token-6a8f"
+	)
+
+	receiver := func(t *testing.T, status int) string {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+		}))
+		t.Cleanup(s.Close)
+		return s.URL
+	}
+	down := func(t *testing.T) string {
+		s := httptest.NewServer(http.NotFoundHandler())
+		s.Close()
+		return s.URL
+	}
+	withTokens := func(base string) string {
+		u, err := url.Parse(base)
+		require.NoError(t, err)
+		u.User = url.UserPassword("hook-user", password)
+		u.Path = "/services/T000/B000/" + pathToken
+		u.RawQuery = "token=" + queryToken
+		return u.String()
+	}
 
 	tests := []struct {
-		name   string
-		status int
-		code   int
+		name string
+		url  func(t *testing.T) string
+		code int
 	}{
-		{name: "sent", status: http.StatusOK, code: http.StatusOK},
-		{name: "receiver error", status: http.StatusInternalServerError, code: http.StatusBadRequest},
+		{name: "sent", url: func(t *testing.T) string { return receiver(t, http.StatusOK) + "/hook" }, code: http.StatusOK},
+		{name: "receiver error", url: func(t *testing.T) string { return receiver(t, http.StatusInternalServerError) + "/hook" }, code: http.StatusBadRequest},
+		{name: "sent with url tokens", url: func(t *testing.T) string { return withTokens(receiver(t, http.StatusOK)) }, code: http.StatusOK},
+		{name: "receiver error with url tokens", url: func(t *testing.T) string { return withTokens(receiver(t, http.StatusInternalServerError)) }, code: http.StatusBadRequest},
+		{name: "host down with url tokens", url: func(t *testing.T) string { return withTokens(down(t)) }, code: http.StatusBadRequest},
+		{name: "invalid url with tokens", url: func(t *testing.T) string { return strings.Replace(withTokens(down(t)), "?", "%zz?", 1) }, code: http.StatusBadRequest},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				w.WriteHeader(tt.status)
-			}))
-			defer receiver.Close()
+			hookURL := tt.url(t)
 
 			var out bytes.Buffer
 			log.SetOutput(&out)
-			t.Cleanup(func() { log.SetOutput(os.Stderr) })
+			t.Cleanup(func() { log.SetOutput(log.DefaultOutput) })
 
 			uc := interactor.NewUsecase(nil, &repo.Container{Webhook: &memWebhookRepo{sent: map[string]bool{}}})
 			e := initEcho(context.Background(), &ServerConfig{Config: &Config{}}, NewHandler(rhttp.NewController(uc), newTestAuth(validPayload(), nil)))
 
 			data, err := json.Marshal(map[string]any{
-				"url":       receiver.URL + "/hook",
+				"url":       hookURL,
 				"secret":    secret,
 				"webhookId": "wh-synthetic-01",
 				"eventId":   "ev-synthetic-01",
@@ -80,11 +107,15 @@ func TestWebhookHandler_LogsOmitSecret(t *testing.T) {
 
 			assert.Equal(t, tt.code, rec.Code)
 			logs := out.String()
-			assert.NotContains(t, logs, secret)
-			u, err := url.Parse(receiver.URL)
-			require.NoError(t, err)
-			for _, want := range []string{"ev-synthetic-01", "wh-synthetic-01", u.Host} {
+			for _, s := range []string{secret, password, pathToken, queryToken} {
+				assert.NotContains(t, logs, s)
+				assert.NotContains(t, rec.Body.String(), s)
+			}
+			for _, want := range []string{"ev-synthetic-01", "wh-synthetic-01"} {
 				assert.Contains(t, logs, want)
+			}
+			if u, err := url.Parse(hookURL); err == nil {
+				assert.Contains(t, logs, u.Host)
 			}
 		})
 	}
