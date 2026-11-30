@@ -40,9 +40,11 @@ func (ws *WorkspaceSettings) Fetch(ctx context.Context, wid accountdomain.Worksp
 			return nil, err
 		}
 	}
-	wid = lo.Filter(wid, func(id accountdomain.WorkspaceID, _ int) bool {
+	if !lo.EveryBy(wid, func(id accountdomain.WorkspaceID) bool {
 		return op.IsReadableWorkspace(id)
-	})
+	}) {
+		return nil, interfaces.ErrOperationDenied
+	}
 	return ws.repos.WorkspaceSettings.FindByIDs(ctx, wid)
 }
 
