@@ -18,7 +18,7 @@ jobs:
     if: github.ref == 'refs/heads/release'
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
       - name: Set up git config
@@ -26,7 +26,7 @@ jobs:
           git config --global user.name ${{ vars.GH_APP_USER }}
           git config --global user.email ${{ vars.GH_APP_ID }}+${{ vars.GH_APP_USER }}[bot]@users.noreply.github.com
       # The default GITHUB_TOKEN cannot push to release/main, so push with the GitHub App token as stage.yml does.
-      - uses: actions/create-github-app-token@v3.2.0
+      - uses: actions/create-github-app-token@v3.4.0
         id: app-token
         with:
           app-id: ${{ vars.GH_APP_ID }}
