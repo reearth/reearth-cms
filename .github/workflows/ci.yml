@@ -3,9 +3,21 @@ on:
   push:
     branches: [main, release]
   pull_request:
+permissions:
+  contents: read
+# Cancel superseded runs on PRs only. Pushes to main/release get a unique group
+# (run_id) so every commit still builds and deploys.
+# Known trade-off: a new push can cancel deploy-web-pr mid-deploy. GitHub cannot
+# exempt a single job from run cancellation. If the newer run comes from a push
+# (synchronize), it redeploys the same pr-<number> preview tag; other events
+# (e.g. reopened) do not, and the preview stays stale until the next push.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       web: ${{ steps.web.outputs.any_modified }}
       server: ${{ steps.server.outputs.any_modified }}
@@ -89,29 +101,47 @@ jobs:
 
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Every job whose failure would otherwise skip downstream work must be listed
+    # here, or that failure turns into "skipped" and the check passes silently.
+    # Left out on purpose:
+    # - build-web-pr / deploy-web-pr: the required check should not wait for the
+    #   PR preview Docker build.
+    # - deploy-*: deploy-web runs the E2E smoke suite, which shares a
+    #   non-cancelling concurrency group with the nightly E2E run. Gating on it
+    #   would leave `ci` pending for hours or failing for a good commit.
+    #   Deploy failures still mark the workflow run as failed.
     needs:
       - prepare
+      - build-prepare
       - ci-actions-lock
       - ci-web
       - ci-server
       - ci-worker
-    # Always run: a skipped required check counts as passing, so this job must
-    # fail itself when a dependency failed. Skipped dependencies are fine.
-    if: always()
+      - build-web
+      - build-server
+      - build-worker
+    # Skipped is OK (component unchanged); failure or cancelled is not.
+    # !cancelled() keeps a superseded run from posting a stale failure, while a
+    # job that hits its timeout still fails this check via "Check results".
+    if: ${{ !cancelled() }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >+
-      - name: Check dependency results
+      - name: Check results
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+        run: |
+          echo "One or more CI jobs failed or were cancelled: ${{ join(needs.*.result, ', ') }}"
+          exit 1
       - run: echo OK
 
   build-prepare:
     needs: prepare
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       build: ${{ steps.prepare.outputs.build }}
       sha_short: ${{ steps.prepare.outputs.sha_short }}
@@ -158,7 +188,7 @@ jobs:
 
   build-server:
     needs: [prepare, build-prepare]
-    if: needs.prepare.outputs.server == 'true'
+    if: ${{ needs.prepare.outputs.server == 'true' && github.event_name == 'push' }}
     uses: ./.github/workflows/build_server.yml
     with:
       name: ${{ needs.build-prepare.outputs.name }}
@@ -171,7 +201,7 @@ jobs:
 
   build-worker:
     needs: [prepare, build-prepare]
-    if: needs.prepare.outputs.worker == 'true'
+    if: ${{ needs.prepare.outputs.worker == 'true' && github.event_name == 'push' }}
     uses: ./.github/workflows/build_worker.yml
     with:
       name: ${{ needs.build-prepare.outputs.name }}
@@ -203,6 +233,7 @@ jobs:
   deploy-web-pr:
     needs: [build-web-pr, build-prepare]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       preview_url: ${{ steps.deploy.outputs.url }}
     permissions:

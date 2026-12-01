@@ -10,10 +10,13 @@ env:
   WORKER_IMAGE: reearth/reearth-cms-worker:nightly
   WORKER_IMAGE_AWS: reearth-cms-test-worker:latest
 
+permissions:
+  contents: read
 jobs:
   deploy_web:
     name: Deploy web to AWS
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: web
@@ -64,6 +67,7 @@ jobs:
   deploy_server:
     name: Deploy server to AWS
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
@@ -95,6 +99,7 @@ jobs:
   deploy_worker:
     name: Deploy worker to AWS
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0

@@ -11,10 +11,13 @@ on:
           - patch
           - minor
           - major
+permissions:
+  contents: read
 jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/release'
     steps:
       - name: Harden Runner

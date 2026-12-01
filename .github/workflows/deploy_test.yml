@@ -38,9 +38,12 @@ on:
       REEARTH_WEB_E2E_PASSWORD:
         required: false
 
+permissions:
+  contents: read
 jobs:
   deploy_server:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event.repository.full_name == 'reearth/reearth-cms' && github.ref_name == 'main' && (inputs.target == 'all' || inputs.target == 'server')
     permissions:
       contents: read # To checkout
@@ -81,6 +84,7 @@ jobs:
 
   deploy_web:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event.repository.full_name == 'reearth/reearth-cms' && github.ref_name == 'main' && (inputs.target == 'all' || inputs.target == 'web')
     permissions:
       contents: read # To checkout
@@ -115,6 +119,7 @@ jobs:
 
   deploy_worker:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event.repository.full_name == 'reearth/reearth-cms' && github.ref_name == 'main' && (inputs.target == 'all' || inputs.target == 'worker')
     permissions:
       contents: read # To checkout

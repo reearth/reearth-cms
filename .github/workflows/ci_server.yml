@@ -9,6 +9,7 @@ jobs:
   ci-server-lint:
     name: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
@@ -60,6 +61,7 @@ jobs:
   ci-server-i18n:
     name: i18n
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: server
@@ -88,6 +90,7 @@ jobs:
   ci-server-test:
     name: test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       mongo:
         image: mongo:6-focal

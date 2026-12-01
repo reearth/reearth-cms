@@ -2,10 +2,13 @@ name: Stage
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
 jobs:
   stage:
     name: Stage
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
     steps:
       - name: Harden Runner

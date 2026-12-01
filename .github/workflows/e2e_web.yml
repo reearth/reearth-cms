@@ -60,10 +60,13 @@ env:
   REEARTH_CMS_E2E_BASEURL: ${{ inputs.base_url || vars.REEARTH_CMS_E2E_BASEURL }}
   REEARTH_CMS_E2E_USERNAME: ${{ secrets.REEARTH_WEB_E2E_USERNAME }}
   REEARTH_CMS_E2E_PASSWORD: ${{ secrets.REEARTH_WEB_E2E_PASSWORD }}
+permissions:
+  contents: read
 jobs:
   e2e:
     name: playwright
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 150
     concurrency:
       group: e2e-web-allure-reports
       cancel-in-progress: false

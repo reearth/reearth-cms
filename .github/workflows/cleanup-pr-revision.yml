@@ -9,6 +9,7 @@ permissions:
 jobs:
   show-github-event-info:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
@@ -39,6 +40,7 @@ jobs:
   cleanup-pr-revision-web:
     needs: [show-github-event-info]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0

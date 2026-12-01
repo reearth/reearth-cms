@@ -11,11 +11,17 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   labeler:
     name: labeler
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Fork PRs get a read-only token, so labeling would fail with a 403.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
@@ -29,6 +35,7 @@ jobs:
   title_check:
     name: title check
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
@@ -51,10 +58,14 @@ jobs:
             doesn't start with an uppercase character.
   pr_title:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs:
       - labeler
       - title_check
-    if: '!failure()'
+    # Skipped is OK (e.g. labeler on fork PRs); failure or cancelled is not.
+    # !cancelled() keeps a superseded run (edited/labeled events reuse the same
+    # commit) from posting a stale failure for this check.
+    if: ${{ !cancelled() }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
@@ -62,9 +73,17 @@ jobs:
           egress-policy: block
           allowed-endpoints: >
             api.github.com:443
+      - name: Check results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "One or more PR checks failed or were cancelled: ${{ join(needs.*.result, ', ') }}"
+          exit 1
       - run: echo OK
   assign-author:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Same as labeler: needs a writable token, which fork PRs don't get.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
