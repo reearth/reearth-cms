@@ -188,7 +188,7 @@ jobs:
 
   build-server:
     needs: [prepare, build-prepare]
-    if: needs.prepare.outputs.server == 'true'
+    if: ${{ needs.prepare.outputs.server == 'true' && github.event_name == 'push' }}
     uses: ./.github/workflows/build_server.yml
     with:
       name: ${{ needs.build-prepare.outputs.name }}
@@ -201,7 +201,7 @@ jobs:
 
   build-worker:
     needs: [prepare, build-prepare]
-    if: needs.prepare.outputs.worker == 'true'
+    if: ${{ needs.prepare.outputs.worker == 'true' && github.event_name == 'push' }}
     uses: ./.github/workflows/build_worker.yml
     with:
       name: ${{ needs.build-prepare.outputs.name }}
