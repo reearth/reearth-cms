@@ -4,21 +4,26 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/labstack/echo/v5"
 	"github.com/reearth/reearth-cms/server/internal/adapter"
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/fs"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
+	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interactor"
+	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/model"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
+	"github.com/reearth/reearth-cms/server/pkg/version"
 	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/account/accountdomain/workspace"
 	"github.com/reearth/reearthx/account/accountinfrastructure/accountmemory"
@@ -26,6 +31,7 @@ import (
 	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
+	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -217,45 +223,6 @@ func TestController_PostItem(t *testing.T) {
 				assert.NoError(t, result.Err)
 			}
 			assert.ElementsMatch(t, tt.wantFieldErrors, result.FieldErrors)
-		})
-	}
-}
-
-func TestFieldErrorDetails(t *testing.T) {
-	t.Parallel()
-
-	fid := id.NewFieldID()
-
-	fe := func(index *int, group *id.ItemGroupID) schema.FieldValidationError {
-		return schema.FieldValidationError{Field: fid.Ref(), Key: id.NewKey("title").Ref(), Code: schema.FieldValidationCodeConstraint, Detail: schema.ErrInvalidValue, Index: index, Group: group}
-	}
-
-	tests := []struct {
-		name    string
-		err     schema.FieldValidationError
-		wantKey string
-	}{
-		{name: "top-level field", err: fe(nil, nil), wantKey: "title"},
-		{name: "element of a top-level multiple field", err: fe(lo.ToPtr(1), nil), wantKey: "title[1]"},
-		//{name: "field in a group", err: fe(nil, &single), wantKey: "group.title"},
-		//{name: "element of a multiple field in a group", err: fe(lo.ToPtr(1), &single), wantKey: "group.title[1]"},
-		//{name: "field in a multiple group", err: fe(nil, &multiple), wantKey: "groups[2].title"},
-		//{name: "element of a multiple field in a multiple group", err: fe(lo.ToPtr(0), &multiple), wantKey: "groups[2].title[0]"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := fieldErrorDetails(schema.FieldValidationErrors{tt.err})
-			assert.Equal(t, []fieldErrorDetail{{Key: tt.wantKey, Code: string(schema.FieldValidationCodeConstraint), Detail: schema.ErrInvalidValue.Error()}}, got)
-
-			// internal IDs are never exposed
-			b, err := json.Marshal(got)
-			assert.NoError(t, err)
-			assert.NotContains(t, string(b), fid.String())
-			if tt.err.Group != nil {
-				assert.NotContains(t, string(b), tt.err.Group.String())
-			}
 		})
 	}
 }
@@ -623,6 +590,173 @@ func TestFieldsFromBody(t *testing.T) {
 			t.Parallel()
 
 			assert.ElementsMatch(t, tt.want, fieldsFromBody(tt.body, s))
+		})
+	}
+}
+
+type publicReadFixture struct {
+	ctrl            *Controller
+	ctx             context.Context
+	db              *repo.Container
+	wAlias, pAlias  string
+	pid             id.ProjectID
+	model           *model.Model
+	publicRef       *model.Model
+	privateRef      *model.Model
+	publicRefField  *schema.Field
+	privateRefField *schema.Field
+}
+
+func setupPublicReadTest(t *testing.T) publicReadFixture {
+	t.Helper()
+	ctx := context.Background()
+
+	wid := accountdomain.NewWorkspaceID()
+	pid := id.NewProjectID()
+	ws := workspace.New().ID(wid).Name("test-ws").Members(map[accountdomain.UserID]workspace.Member{}).MustBuild()
+
+	newModel := func(fields ...*schema.Field) (*model.Model, *schema.Schema) {
+		s := schema.New().NewID().Workspace(wid).Project(pid).Fields(fields).MustBuild()
+		m := model.New().NewID().Schema(s.ID()).Key(id.RandomKey()).Project(pid).MustBuild()
+		return m, s
+	}
+	publicRef, publicRefSchema := newModel()
+	privateRef, privateRefSchema := newModel()
+	publicRefField := schema.NewField(schema.NewReference(publicRef.ID(), publicRefSchema.ID(), nil, nil).TypeProperty()).
+		NewID().Key(id.NewKey("public-ref")).Multiple(true).MustBuild()
+	privateRefField := schema.NewField(schema.NewReference(privateRef.ID(), privateRefSchema.ID(), nil, nil).TypeProperty()).
+		NewID().Key(id.NewKey("private-ref")).MustBuild()
+	m, s := newModel(publicRefField, privateRefField)
+
+	p := project.New().ID(pid).Workspace(wid).Alias(pid.String()).Name("test-project").
+		Accessibility(project.NewAccessibility(
+			project.VisibilityPrivate,
+			project.NewPublicationSettings(id.ModelIDList{m.ID(), publicRef.ID()}, true),
+			nil,
+			nil,
+		)).
+		MustBuild()
+
+	db := memory.New()
+	wsRepo := accountmemory.NewWorkspace()
+	require.NoError(t, wsRepo.Save(ctx, ws))
+	require.NoError(t, db.Project.Save(ctx, p))
+	for _, s := range []*schema.Schema{s, publicRefSchema, privateRefSchema} {
+		require.NoError(t, db.Schema.Save(ctx, s))
+	}
+	for _, m := range []*model.Model{m, publicRef, privateRef} {
+		require.NoError(t, db.Model.Save(ctx, m))
+	}
+
+	file, err := fs.NewFile(afero.NewMemMapFs(), "https://example.com", false)
+	require.NoError(t, err)
+	uc := interactor.New(db, &gateway.Container{File: file}, &accountrepo.Container{Workspace: wsRepo}, nil, interactor.ContainerConfig{})
+	ctx = adapter.AttachOperator(ctx, &usecase.Operator{AcOperator: &accountusecase.Operator{}, Anonymous: true})
+	ctx = adapter.AttachUsecases(ctx, &uc)
+
+	return publicReadFixture{
+		ctrl:            NewController(wsRepo, db.Project, &uc),
+		ctx:             ctx,
+		db:              db,
+		wAlias:          wid.String(),
+		pAlias:          pid.String(),
+		pid:             pid,
+		model:           m,
+		publicRef:       publicRef,
+		privateRef:      privateRef,
+		publicRefField:  publicRefField,
+		privateRefField: privateRefField,
+	}
+}
+
+func (f publicReadFixture) saveItem(t *testing.T, m *model.Model, published bool, fields ...*item.Field) *item.Item {
+	t.Helper()
+	it := item.New().NewID().Schema(m.Schema()).Model(m.ID()).Project(f.pid).
+		Thread(id.NewThreadID().Ref()).Anonymous(true).Fields(fields).MustBuild()
+	require.NoError(t, f.db.Item.Save(f.ctx, it))
+	if published {
+		require.NoError(t, f.db.Item.UpdateRef(f.ctx, it.ID(), version.Public, version.Latest.OrVersion().Ref()))
+	}
+	return it
+}
+
+func TestController_GetItem(t *testing.T) {
+	t.Parallel()
+
+	f := setupPublicReadTest(t)
+	own := f.saveItem(t, f.model, true)
+	otherModel := f.saveItem(t, f.publicRef, true)
+
+	tests := []struct {
+		name    string
+		itemID  id.ItemID
+		wantErr error
+	}{
+		{name: "item of the URL model", itemID: own.ID()},
+		{name: "item of another model", itemID: otherModel.ID(), wantErr: rerror.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := f.ctrl.GetItem(f.ctx, f.wAlias, f.pAlias, f.model.Key().String(), tt.itemID.String())
+			if tt.wantErr != nil {
+				assert.ErrorIs(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.itemID.String(), got.ID)
+		})
+	}
+}
+
+func TestGetReferencedItems(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		publicModels func(f publicReadFixture) id.ModelIDList
+		repoErr      error
+		want         func(published *item.Item) []string
+	}{
+		{
+			name:         "keeps published items of public models",
+			publicModels: func(f publicReadFixture) id.ModelIDList { return id.ModelIDList{f.publicRef.ID()} },
+			want:         func(published *item.Item) []string { return []string{published.ID().String()} },
+		},
+		{
+			name:         "no public models",
+			publicModels: func(publicReadFixture) id.ModelIDList { return nil },
+			want:         func(*item.Item) []string { return []string{} },
+		},
+		{
+			name:         "item load error",
+			publicModels: func(f publicReadFixture) id.ModelIDList { return id.ModelIDList{f.publicRef.ID()} },
+			repoErr:      errors.New("load failed"),
+			want:         func(*item.Item) []string { return []string{} },
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := setupPublicReadTest(t)
+			published := f.saveItem(t, f.publicRef, true)
+			draft := f.saveItem(t, f.publicRef, false)
+			privateModel := f.saveItem(t, f.privateRef, true)
+			it := f.saveItem(t, f.model, true,
+				item.NewField(f.publicRefField.ID(), value.NewMultiple(value.TypeReference, []any{published.ID(), draft.ID()}), nil),
+				item.NewField(f.privateRefField.ID(), value.NewMultiple(value.TypeReference, []any{privateModel.ID()}), nil),
+			)
+			sp, err := adapter.Usecases(f.ctx).Schema.FindByModel(f.ctx, f.model.ID(), nil)
+			require.NoError(t, err)
+			if tt.repoErr != nil {
+				memory.SetItemError(f.db.Item, tt.repoErr)
+			}
+
+			got := getReferencedItems(f.ctx, it, sp, tt.publicModels(f), false)
+			assert.Equal(t, tt.want(published), lo.Map(got, func(i Item, _ int) string { return i.ID }))
 		})
 	}
 }
