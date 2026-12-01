@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -24,15 +24,15 @@ jobs:
             storage.googleapis.com:443
             sum.golang.org:443
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
       - name: go setup
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        uses: actions/setup-go@v7.1.0
         with:
           go-version-file: 'server/go.mod'
           check-latest: true
           cache-dependency-path: 'server/go.sum'
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@v9.3.0
         with:
           version: v2.15.0
           working-directory: server
@@ -67,7 +67,7 @@ jobs:
         working-directory: server
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -77,9 +77,9 @@ jobs:
             release-assets.githubusercontent.com:443
             sum.golang.org:443
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
       - name: go setup
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        uses: actions/setup-go@v7.1.0
         with:
           go-version-file: 'server/go.mod'
           check-latest: true
@@ -98,7 +98,7 @@ jobs:
           - 27017:27017
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -114,9 +114,9 @@ jobs:
             storage.googleapis.com:443
             sum.golang.org:443
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
       - name: go setup
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        uses: actions/setup-go@v7.1.0
         with:
           go-version-file: 'server/go.mod'
           check-latest: true
@@ -127,7 +127,7 @@ jobs:
         env:
           REEARTH_CMS_DB: mongodb://localhost
       - name: Send coverage report
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        uses: codecov/codecov-action@v7.1.1
         with:
           flags: server
           token: ${{ secrets.CODECOV_TOKEN }}

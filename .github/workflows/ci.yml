@@ -22,18 +22,19 @@ jobs:
       web: ${{ steps.web.outputs.any_modified }}
       server: ${{ steps.server.outputs.any_modified }}
       worker: ${{ steps.worker.outputs.any_modified }}
+      actions: ${{ steps.actions.outputs.any_modified }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
             github.com:443
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
       - name: changed files for web
         id: web
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad # v47.0.5
+        uses: step-security/changed-files@v47.0.5
         with:
           files: |
             web/**
@@ -43,7 +44,7 @@ jobs:
 
       - name: changed files for server
         id: server
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad # v47.0.5
+        uses: step-security/changed-files@v47.0.5
         with:
           files: |
             server/**
@@ -55,7 +56,7 @@ jobs:
 
       - name: changed files for worker
         id: worker
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad # v47.0.5
+        uses: step-security/changed-files@v47.0.5
         with:
           files: |
             worker/**
@@ -64,6 +65,18 @@ jobs:
             .github/workflows/ci.yml
             .github/workflows/ci_worker.yml
             .github/workflows/build_worker.yml
+
+      - name: changed files for actions lockfile
+        id: actions
+        uses: step-security/changed-files@v47.0.5
+        with:
+          files: |
+            .github/workflows/**
+
+  ci-actions-lock:
+    needs: prepare
+    if: needs.prepare.outputs.actions == 'true'
+    uses: ./.github/workflows/actions_lock.yml
 
   ci-web:
     needs: prepare
@@ -101,6 +114,7 @@ jobs:
     needs:
       - prepare
       - build-prepare
+      - ci-actions-lock
       - ci-web
       - ci-server
       - ci-worker
@@ -113,7 +127,7 @@ jobs:
     if: ${{ !cancelled() }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >+
@@ -136,12 +150,12 @@ jobs:
       name: ${{ steps.prepare.outputs.name }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
             github.com:443
-      - uses: reearth/actions/prepare-build@a75bb60a59c8192805a55c3e0854c8298d8a2bcc # main
+      - uses: reearth/actions/prepare-build@aa5f70528d1adbe1047d282c4f47ea64ff8014d0 # main
         id: prepare
         with:
           repo: ${{ github.repository }}
@@ -229,10 +243,10 @@ jobs:
       pull-requests: write
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
-      - uses: reearth/actions/deploy-cloud-run-with-tag@a75bb60a59c8192805a55c3e0854c8298d8a2bcc # main
+      - uses: reearth/actions/deploy-cloud-run-with-tag@aa5f70528d1adbe1047d282c4f47ea64ff8014d0 # main
         id: deploy
         with:
           image: '${{ secrets.WEB_IMAGE_BASE }}:${{ needs.build-prepare.outputs.sha_short }}'
