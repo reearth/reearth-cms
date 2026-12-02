@@ -236,10 +236,7 @@ const ContentForm: React.FC<Props> = ({
     [model?.schema.fields],
   );
 
-  console.log("modelFields", modelFields);
-
-  const checkIfSingleGroupField = useCallback<(key: string, value: any) => boolean>(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const checkIfSingleGroupField = useCallback<(key: string, value: unknown) => boolean>(
     (key, value) => {
       return (
         // Only a field inside a group holds an { itemGroupId: value } map; a top-level object
