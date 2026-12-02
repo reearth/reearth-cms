@@ -14,6 +14,13 @@ export class GeometryEditorPage extends BasePage {
   get editGeometryButton(): Locator {
     return this.getByTestId(DATA_TEST_ID.GeometryFieldPreview__EditButton);
   }
+  get clearButton(): Locator {
+    return this.getByTestId(DATA_TEST_ID.GeometryFieldPreview__ClearButton);
+  }
+  /** The confirm's own Clear button, inside the popover the preview's Clear opens. */
+  get confirmClearButton(): Locator {
+    return this.getByTestId(DATA_TEST_ID.GeometryFieldPreview__ClearConfirmButton);
+  }
 
   // Editor modal
   get editor(): Locator {
@@ -52,6 +59,13 @@ export class GeometryEditorPage extends BasePage {
   }
   get copyGeoJsonButton(): Locator {
     return this.editor.getByTestId(DATA_TEST_ID.GeometryEditor__GeoJsonCopyButton);
+  }
+
+  /** Empties the field from its preview, confirming the prompt. */
+  async clearValue(): Promise<void> {
+    await this.clearButton.click();
+    await this.confirmClearButton.click();
+    await this.addGeometryButton.waitFor({ state: "visible" });
   }
 
   async drawPointAtMapCenter(): Promise<void> {

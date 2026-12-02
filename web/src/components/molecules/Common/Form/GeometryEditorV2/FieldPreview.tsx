@@ -121,7 +121,10 @@ const FieldPreview: React.FC<Props> = ({
             <PopConfirm
               title={t("Clear this geometry?")}
               okText={t("Clear")}
-              okButtonProps={{ danger: true }}
+              okButtonProps={{
+                danger: true,
+                "data-testid": DATA_TEST_ID.GeometryFieldPreview__ClearConfirmButton,
+              }}
               cancelText={t("Cancel")}
               onConfirm={onClear}>
               <Tooltip title={t("Clear")}>
@@ -129,6 +132,7 @@ const FieldPreview: React.FC<Props> = ({
                   type="text"
                   size="small"
                   aria-label={t("Clear")}
+                  data-testid={DATA_TEST_ID.GeometryFieldPreview__ClearButton}
                   icon={<Icon icon="delete" size={14} />}
                 />
               </Tooltip>

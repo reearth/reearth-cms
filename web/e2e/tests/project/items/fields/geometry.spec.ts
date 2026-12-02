@@ -41,6 +41,28 @@ test("Geometry field drawn on the map is saved and shown in the list", async ({
     await page.reload();
     await geometryEditorPage.editGeometryButton.click();
     expect(await geometryEditorPage.readGeoJson()).toMatchObject({ type: "Point" });
+    await geometryEditorPage.close();
+  });
+
+  // The form once compared only an object value's first member ("type"), so moving a Point
+  // left Save disabled.
+  await test.step("Replacing the point with another point enables Save", async () => {
+    await geometryEditorPage.clearValue();
+    await geometryEditorPage.addGeometryButton.click();
+    await geometryEditorPage.pasteGeoJson('{"type": "Point", "coordinates": [140, 36]}');
+    await expect(geometryEditorPage.shapeRows).toHaveCount(1);
+    await geometryEditorPage.apply();
+    await expect(contentPage.saveButton).toBeEnabled();
+    await contentPage.clickAndExpectSuccess(contentPage.saveButton);
+  });
+
+  await test.step("The new point is still there after a reload", async () => {
+    await page.reload();
+    await geometryEditorPage.editGeometryButton.click();
+    expect(await geometryEditorPage.readGeoJson()).toEqual({
+      type: "Point",
+      coordinates: [140, 36],
+    });
   });
 
   await test.step("The content list shows it on a mini map", async () => {
