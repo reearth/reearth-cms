@@ -19,9 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.ref == 'refs/heads/release'
-    outputs:
-      version: ${{ steps.changelog.outputs.version }}
-      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@v2.23.0
@@ -63,35 +60,5 @@ jobs:
           git commit -am "$TAG"
           git tag $TAG
           git push --atomic origin release $TAG
-      - id: sha
-        name: Resolve release commit
-        env:
-          TAG: ${{ steps.changelog.outputs.version }}
-        run: echo "sha=$(git rev-parse "$TAG^{commit}")" >> "$GITHUB_OUTPUT"
       - name: Commit & push to main
         run: git switch main && git cherry-pick release && git push
-
-  publish-release:
-    name: Publish GitHub Release
-    needs: release
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@v2.23.0
-        with:
-          egress-policy: audit
-      - name: Download latest CHANGELOG
-        uses: actions/download-artifact@v8.0.2
-        with:
-          name: changelog-${{ needs.release.outputs.version }}
-      - name: Create GitHub Release
-        uses: ncipollo/release-action@v1.21.0
-        with:
-          tag: ${{ needs.release.outputs.version }}
-          name: ${{ needs.release.outputs.version }}
-          commit: ${{ needs.release.outputs.sha }}
-          bodyFile: CHANGELOG_latest.md
-          allowUpdates: true
