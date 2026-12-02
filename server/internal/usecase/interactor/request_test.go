@@ -17,11 +17,14 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/version"
 	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/account/accountdomain/user"
+	"github.com/reearth/reearthx/account/accountdomain/workspace"
 	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRequest_FindByID(t *testing.T) {
@@ -414,4 +417,88 @@ func TestRequest_Approve(t *testing.T) {
 	assert.NoError(t, err)
 	expected := version.MustBeValue(itm.Version(), nil, version.NewRefs(version.Public, version.Latest), now, i)
 	assert.Equal(t, expected, itm)
+}
+
+func TestRequest_Update(t *testing.T) {
+	wid := accountdomain.NewWorkspaceID()
+	creator := accountdomain.NewUserID()
+	writer := accountdomain.NewUserID()
+	reader := accountdomain.NewUserID()
+	maintainer := accountdomain.NewUserID()
+	outsider := accountdomain.NewUserID()
+
+	ws := workspace.New().ID(wid).Name("ws").Members(map[accountdomain.UserID]workspace.Member{
+		creator:    {Role: workspace.RoleWriter},
+		writer:     {Role: workspace.RoleWriter},
+		reader:     {Role: workspace.RoleReader},
+		maintainer: {Role: workspace.RoleMaintainer},
+	}).MustBuild()
+
+	tests := []struct {
+		name     string
+		operator *usecase.Operator
+		wantErr  error
+	}{
+		{
+			name:     "creator with write access",
+			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &creator, WritableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+		},
+		{
+			name:     "maintainer",
+			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &maintainer, MaintainableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+		},
+		{
+			name:     "creator without write access",
+			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &creator, ReadableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			wantErr:  interfaces.ErrOperationDenied,
+		},
+		{
+			name:     "writer who is not the creator",
+			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &writer, WritableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			wantErr:  interfaces.ErrOperationDenied,
+		},
+		{
+			name:     "reader",
+			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &reader, ReadableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			wantErr:  interfaces.ErrOperationDenied,
+		},
+		{
+			name:     "non-member",
+			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &outsider}},
+			wantErr:  interfaces.ErrOperationDenied,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := context.Background()
+			db := memory.New()
+			require.NoError(t, db.Workspace.Save(ctx, ws))
+			ri, _ := request.NewItemWithVersion(id.NewItemID(), version.New().OrRef())
+			req := request.New().
+				NewID().
+				Workspace(wid).
+				Project(id.NewProjectID()).
+				CreatedBy(creator).
+				Thread(id.NewThreadID().Ref()).
+				Items(request.ItemList{ri}).
+				Title("before").
+				MustBuild()
+			require.NoError(t, db.Request.Save(ctx, req))
+
+			_, err := NewRequest(db, nil).Update(ctx, interfaces.UpdateRequestParam{RequestID: req.ID(), Title: lo.ToPtr("after")}, tc.operator)
+
+			saved, findErr := db.Request.FindByID(ctx, req.ID())
+			require.NoError(t, findErr)
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+				assert.Equal(t, "before", saved.Title())
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, "after", saved.Title())
+		})
+	}
 }

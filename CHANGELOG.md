@@ -2,6 +2,147 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.3.0 - 2026-12-01
+
+### server
+
+#### feat
+
+- Return field validation error details and consistent error bodies from the integration API ([#2101](https://github.com/reearth/reearth-cms/pull/2101)) [`193d7e`](https://github.com/reearth/reearth-cms/commit/193d7e)
+- Reject empty geometries, align Geometry validation with the web editor, and clean up import and export ([#2093](https://github.com/reearth/reearth-cms/pull/2093)) [`1a0b91`](https://github.com/reearth/reearth-cms/commit/1a0b91)
+
+#### fix
+
+- Block creating Geometry fields from the integration API until the frontend supports it ([#2140](https://github.com/reearth/reearth-cms/pull/2140)) [`2f7efa`](https://github.com/reearth/reearth-cms/commit/2f7efa)
+- Remove duplicate gqlAs e2e helper ([#2139](https://github.com/reearth/reearth-cms/pull/2139)) [`5174d7`](https://github.com/reearth/reearth-cms/commit/5174d7)
+- Require project access for job queries and cancel ([#2137](https://github.com/reearth/reearth-cms/pull/2137)) [`be3a82`](https://github.com/reearth/reearth-cms/commit/be3a82)
+- Bind public API asset and item IDs to the URL project and model ([#2136](https://github.com/reearth/reearth-cms/pull/2136)) [`21285e`](https://github.com/reearth/reearth-cms/commit/21285e)
+- Scope requests and workspace settings to the operator ([#2138](https://github.com/reearth/reearth-cms/pull/2138)) [`970a83`](https://github.com/reearth/reearth-cms/commit/970a83)
+- Correct misspelled integration comment authorType in the integration API ([#2123](https://github.com/reearth/reearth-cms/pull/2123)) [`20880a`](https://github.com/reearth/reearth-cms/commit/20880a)
+- Stop persisting events and drop their collection ([#2122](https://github.com/reearth/reearth-cms/pull/2122)) [`1d056b`](https://github.com/reearth/reearth-cms/commit/1d056b)
+- Reject comment threads on metadata items ([#2121](https://github.com/reearth/reearth-cms/pull/2121)) [`a45aa6`](https://github.com/reearth/reearth-cms/commit/a45aa6)
+- Stop GCS prefix deletion after iterator errors ([#2120](https://github.com/reearth/reearth-cms/pull/2120)) [`c4fa3d`](https://github.com/reearth/reearth-cms/commit/c4fa3d)
+- Delete extracted archive files on single asset delete ([#2107](https://github.com/reearth/reearth-cms/pull/2107)) [`e41fa3`](https://github.com/reearth/reearth-cms/commit/e41fa3)
+- Delete comment threads when deleting items ([#2106](https://github.com/reearth/reearth-cms/pull/2106)) [`75ba3f`](https://github.com/reearth/reearth-cms/commit/75ba3f)
+- Delete an asset&[#39](https://github.com/reearth/reearth-cms/pull/39);s comment thread when the asset is deleted ([#2105](https://github.com/reearth/reearth-cms/pull/2105)) [`838490`](https://github.com/reearth/reearth-cms/commit/838490)
+
+### server,worker
+
+#### chore
+
+- Bump echo&#x2F;v4 to v4.16.1 to fix security advisories ([#2133](https://github.com/reearth/reearth-cms/pull/2133)) [`ea5959`](https://github.com/reearth/reearth-cms/commit/ea5959)
+- Update reearthx to latest ([#2119](https://github.com/reearth/reearth-cms/pull/2119)) [`0ddbf3`](https://github.com/reearth/reearth-cms/commit/0ddbf3)
+
+### web
+
+#### chore
+
+- Bump storybook, handlebars and shell-quote to fix critical advisories ([#2134](https://github.com/reearth/reearth-cms/pull/2134)) [`73454f`](https://github.com/reearth/reearth-cms/commit/73454f)
+
+### worker
+
+#### fix
+
+- Keep webhook secrets and URL credentials out of logs and errors ([#2135](https://github.com/reearth/reearth-cms/pull/2135)) [`d6cde4`](https://github.com/reearth/reearth-cms/commit/d6cde4)
+- Remove leftover AWS SNS handling ([#2114](https://github.com/reearth/reearth-cms/pull/2114)) [`82b4b0`](https://github.com/reearth/reearth-cms/commit/82b4b0)
+
+#### refactor
+
+- Remove unused decompression service ([#2132](https://github.com/reearth/reearth-cms/pull/2132)) [`005272`](https://github.com/reearth/reearth-cms/commit/005272)
+
+### 
+
+#### chore
+
+- Update reearth&#x2F;actions digest to aa5f705 ([#2072](https://github.com/reearth/reearth-cms/pull/2072)) [`8a2417`](https://github.com/reearth/reearth-cms/commit/8a2417)
+
+#### ci
+
+- Add job timeouts, cancel superseded PR runs, and fix gate jobs ([#2116](https://github.com/reearth/reearth-cms/pull/2116)) [`22a039`](https://github.com/reearth/reearth-cms/commit/22a039)
+- Update github action update or pin versions ([#2075](https://github.com/reearth/reearth-cms/pull/2075)) [`5ed3bb`](https://github.com/reearth/reearth-cms/commit/5ed3bb)
+- Lock workflow action dependencies with actions.lock ([#2104](https://github.com/reearth/reearth-cms/pull/2104)) [`1a55a2`](https://github.com/reearth/reearth-cms/commit/1a55a2)
+
+## 0.2.0 - 2026-11-24
+
+### server
+
+#### chore
+
+- Drop redundant auth check in UserSearch to align release with main [`b3be16`](https://github.com/reearth/reearth-cms/commit/b3be16)
+- Local dev setup with Dex and cleaned-up env examples ([#2087](https://github.com/reearth/reearth-cms/pull/2087)) [`395458`](https://github.com/reearth/reearth-cms/commit/395458)
+
+#### ci
+
+- Check oapi generation ([#2095](https://github.com/reearth/reearth-cms/pull/2095)) [`e1fc58`](https://github.com/reearth/reearth-cms/commit/e1fc58)
+
+#### feat
+
+- Add item unpublish endpoint to the integration API ([#2082](https://github.com/reearth/reearth-cms/pull/2082)) [`5750a4`](https://github.com/reearth/reearth-cms/commit/5750a4)
+- Support the Geometry field in export and import ([#2078](https://github.com/reearth/reearth-cms/pull/2078)) [`c37e02`](https://github.com/reearth/reearth-cms/commit/c37e02)
+- Add validation and uniqueness for the Geometry field ([#2077](https://github.com/reearth/reearth-cms/pull/2077)) [`4400cb`](https://github.com/reearth/reearth-cms/commit/4400cb)
+- Add unified Geometry field type ([#2059](https://github.com/reearth/reearth-cms/pull/2059)) [`003682`](https://github.com/reearth/reearth-cms/commit/003682)
+
+#### fix
+
+- Remove unused rerror [`d98f2a`](https://github.com/reearth/reearth-cms/commit/d98f2a)
+- Remove unwonted space added by the IDE ([#2111](https://github.com/reearth/reearth-cms/pull/2111)) [`d455ec`](https://github.com/reearth/reearth-cms/commit/d455ec)
+- Reject project and workspace deletion while they still h… ([#2099](https://github.com/reearth/reearth-cms/pull/2099)) [`e0815e`](https://github.com/reearth/reearth-cms/commit/e0815e)
+- Skip unchanged items when publishing and unpublishing ([#2081](https://github.com/reearth/reearth-cms/pull/2081)) [`7ced7f`](https://github.com/reearth/reearth-cms/commit/7ced7f)
+- Require a signed-in user on the GraphQL endpoint ([#2086](https://github.com/reearth/reearth-cms/pull/2086)) [`b87ede`](https://github.com/reearth/reearth-cms/commit/b87ede)
+- Return updated refs from Item.Unpublish ([#2080](https://github.com/reearth/reearth-cms/pull/2080)) [`530258`](https://github.com/reearth/reearth-cms/commit/530258)
+- Fix view model index, empty token and item lookups, and clean up request repo ([#2071](https://github.com/reearth/reearth-cms/pull/2071)) [`fae94d`](https://github.com/reearth/reearth-cms/commit/fae94d)
+
+#### refactor
+
+- Keep Go-specific x-go-type out of the integration API spec ([#2092](https://github.com/reearth/reearth-cms/pull/2092)) [`5ea071`](https://github.com/reearth/reearth-cms/commit/5ea071)
+
+#### test
+
+- Use OS-assigned port for internal gRPC e2e server to fix flaky bind errors ([#2096](https://github.com/reearth/reearth-cms/pull/2096)) [`141d6b`](https://github.com/reearth/reearth-cms/commit/141d6b)
+- E2e coverage for GeoJSON export with nested group geometry ([#2049](https://github.com/reearth/reearth-cms/pull/2049)) [`daeacb`](https://github.com/reearth/reearth-cms/commit/daeacb)
+
+### web
+
+#### chore
+
+- Make Dex the default local auth in .env.example ([#2089](https://github.com/reearth/reearth-cms/pull/2089)) [`863d89`](https://github.com/reearth/reearth-cms/commit/863d89)
+
+#### ci
+
+- Bump validate-nginx-config to fix envsubst on Ubuntu 26 runners ([#2088](https://github.com/reearth/reearth-cms/pull/2088)) [`ca241f`](https://github.com/reearth/reearth-cms/commit/ca241f)
+
+#### feat
+
+- Support login with any OpenID Connect provider ([#2079](https://github.com/reearth/reearth-cms/pull/2079)) [`8deee2`](https://github.com/reearth/reearth-cms/commit/8deee2)
+
+#### fix
+
+- Fix flaky tests ([#2097](https://github.com/reearth/reearth-cms/pull/2097)) [`aa1aa8`](https://github.com/reearth/reearth-cms/commit/aa1aa8)
+- Regenerate gql types and drop the integration logo placeholder ([#2103](https://github.com/reearth/reearth-cms/pull/2103)) [`d2c544`](https://github.com/reearth/reearth-cms/commit/d2c544)
+
+### worker
+
+#### feat
+
+- Make CMS DB name configurable ([#2074](https://github.com/reearth/reearth-cms/pull/2074)) [`632679`](https://github.com/reearth/reearth-cms/commit/632679)
+
+### 
+
+#### chore
+
+- Update go dependencies ([#2109](https://github.com/reearth/reearth-cms/pull/2109)) [`0892ff`](https://github.com/reearth/reearth-cms/commit/0892ff)
+- Update go toolchain to v1.27.3 ([#2056](https://github.com/reearth/reearth-cms/pull/2056)) [`a5dff5`](https://github.com/reearth/reearth-cms/commit/a5dff5)
+- Take the go.mod Go version from the golang Docker image tags ([#2090](https://github.com/reearth/reearth-cms/pull/2090)) [`fd4527`](https://github.com/reearth/reearth-cms/commit/fd4527)
+- Update go dependencies ([#2057](https://github.com/reearth/reearth-cms/pull/2057)) [`7db07d`](https://github.com/reearth/reearth-cms/commit/7db07d)
+
+#### fix
+
+- Remove other users&[#39](https://github.com/reearth/reearth-cms/pull/39); emails from the GraphQL API and UI ([#2084](https://github.com/reearth/reearth-cms/pull/2084)) [`7c04e1`](https://github.com/reearth/reearth-cms/commit/7c04e1)
+
+#### refactor
+
+- Share the copy task types through a shared module and drop go.work ([#2091](https://github.com/reearth/reearth-cms/pull/2091)) [`e66842`](https://github.com/reearth/reearth-cms/commit/e66842)
+
 ## 0.1.0 - 2026-11-06
 
 ### asset

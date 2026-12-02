@@ -12,6 +12,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
 	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
+	"github.com/samber/lo"
 )
 
 type WorkspaceSettings struct {
@@ -38,6 +39,11 @@ func (ws *WorkspaceSettings) Fetch(ctx context.Context, wid accountdomain.Worksp
 		if err := doCheckPermission(ctx, ws.gateways, rbac.ResourceWorkspaceSettings, rbac.ActionRead, wid...); err != nil {
 			return nil, err
 		}
+	}
+	if !lo.EveryBy(wid, func(id accountdomain.WorkspaceID) bool {
+		return op.IsReadableWorkspace(id)
+	}) {
+		return nil, interfaces.ErrOperationDenied
 	}
 	return ws.repos.WorkspaceSettings.FindByIDs(ctx, wid)
 }
@@ -83,6 +89,15 @@ func (ws *WorkspaceSettings) Delete(ctx context.Context, inp interfaces.DeleteWo
 		WithPermission(ws.authz(), rbac.ResourceWorkspaceSettings, rbac.ActionDelete, inp.ID).
 		Transaction(),
 		func(ctx context.Context) error {
+			// Deleting a workspace does not cascade to its projects yet,
+			// so reject deletion while the workspace still has projects.
+			count, err := ws.repos.Project.CountByWorkspace(ctx, inp.ID)
+			if err != nil {
+				return err
+			}
+			if count > 0 {
+				return interfaces.ErrWorkspaceHasProjects
+			}
 			return ws.repos.WorkspaceSettings.Remove(ctx, inp.ID)
 		})
 }
