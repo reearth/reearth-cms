@@ -92,7 +92,7 @@ func M2MAuthMiddleware(cfg *Config) echo.MiddlewareFunc {
 	))
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return m2MGenerateOperatorMiddleware(cfg.AuthM2M.Email)(m2mAuthMiddleware(next))
+		return m2mAuthMiddleware(m2MGenerateOperatorMiddleware(cfg.AuthM2M.Email)(next))
 	}
 }
 
@@ -100,10 +100,9 @@ func m2MGenerateOperatorMiddleware(email string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
 			ctx := c.Request().Context()
-			if ai, ok := ctx.Value(adapter.ContextAuthInfo).(appx.AuthInfo); ok {
-				if ai.EmailVerified == nil || !*ai.EmailVerified || ai.Email != email {
-					return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-				}
+			ai, ok := ctx.Value(adapter.ContextAuthInfo).(appx.AuthInfo)
+			if !ok || ai.EmailVerified == nil || !*ai.EmailVerified || ai.Email != email {
+				return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			}
 
 			op, err := generateMachineOperator()
