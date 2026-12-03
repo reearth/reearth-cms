@@ -335,8 +335,8 @@ func TestInternalCheckAliasAPI(t *testing.T) {
 	assert.True(t, p.Available)
 
 	p, err = client.CheckAliasAvailability(mdCtx, &pb.AliasAvailabilityRequest{WorkspaceId: wId0.String(), Alias: "bad!"})
-	assert.NoError(t, err)
-	assert.False(t, p.Available)
+	assertGrpcError(t, status.Error(codes.InvalidArgument, "invalid alias"), err)
+	assert.Nil(t, p)
 }
 
 // GRPC Create Project

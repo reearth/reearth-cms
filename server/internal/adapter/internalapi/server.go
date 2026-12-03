@@ -189,12 +189,8 @@ func (s server) CheckAliasAvailability(ctx context.Context, req *pb.AliasAvailab
 	}
 
 	ok, err := uc.Project.CheckAlias(ctx, wId, req.Alias)
-	if errors.Is(err, project.ErrInvalidAlias) {
-		// An alias that doesn't match the alias pattern can't be used.
-		return &pb.AliasAvailabilityResponse{Available: false}, nil
-	}
 	if err != nil {
-		return nil, err
+		return nil, withCode(err, errCode{project.ErrInvalidAlias, codes.InvalidArgument})
 	}
 
 	return &pb.AliasAvailabilityResponse{
