@@ -156,11 +156,12 @@ test("Apply sorting to view", async ({
   });
 
   await test.step("Apply ascending sort to text column and verify", async () => {
-    await expect(async () => {
-      await contentPage.textColumnHeader.click();
-      await page.waitForLoadState("networkidle");
-      await expect(contentPage.tableRow(0)).toContainText("sample1");
-    }).toPass({ timeout: 15_000 });
+    // Click once: each click cycles ascend → descend → none, so re-clicking in a
+    // retry loop can skip past ascending order on a slow environment.
+    await contentPage.textColumnHeader.click();
+    await expect(contentPage.sortUpIcon).toHaveClass(/active/);
+    await page.waitForLoadState("networkidle");
+    await expect(contentPage.tableRow(0)).toContainText("sample1", { timeout: 15_000 });
     await expect(contentPage.tableRow(1)).toContainText("sample2");
   });
 });

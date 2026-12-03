@@ -1,5 +1,4 @@
 // e2e/pages/project.page.ts
-import { config, getAccessToken } from "@reearth-cms/e2e/config/config";
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
@@ -283,16 +282,30 @@ export class ProjectPage extends BasePage {
    * The server rejects deleting a project that still has models or groups
    * (and a workspace that still has projects), so remove them via GraphQL first.
    * Models go first because a group still used by a model cannot be deleted.
+   *
+   * The GraphQL endpoint and the user's bearer token are taken from a request the
+   * app itself sends, so this works with the Auth0 session in the storage state.
    */
   private async purgeProjectData(): Promise<void> {
     const projectId = this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
-    const token = getAccessToken();
-    if (!projectId || !token || !config.api) return;
+    if (!projectId) throw new Error(`not on a project page: ${this.page.url()}`);
+
+    const appRequest = this.page.waitForRequest(
+      req =>
+        req.method() === "POST" &&
+        req.url().includes("/graphql") &&
+        !!req.headers()["authorization"],
+      { timeout: 30_000 },
+    );
+    await this.page.reload({ waitUntil: "domcontentloaded" });
+    const captured = await appRequest;
+    const endpoint = captured.url();
+    const authorization = captured.headers()["authorization"];
 
     const gql = async <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
-      const resp = await this.page.request.post(`${config.api}/graphql`, {
+      const resp = await this.page.request.post(endpoint, {
         data: { query, variables },
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: authorization, "Content-Type": "application/json" },
       });
       const body = await resp.json();
       if (!resp.ok() || body.errors) {
