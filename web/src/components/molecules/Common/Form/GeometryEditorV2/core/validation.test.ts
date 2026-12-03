@@ -170,6 +170,78 @@ describe("validateValue", () => {
     ]);
   });
 
+  describe("empty geometries", () => {
+    type EmptyGeometryCase = {
+      readonly name: string;
+      readonly value: unknown;
+      readonly multiple: boolean;
+      readonly path: string;
+    };
+
+    const message = "A geometry can't be empty";
+
+    test.each<EmptyGeometryCase>([
+      {
+        name: "a MultiPoint with no points",
+        value: { type: "MultiPoint", coordinates: [] },
+        multiple: false,
+        path: "coordinates",
+      },
+      {
+        name: "a MultiLineString with no lines",
+        value: { type: "MultiLineString", coordinates: [] },
+        multiple: false,
+        path: "coordinates",
+      },
+      {
+        name: "a Polygon with no rings",
+        value: { type: "Polygon", coordinates: [] },
+        multiple: false,
+        path: "coordinates",
+      },
+      {
+        name: "a MultiPolygon with no polygons",
+        value: { type: "MultiPolygon", coordinates: [] },
+        multiple: false,
+        path: "coordinates",
+      },
+      {
+        name: "a MultiPolygon with an empty polygon",
+        value: { type: "MultiPolygon", coordinates: [[]] },
+        multiple: false,
+        path: "coordinates[0]",
+      },
+      {
+        name: "a GeometryCollection with no geometries",
+        value: { type: "GeometryCollection", geometries: [] },
+        multiple: false,
+        path: "geometries",
+      },
+      {
+        name: "an empty member of a GeometryCollection",
+        value: {
+          type: "GeometryCollection",
+          geometries: [{ type: "MultiPoint", coordinates: [] }],
+        },
+        multiple: false,
+        path: "geometries[0].coordinates",
+      },
+      {
+        name: "an empty geometry in a multiple field",
+        value: [Test.GEO_JSON_POINT, { type: "Polygon", coordinates: [] }],
+        multiple: true,
+        path: "[1].coordinates",
+      },
+    ])("rejects $name", ({ value, multiple, path }) => {
+      expect(GeometryValidation.validateValue(value, multiple)).toEqual([{ path, message }]);
+    });
+
+    // An empty field value means "no value"; only an empty geometry is invalid.
+    test("accepts an empty multiple field", () => {
+      expect(messages([], true)).toEqual([]);
+    });
+  });
+
   test("limits the size of each value, not of the whole field", () => {
     // Each position serializes to 25 bytes, so VALUE_BYTES / 20 positions overshoot the byte
     // limit by a quarter while staying under the coordinate limit.

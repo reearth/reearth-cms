@@ -109,10 +109,13 @@ describe("FieldPreview", () => {
     });
   });
 
+  // An unreadable value reaches the preview as an empty collection plus its issues.
   describe("an invalid value", () => {
+    const INVALID: SetupOptions = { geometries: [], issues: [ISSUE] };
+
     test("shows the problem and a way to fix it", async () => {
       const user = userEvent.setup();
-      const { onOpen } = setup({ issues: [ISSUE] });
+      const { onOpen } = setup(INVALID);
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent("This value is not valid GeoJSON");
       expect(alert).toHaveTextContent("coordinates: Longitude must be between -180 and 180");
@@ -121,9 +124,44 @@ describe("FieldPreview", () => {
     });
 
     test("offers no fix when disabled", () => {
-      setup({ issues: [ISSUE], disabled: true });
+      setup({ ...INVALID, disabled: true });
       expect(screen.getByRole("alert")).toBeInTheDocument();
       expect(buttons("Fix in editor")).toHaveLength(0);
+    });
+
+    test("Copy GeoJSON is offered, to salvage the raw value", async () => {
+      const user = userEvent.setup();
+      const { onCopy } = setup(INVALID);
+      await user.click(button("Copy GeoJSON"));
+      expect(onCopy).toHaveBeenCalled();
+    });
+
+    test("Clear asks first, then clears", async () => {
+      const user = userEvent.setup();
+      const { onClear } = setup(INVALID);
+      await user.click(button("Clear"));
+      expect(onClear).not.toHaveBeenCalled();
+      expect(await screen.findByText("Clear this geometry?")).toBeInTheDocument();
+      // The confirm's own button is the second one named Clear.
+      await user.click(buttons("Clear")[1]);
+      expect(onClear).toHaveBeenCalled();
+    });
+
+    // In the order they sit in the bar.
+    const BAR_ACTIONS = ["Fly to geometries", "Copy GeoJSON", "Clear", "Edit geometry", "View"];
+
+    type BarCase = {
+      readonly mode: string;
+      readonly disabled: boolean;
+      readonly shown: readonly string[];
+    };
+
+    test.each<BarCase>([
+      { mode: "editable", disabled: false, shown: ["Copy GeoJSON", "Clear"] },
+      { mode: "read-only", disabled: true, shown: ["Copy GeoJSON", "View"] },
+    ])("$mode: offers only $shown", ({ disabled, shown }) => {
+      setup({ ...INVALID, disabled });
+      expect(BAR_ACTIONS.filter(name => buttons(name).length > 0)).toEqual(shown);
     });
   });
 });

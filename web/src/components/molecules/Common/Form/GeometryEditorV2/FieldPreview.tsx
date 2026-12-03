@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { FeatureCollection } from "geojson";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import Alert from "@reearth-cms/components/atoms/Alert";
 import Button from "@reearth-cms/components/atoms/Button";
@@ -48,8 +48,13 @@ const FieldPreview: React.FC<Props> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const selectedIdRef = useRef<string | null>(null);
   const handles = useOlMap(containerRef, { preview: true, selectedIdRef });
-  const empty = collection.features.length === 0;
-  const invalid = issues.length > 0;
+  const empty = useMemo<boolean>(
+    () => collection.features.length === 0,
+    [collection.features.length],
+  );
+  const invalid = useMemo<boolean>(() => issues.length > 0, [issues.length]);
+  // An unreadable value reaches here as an empty collection, but it's still a value to copy or clear.
+  const hasValue = useMemo<boolean>(() => !empty || invalid, [empty, invalid]);
 
   useMapSync(handles?.source ?? null, collection);
 
@@ -72,8 +77,11 @@ const FieldPreview: React.FC<Props> = ({
     return () => handles.map.un("dblclick", handler);
   }, [handles, onOpen]);
 
-  const firstKind = collection.features[0]?.geometry?.type;
-  const summary = invalid ? t("Invalid value") : summarize(collection);
+  const firstKind = useMemo(() => collection.features[0]?.geometry?.type, [collection.features]);
+  const summary = useMemo(
+    () => (invalid ? t("Invalid value") : summarize(collection)),
+    [collection, invalid, t],
+  );
 
   return (
     <Wrapper invalid={invalid}>
@@ -98,7 +106,7 @@ const FieldPreview: React.FC<Props> = ({
               />
             </Tooltip>
           )}
-          {!empty && (
+          {hasValue && (
             <Tooltip title={t("Copy GeoJSON")}>
               <Button
                 type="text"
@@ -109,11 +117,14 @@ const FieldPreview: React.FC<Props> = ({
               />
             </Tooltip>
           )}
-          {!disabled && !empty && (
+          {!disabled && hasValue && (
             <PopConfirm
               title={t("Clear this geometry?")}
               okText={t("Clear")}
-              okButtonProps={{ danger: true }}
+              okButtonProps={{
+                danger: true,
+                "data-testid": DATA_TEST_ID.GeometryFieldPreview__ClearConfirmButton,
+              }}
               cancelText={t("Cancel")}
               onConfirm={onClear}>
               <Tooltip title={t("Clear")}>
@@ -121,6 +132,7 @@ const FieldPreview: React.FC<Props> = ({
                   type="text"
                   size="small"
                   aria-label={t("Clear")}
+                  data-testid={DATA_TEST_ID.GeometryFieldPreview__ClearButton}
                   icon={<Icon icon="delete" size={14} />}
                 />
               </Tooltip>

@@ -26,7 +26,6 @@ type Container struct {
 	View              View
 	Integration       Integration
 	Thread            Thread
-	Event             Event
 	Request           Request
 	Group             Group
 	WorkspaceSettings WorkspaceSettings
@@ -50,7 +49,7 @@ func (c *Container) Filtered(workspace WorkspaceFilter, project ProjectFilter) *
 		Transaction:       c.Transaction,
 		Workspace:         c.Workspace,
 		User:              c.User,
-		Request:           c.Request,
+		Request:           c.Request.Filtered(project),
 		Group:             c.Group.Filtered(project),
 		Item:              c.Item.Filtered(project),
 		View:              c.View.Filtered(project),
@@ -60,7 +59,6 @@ func (c *Container) Filtered(workspace WorkspaceFilter, project ProjectFilter) *
 		Thread:            c.Thread.Filtered(workspace),
 		Integration:       c.Integration,
 		WorkspaceSettings: c.WorkspaceSettings,
-		Event:             c.Event,
 		Job:               c.Job,
 	}
 }

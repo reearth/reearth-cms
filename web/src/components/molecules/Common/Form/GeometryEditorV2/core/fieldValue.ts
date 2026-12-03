@@ -33,12 +33,20 @@ const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 /** Empty entries: nothing stored, or a blank legacy string. */
 const BLANK_ENTRY_VALIDATOR = z.union([z.null(), z.undefined(), z.string().trim().length(0)]);
 
+function toEntries(value: StoredValue, multiple: boolean): readonly unknown[] {
+  if (!multiple) {
+    return [value];
+  } else {
+    return Array.isArray(value) ? value : value == null ? [] : [value];
+  }
+}
+
 export function readFieldValue(
   value: StoredValue,
   multiple: boolean,
   options: ValidateOptions = {},
 ): ReadResult {
-  const entries = (multiple ? (Array.isArray(value) ? value : []) : [value]).filter(
+  const entries = toEntries(value, multiple).filter(
     entry => !BLANK_ENTRY_VALIDATOR.safeParse(entry).success,
   );
   if (!multiple && entries.length === 0) {

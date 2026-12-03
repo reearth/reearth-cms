@@ -10,13 +10,14 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/integrationapi"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
+	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 )
 
 var (
 	ErrMultipleReference   = errors.New("multiple reference is not supported")
 	ErrNotImplemented      = errors.New("not implemented")
-	ErrInvalidTypeProperty = errors.New("invalid type property")
+	ErrInvalidTypeProperty = rerror.NewE(i18n.T("invalid type property"))
 )
 
 func (s *Server) FieldCreate(ctx context.Context, request FieldCreateRequestObject) (FieldCreateResponseObject, error) {
@@ -225,8 +226,6 @@ func FromSchemaTypeProperty(t integrationapi.ValueType, multiple bool) (tpRes *s
 		tpRes = schema.NewGeometryObject(schema.GeometryAllSupportedTypes()).TypeProperty()
 	case integrationapi.ValueTypeGeometryEditor:
 		tpRes = schema.NewGeometryEditor(nil).TypeProperty()
-	case integrationapi.ValueTypeGeometry:
-		tpRes = schema.NewGeometry().TypeProperty()
 	default:
 		return nil, nil, ErrInvalidTypeProperty
 	}

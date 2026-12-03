@@ -189,7 +189,7 @@ func (r Request) Update(ctx context.Context, param interfaces.UpdateRequestParam
 
 		// only owners, maintainers, and the request creator can update requests
 		canUpdate := *operator.AcOperator.User == req.CreatedBy() || ws.Members().IsOwnerOrMaintainer(*operator.AcOperator.User)
-		if !operator.IsWritableWorkspace(req.Workspace()) && canUpdate {
+		if !operator.IsWritableWorkspace(req.Workspace()) || !canUpdate {
 			return nil, interfaces.ErrOperationDenied
 		}
 

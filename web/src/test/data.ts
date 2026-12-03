@@ -354,6 +354,8 @@ export enum DATA_TEST_ID {
   // GeometryEditorV2
   GeometryFieldPreview__AddButton = "GeometryFieldPreview__AddButton",
   GeometryFieldPreview__EditButton = "GeometryFieldPreview__EditButton",
+  GeometryFieldPreview__ClearButton = "GeometryFieldPreview__ClearButton",
+  GeometryFieldPreview__ClearConfirmButton = "GeometryFieldPreview__ClearConfirmButton",
   GeometryEditor__Root = "GeometryEditor__Root",
   GeometryEditor__SidePanelToggle = "GeometryEditor__SidePanelToggle",
   GeometryEditor__ApplyButton = "GeometryEditor__ApplyButton",

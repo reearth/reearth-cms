@@ -25,6 +25,7 @@ export default {
   "A bbox's lowest altitude can't be above its highest": "bbox の最低高度が最高高度を上回っています",
   "A bbox's south edge can't be north of its north edge": "bbox の南端が北端より北にあります",
   "A bidirectional relationship where two items refer to each other": "2つの項目が互いを参照する双方向の関係",
+  "A geometry can't be empty": "ジオメトリを空にはできません",
   "A geometry needs a type": "ジオメトリにはtypeが必要です",
   "A GeometryCollection can't contain another GeometryCollection": "GeometryCollectionの中にGeometryCollectionは入れられません",
   "A line needs at least 2 vertices.": "ラインには2つ以上の頂点が必要です。",
