@@ -101,7 +101,7 @@ func m2MGenerateOperatorMiddleware(email string) echo.MiddlewareFunc {
 		return func(c *echo.Context) error {
 			ctx := c.Request().Context()
 			ai, ok := ctx.Value(adapter.ContextM2MAuthInfo).(appx.AuthInfo)
-			if !ok || ai.EmailVerified == nil || !*ai.EmailVerified || ai.Email != email {
+			if email == "" || !ok || ai.EmailVerified == nil || !*ai.EmailVerified || ai.Email != email {
 				return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			}
 
