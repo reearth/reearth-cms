@@ -487,7 +487,9 @@ export class FieldEditorPage extends BasePage {
   }
 
   clearReferenceButton(): Locator {
-    return this.getByRole("button").nth(3);
+    return this.getByRole("button", { name: "Replace item" })
+      .locator("xpath=preceding-sibling::*[1]")
+      .getByRole("button");
   }
 
   async createField(
