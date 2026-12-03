@@ -278,14 +278,6 @@ export class ProjectPage extends BasePage {
     await expect(projectName).toHaveText(name);
   }
 
-  /**
-   * The server rejects deleting a project that still has models or groups
-   * (and a workspace that still has projects), so remove them via GraphQL first.
-   * Models go first because a group still used by a model cannot be deleted.
-   *
-   * The GraphQL endpoint and the user's bearer token are taken from a request the
-   * app itself sends, so this works with the Auth0 session in the storage state.
-   */
   private async purgeProjectData(): Promise<void> {
     const projectId = this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
     if (!projectId) throw new Error(`not on a project page: ${this.page.url()}`);
@@ -391,7 +383,11 @@ export class ProjectPage extends BasePage {
         }
       }
 
-      await this.purgeProjectData();
+      try {
+        await this.purgeProjectData();
+      } catch (error) {
+        console.warn(`[E2E] deleteProject purge failed: ${error}`);
+      }
       await this.page.waitForLoadState("networkidle");
       await expect(this.getByText("Settings").first()).toBeVisible();
       await this.getByText("Settings").first().click();

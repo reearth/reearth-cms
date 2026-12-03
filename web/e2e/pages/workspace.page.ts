@@ -125,9 +125,7 @@ export class WorkspacePage extends BasePage {
   async deleteWorkspace(): Promise<void> {
     await this.getByText("Workspace Settings", { exact: true }).click();
     await this.getByRole("button", { name: "Remove Workspace" }).click();
-    // Assert on the mutation response rather than the success toast: the app
-    // shows the toast and redirects at once, and when the server is slow the toast
-    // can come and go outside closeNotification's fixed 10s window.
+
     const [response] = await Promise.all([
       this.page.waitForResponse(
         resp =>

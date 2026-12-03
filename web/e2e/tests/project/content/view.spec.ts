@@ -156,8 +156,6 @@ test("Apply sorting to view", async ({
   });
 
   await test.step("Apply ascending sort to text column and verify", async () => {
-    // Click once: each click cycles ascend → descend → none, so re-clicking in a
-    // retry loop can skip past ascending order on a slow environment.
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortUpIcon).toHaveClass(/active/);
     await page.waitForLoadState("networkidle");
