@@ -108,6 +108,30 @@ func TestM2MAuthMiddleware(t *testing.T) {
 			wantCalled: false,
 		},
 		{
+			name: "wrong email",
+			token: signTestM2MToken(key, map[string]any{
+				"email":          "other@example.com",
+				"email_verified": true,
+			}),
+			wantStatus: http.StatusUnauthorized,
+			wantCalled: false,
+		},
+		{
+			name: "unverified email",
+			token: signTestM2MToken(key, map[string]any{
+				"email":          m2mTestEmail,
+				"email_verified": false,
+			}),
+			wantStatus: http.StatusUnauthorized,
+			wantCalled: false,
+		},
+		{
+			name:       "no email claim",
+			token:      signTestM2MToken(key, map[string]any{}),
+			wantStatus: http.StatusUnauthorized,
+			wantCalled: false,
+		},
+		{
 			name:       "missing token",
 			token:      "",
 			wantStatus: http.StatusBadRequest,
