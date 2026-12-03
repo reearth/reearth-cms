@@ -1,4 +1,5 @@
 // e2e/pages/project.page.ts
+import { config, getAccessToken } from "@reearth-cms/e2e/config/config";
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
@@ -278,6 +279,59 @@ export class ProjectPage extends BasePage {
     await expect(projectName).toHaveText(name);
   }
 
+  /**
+   * The server rejects deleting a project that still has models or groups
+   * (and a workspace that still has projects), so remove them via GraphQL first.
+   * Models go first because a group still used by a model cannot be deleted.
+   */
+  private async purgeProjectData(): Promise<void> {
+    const projectId = this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
+    const token = getAccessToken();
+    if (!projectId || !token || !config.api) return;
+
+    const gql = async <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
+      const resp = await this.page.request.post(`${config.api}/graphql`, {
+        data: { query, variables },
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const body = await resp.json();
+      if (!resp.ok() || body.errors) {
+        throw new Error(`GraphQL error: ${JSON.stringify(body.errors ?? body)}`);
+      }
+      return body.data as T;
+    };
+
+    const { models } = await gql<{ models: { nodes: ({ id: string } | null)[] } }>(
+      `query E2EModels($projectId: ID!) {
+        models(projectId: $projectId, pagination: { first: 100 }) { nodes { id } }
+      }`,
+      { projectId },
+    );
+    for (const model of models.nodes) {
+      if (!model) continue;
+      await gql(
+        `mutation E2EDeleteModel($id: ID!) { deleteModel(input: { modelId: $id }) { modelId } }`,
+        {
+          id: model.id,
+        },
+      );
+    }
+
+    const { groups } = await gql<{ groups: ({ id: string } | null)[] }>(
+      `query E2EGroups($projectId: ID!) { groups(projectId: $projectId) { id } }`,
+      { projectId },
+    );
+    for (const group of groups) {
+      if (!group) continue;
+      await gql(
+        `mutation E2EDeleteGroup($id: ID!) { deleteGroup(input: { groupId: $id }) { groupId } }`,
+        {
+          id: group.id,
+        },
+      );
+    }
+  }
+
   async deleteProject(): Promise<void> {
     try {
       // Close any open modals/dialogs before attempting to delete
@@ -324,6 +378,7 @@ export class ProjectPage extends BasePage {
         }
       }
 
+      await this.purgeProjectData();
       await this.page.waitForLoadState("networkidle");
       await expect(this.getByText("Settings").first()).toBeVisible();
       await this.getByText("Settings").first().click();
