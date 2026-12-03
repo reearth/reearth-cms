@@ -156,6 +156,7 @@ test("Apply sorting to view", async ({
   });
 
   await test.step("Apply ascending sort to text column and verify", async () => {
+    await expect(contentPage.tableRow(2)).toBeVisible();
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortUpIcon).toHaveClass(/active/);
     await page.waitForLoadState("networkidle");
@@ -248,11 +249,11 @@ test("Save view with custom sorting and filtering", async ({
   });
 
   await test.step("Apply sorting", async () => {
-    await expect(async () => {
-      await contentPage.textColumnHeader.click();
-      await page.waitForLoadState("networkidle");
-      await expect(contentPage.tableRow(0)).toContainText("sample1");
-    }).toPass({ timeout: 15_000 });
+    await expect(contentPage.tableRow(2)).toBeVisible();
+    await contentPage.textColumnHeader.click();
+    await expect(contentPage.sortUpIcon).toHaveClass(/active/);
+    await page.waitForLoadState("networkidle");
+    await expect(contentPage.tableRow(0)).toContainText("sample1", { timeout: 15_000 });
   });
 
   await test.step("Apply filter: text contains 'text'", async () => {
@@ -322,11 +323,11 @@ test("Switch between views preserves individual view settings", async ({
   });
 
   await test.step("Apply sorting, filtering, and hide column", async () => {
-    await expect(async () => {
-      await contentPage.textColumnHeader.click();
-      await page.waitForLoadState("networkidle");
-      await expect(contentPage.tableRow(0)).toContainText("sample1");
-    }).toPass({ timeout: 15_000 });
+    await expect(contentPage.tableRow(3)).toBeVisible();
+    await contentPage.textColumnHeader.click();
+    await expect(contentPage.sortUpIcon).toHaveClass(/active/);
+    await page.waitForLoadState("networkidle");
+    await expect(contentPage.tableRow(0)).toContainText("sample1", { timeout: 15_000 });
     await contentPage.addFilterButton.click();
     await contentPage.filterMenuItem("text").click();
     await expect(contentPage.isDropdown).toBeVisible();
@@ -475,11 +476,11 @@ test("Delete view and switch to remaining view", async ({
   });
 
   await test.step("Apply customizations for second view", async () => {
-    await expect(async () => {
-      await contentPage.textColumnHeader.click();
-      await page.waitForLoadState("networkidle");
-      await expect(contentPage.tableRow(0)).toContainText("text1");
-    }).toPass({ timeout: 15_000 });
+    await expect(contentPage.tableRow(1)).toBeVisible();
+    await contentPage.textColumnHeader.click();
+    await expect(contentPage.sortUpIcon).toHaveClass(/active/);
+    await page.waitForLoadState("networkidle");
+    await expect(contentPage.tableRow(0)).toContainText("text1", { timeout: 15_000 });
     await contentPage.addFilterButton.click();
     await contentPage.filterMenuItem("text").click();
     await contentPage.isDropdown.click();
