@@ -88,7 +88,7 @@ func (b pubsubBody) Data() ([]byte, error) {
 
 func M2MAuthMiddleware(cfg *Config) echo.MiddlewareFunc {
 	m2mAuthMiddleware := echo.WrapMiddleware(lo.Must(
-		appx.AuthMiddleware(cfg.AuthM2M.JWTProvider(), adapter.ContextAuthInfo, false), // it should not be optional
+		appx.AuthMiddleware(cfg.AuthM2M.JWTProvider(), adapter.ContextM2MAuthInfo, false), // it should not be optional
 	))
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
@@ -100,7 +100,7 @@ func m2MGenerateOperatorMiddleware(email string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
 			ctx := c.Request().Context()
-			ai, ok := ctx.Value(adapter.ContextAuthInfo).(appx.AuthInfo)
+			ai, ok := ctx.Value(adapter.ContextM2MAuthInfo).(appx.AuthInfo)
 			if !ok || ai.EmailVerified == nil || !*ai.EmailVerified || ai.Email != email {
 				return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			}
