@@ -91,7 +91,7 @@ export const renderField = (
     );
     return (
       <Popover
-        rootClassName={isGeometry ?"contentPopover geometryPopover" : "contentPopover"}
+        rootClassName={isGeometry ? "contentPopover geometryPopover" : "contentPopover"}
         content={
           <div data-testid={DATA_TEST_ID.Content__List__ItemFieldPopoverContent}>{content}</div>
         }
