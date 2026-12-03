@@ -1,5 +1,6 @@
 // e2e/pages/workspace.page.ts
 import type { SortBy } from "@reearth-cms/components/molecules/Workspace/types";
+import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
@@ -124,7 +125,22 @@ export class WorkspacePage extends BasePage {
   async deleteWorkspace(): Promise<void> {
     await this.getByText("Workspace Settings", { exact: true }).click();
     await this.getByRole("button", { name: "Remove Workspace" }).click();
-    await this.clickAndExpectSuccess(this.getByRole("button", { name: "OK" }));
+
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
+        resp =>
+          resp.url().includes("/graphql") &&
+          resp.request().method() === "POST" &&
+          (resp.request().postData() ?? "").includes("deleteWorkspace"),
+        { timeout: 60_000 },
+      ),
+      this.getByRole("button", { name: "OK" }).click(),
+    ]);
+    const body = await response.json();
+    if (!response.ok() || body.errors?.length) {
+      throw new Error(`deleteWorkspace failed: ${JSON.stringify(body.errors ?? body)}`);
+    }
+    await expect(this.getByRole("button", { name: "Remove Workspace" })).toBeHidden();
   }
 
   async clickPagination(page: number): Promise<void> {
