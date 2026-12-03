@@ -11,32 +11,39 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   labeler:
     name: labeler
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Fork PRs get a read-only token, so labeling would fail with a 403.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
             api.github.com:443
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
+      - uses: actions/labeler@v7.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
   title_check:
     name: title check
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
             api.github.com:443
-      - uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6
+      - uses: amannn/action-semantic-pull-request@v6.1.3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ignoreLabels: meta
@@ -51,25 +58,37 @@ jobs:
             doesn't start with an uppercase character.
   pr_title:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs:
       - labeler
       - title_check
-    if: '!failure()'
+    # Skipped is OK (e.g. labeler on fork PRs); failure or cancelled is not.
+    # !cancelled() keeps a superseded run (edited/labeled events reuse the same
+    # commit) from posting a stale failure for this check.
+    if: ${{ !cancelled() }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
             api.github.com:443
+      - name: Check results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "One or more PR checks failed or were cancelled: ${{ join(needs.*.result, ', ') }}"
+          exit 1
       - run: echo OK
   assign-author:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Same as labeler: needs a writable token, which fork PRs don't get.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >
             api.github.com:443
-      - uses: toshimaru/auto-author-assign@a78a94b219445cece8ccf0d45fec60af449f212a # v3.1.0
+      - uses: toshimaru/auto-author-assign@v3.1.1
