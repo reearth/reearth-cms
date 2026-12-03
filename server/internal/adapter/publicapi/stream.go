@@ -1,6 +1,7 @@
 package publicapi
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"io"
@@ -9,12 +10,22 @@ import (
 	"github.com/reearth/reearthx/log"
 )
 
+// streamBufferSize is how much output stream holds back before the response
+// starts.
+const streamBufferSize = 32 * 1024
+
 // stream lets export write straight to the response, as in Echo's streaming
 // response recipe (https://echo.labstack.com/cookbook/streaming-response/),
 // so the export is never held in memory as a whole.
 //
+// The first streamBufferSize bytes are held back before anything reaches the
+// response. The exporters write their opening bytes (e.g. `{"results":[`)
+// before the first database query, so without this a failing first query
+// would only be noticed after the 200 status was sent.
+//
 // The content type is set up front, and Echo sends the 200 status with the
-// first write. If export fails before writing anything (e.g. not found), the
+// first write that reaches the response. If export fails before that (e.g.
+// not found, or a failing first query), the held-back output is dropped, the
 // content type is removed again and the error is returned, so the caller can
 // send its usual error response. Once the response has started its status
 // can no longer change: the error is logged and the response ends there.
@@ -22,7 +33,11 @@ func stream(c *echo.Context, contentType string, export func(io.Writer) error) e
 	res := c.Response()
 	res.Header().Set(echo.HeaderContentType, contentType)
 
-	err := export(res)
+	bw := bufio.NewWriterSize(res, streamBufferSize)
+	err := export(bw)
+	if err == nil {
+		err = bw.Flush()
+	}
 	if err == nil {
 		return nil
 	}

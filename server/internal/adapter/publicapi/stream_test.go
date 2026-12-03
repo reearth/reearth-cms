@@ -19,6 +19,7 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interactor"
+	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/model"
@@ -63,7 +64,12 @@ func TestStream(t *testing.T) {
 		err := stream(c, "text/csv", func(w io.Writer) error {
 			_, err := w.Write(chunk)
 			require.NoError(t, err)
-			// the first write starts the response
+			// 20KB is still held back
+			assert.False(t, isCommitted(t, c))
+
+			_, err = w.Write(chunk)
+			require.NoError(t, err)
+			// 40KB is more than the buffer: the response has started
 			assert.True(t, isCommitted(t, c))
 			assert.Equal(t, http.StatusOK, rec.Code)
 			assert.Positive(t, rec.Body.Len())
@@ -75,7 +81,23 @@ func TestStream(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, rec.Code)
 		assert.Equal(t, "text/csv", rec.Header().Get(echo.HeaderContentType))
-		assert.Equal(t, bytes.Repeat(chunk, 2), rec.Body.Bytes())
+		assert.Equal(t, bytes.Repeat(chunk, 3), rec.Body.Bytes())
+	})
+
+	t.Run("error after a small opening write is still returned", func(t *testing.T) {
+		t.Parallel()
+		c, rec := newStreamContext(context.Background())
+
+		// like the exporters: the opening bytes are written, then the first query fails
+		err := stream(c, echo.MIMEApplicationJSON, func(w io.Writer) error {
+			_, _ = w.Write([]byte(`{"results":[`))
+			return errors.New("db failed")
+		})
+
+		assert.EqualError(t, err, "db failed")
+		assert.False(t, isCommitted(t, c))
+		assert.Empty(t, rec.Header().Get(echo.HeaderContentType))
+		assert.Zero(t, rec.Body.Len())
 	})
 
 	t.Run("error before any output is returned without the content type", func(t *testing.T) {
@@ -98,12 +120,13 @@ func TestStream(t *testing.T) {
 
 		err := stream(c, echo.MIMEApplicationJSON, func(w io.Writer) error {
 			_, _ = w.Write(chunk)
+			_, _ = w.Write(chunk)
 			return errors.New("db failed")
 		})
 
 		assert.NoError(t, err, "the status can no longer change, so there is nothing for the caller to do")
 		assert.Equal(t, http.StatusOK, rec.Code)
-		assert.Equal(t, chunk, rec.Body.Bytes())
+		assert.Positive(t, rec.Body.Len())
 	})
 
 	t.Run("client disconnect after the response started", func(t *testing.T) {
@@ -112,6 +135,7 @@ func TestStream(t *testing.T) {
 		c, _ := newStreamContext(ctx)
 
 		err := stream(c, echo.MIMEApplicationJSON, func(w io.Writer) error {
+			_, _ = w.Write(chunk)
 			_, _ = w.Write(chunk)
 			cancel()
 			return ctx.Err()
@@ -190,6 +214,7 @@ const largeModelSize = 2500
 type exportFixture struct {
 	ctx                  context.Context
 	ctrl                 *Controller
+	repos                *repo.Container
 	wAlias, pAlias, mKey string
 }
 
@@ -240,7 +265,7 @@ func setupExportTest(t testing.TB, items int) exportFixture {
 	ctrl := NewController(wsRepo, db.Project, &uc)
 	ctx = AttachController(ctx, ctrl)
 
-	return exportFixture{ctx: ctx, ctrl: ctrl, wAlias: wid.String(), pAlias: pid.String(), mKey: mk.String()}
+	return exportFixture{ctx: ctx, ctrl: ctrl, repos: db, wAlias: wid.String(), pAlias: pid.String(), mKey: mk.String()}
 }
 
 // maxSingleWrite bounds a single write to the response. The exporters write
@@ -376,6 +401,27 @@ func TestItems_BatchBoundaries(t *testing.T) {
 			assert.Len(t, res.Results, n)
 			assert.Equal(t, n, res.TotalCount)
 		})
+	}
+}
+
+// TestItems_QueryErrorBeforeOutput checks that a failing first database query
+// still gets a normal error response: the exporter's opening bytes are held
+// back, so nothing has been sent yet.
+func TestItems_QueryErrorBeforeOutput(t *testing.T) {
+	t.Parallel()
+	f := setupExportTest(t, 10)
+	errDB := errors.New("db failed")
+	memory.SetItemError(f.repos.Item, errDB)
+
+	for _, ext := range []string{"json", "csv", "geojson"} {
+		rec, err := serve(f.ctx, "/", func(c *echo.Context) error {
+			return Items(c, f.wAlias, f.pAlias, f.mKey, ext)
+		})
+
+		assert.ErrorIs(t, err, errDB, ext)
+		assert.Zero(t, rec.Body.Len(), ext)
+		assert.Zero(t, rec.writes, ext)
+		assert.Empty(t, rec.Header().Get(echo.HeaderContentType), ext)
 	}
 }
 
