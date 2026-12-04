@@ -137,7 +137,7 @@ const GroupItem: React.FC<Props> = ({
             } else {
               const FieldComponent = FIELD_TYPE_COMPONENT_MAP[field.type];
               return (
-                <StyledFormItemWrapper key={field.id}>
+                <StyledFormItemWrapper key={field.id} isFullWidth={field.type === "Geometry"}>
                   <FieldComponent
                     field={field}
                     itemGroupId={itemGroupId}

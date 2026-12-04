@@ -30,7 +30,10 @@ const FieldWrapper: React.FC<Props> = ({
   referenceProps,
   groupProps,
 }) => {
-  const isFullWidth = useMemo(() => field.type === "Group", [field.type]);
+  const isFullWidth = useMemo(
+    () => field.type === "Group" || field.type === "Geometry",
+    [field.type],
+  );
 
   return (
     <Wrapper key={field.id} isFullWidth={isFullWidth}>

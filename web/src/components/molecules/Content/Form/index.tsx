@@ -231,10 +231,17 @@ const ContentForm: React.FC<Props> = ({
       currentLocation.pathname !== nextLocation.pathname && changedKeys.current.size > 0,
   );
 
-  const checkIfSingleGroupField = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (key: string, value: any) => {
+  const modelFields = useMemo<Map<string, Field>>(
+    () => new Map((model?.schema.fields || []).map(field => [field.id, field])),
+    [model?.schema.fields],
+  );
+
+  const checkIfSingleGroupField = useCallback<(key: string, value: unknown) => boolean>(
+    (key, value) => {
       return (
+        // Only a field inside a group holds an { itemGroupId: value } map; a top-level object
+        // value (e.g. a Geometry) must be compared whole.
+        !modelFields.has(key) &&
         initialFormValues[key] &&
         typeof value === "object" &&
         !Array.isArray(value) &&
@@ -242,7 +249,7 @@ const ContentForm: React.FC<Props> = ({
         value !== null
       );
     },
-    [initialFormValues],
+    [initialFormValues, modelFields],
   );
 
   const handleFormValidate = useCallback(async (form: FormInstance) => {
@@ -392,11 +399,6 @@ const ContentForm: React.FC<Props> = ({
       return dayjs.isDayjs(value) ? transformDayjsToString(value) : (value ?? "");
     }
   }, []);
-
-  const modelFields = useMemo(
-    () => new Map((model?.schema.fields || []).map(field => [field.id, field])),
-    [model?.schema.fields],
-  );
 
   const metaFieldsMap = useMemo(
     () => new Map((model?.metadataSchema.fields || []).map(field => [field.id, field])),

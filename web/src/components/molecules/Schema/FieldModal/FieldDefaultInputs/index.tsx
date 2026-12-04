@@ -8,6 +8,7 @@ import AssetField from "./AssetField";
 import BooleanField from "./BooleanField";
 import CheckboxField from "./CheckboxField";
 import DateField from "./DateField";
+import GeometryField from "./GeometryField";
 import GroupField from "./GroupField";
 import MarkdownField from "./Markdown";
 import NumberField from "./NumberField";
@@ -130,6 +131,8 @@ const FieldDefaultInputs: React.FC<Props> = ({
       return <URLField multiple={multiple} />;
     case "Group":
       return <GroupField />;
+    case "Geometry":
+      return <GeometryField multiple={multiple} />;
     case "Text":
     default:
       return <TextField multiple={multiple} maxLength={maxLength} />;

@@ -12,11 +12,13 @@ import (
 type command = func(ctx context.Context, dbURL, dbName string, wetRun bool) error
 
 var commands = map[string]command{
-	"ref-field-schema":     RefFieldSchema,
-	"item-migration":       ItemMigration,
-	"project-visibility":   ProjectVisibility,
-	"text-normalization":   TextNormalizationMigration,
-	"geometry-unification": GeometryUnification,
+	"ref-field-schema":      RefFieldSchema,
+	"item-migration":        ItemMigration,
+	"project-visibility":    ProjectVisibility,
+	"text-normalization":    TextNormalizationMigration,
+	"drop-event-collection": DropEventCollection,
+	"metadata-item-threads": MetadataItemThreads,
+	"geometry-unification":  GeometryUnification,
 }
 
 func main() {

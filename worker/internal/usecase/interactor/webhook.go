@@ -18,7 +18,7 @@ func (u *Usecase) SendWebhook(ctx context.Context, w *webhook.Webhook) error {
 		return nil
 	}
 
-	log.Infof("webhook usecase: process: %+v", w)
+	log.Infof("webhook usecase: process: event=%s webhook=%s host=%s", w.EventID, w.WebhookID, w.Host())
 
 	if err := webhook.Send(ctx, w); err != nil {
 		log.Errorf("webhook usecase: error response: %v", err)

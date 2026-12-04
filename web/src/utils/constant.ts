@@ -29,8 +29,14 @@ export abstract class Constant {
     // import ignore field types by file format
     IGNORE_FIELD_TYPES_COMMON,
     IGNORE_FIELD_TYPES_JSON: IGNORE_FIELD_TYPES_COMMON,
-    IGNORE_FIELD_TYPES_GEO_JSON: IGNORE_FIELD_TYPES_COMMON,
-    IGNORE_FIELD_TYPES_GEO_CSV: IGNORE_FIELD_TYPES_COMMON,
+    IGNORE_FIELD_TYPES_GEO_JSON: new Set<SchemaFieldType>([
+      ...Array.from(IGNORE_FIELD_TYPES_COMMON),
+      SchemaFieldType.Geometry,
+    ]),
+    IGNORE_FIELD_TYPES_GEO_CSV: new Set<SchemaFieldType>([
+      ...Array.from(IGNORE_FIELD_TYPES_COMMON),
+      SchemaFieldType.Geometry,
+    ]),
 
     FIELD_TYPE_MAPPING: {
       [ExportSchemaFieldType.Text]: SchemaFieldType.Text,
@@ -51,6 +57,10 @@ export abstract class Constant {
     IMPORT_CONTENT_JSON: "/templates/import-content-template.json",
     IMPORT_CONTENT_GEO_JSON: "/templates/import-content-template.geojson",
     IMPORT_SCHEMA_JSON: "/templates/import-schema-template.json",
+  };
+
+  public static readonly LOCAL_STORAGE_KEY = {
+    DISABLE_GEOMETRY_WARNING: "disableGeometryWarning",
   };
 
   public static readonly IS_DEV: boolean =

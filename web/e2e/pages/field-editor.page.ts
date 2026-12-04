@@ -232,6 +232,10 @@ export class FieldEditorPage extends BasePage {
     return this.getByTestId(Test.getDataTestIdFromSchemaFieldType(fileType));
   }
 
+  async selectFieldType(fieldType: SchemaFieldType): Promise<void> {
+    await this.fieldTypeButton(fieldType).click();
+  }
+
   // Boolean field specific
   get setDefaultValueSwitch(): Locator {
     return this.getByLabel("Set default value");
@@ -460,7 +464,9 @@ export class FieldEditorPage extends BasePage {
   }
 
   clearReferenceButton(): Locator {
-    return this.getByRole("button").nth(3);
+    return this.getByRole("button", { name: "Replace item" })
+      .locator("xpath=preceding-sibling::*[1]")
+      .getByRole("button");
   }
 
   async createField(
@@ -471,7 +477,7 @@ export class FieldEditorPage extends BasePage {
     required?: boolean,
     unique?: boolean,
   ): Promise<void> {
-    await this.fieldTypeButton(fieldType).click();
+    await this.selectFieldType(fieldType);
     await this.displayNameInput.fill(displayName);
     await this.settingsKeyInput.fill(key || displayName);
 

@@ -588,6 +588,46 @@ describe("Content import test", () => {
         });
       });
 
+      describe("[Pass case] Geometry field value type match", () => {
+        test.each<{ name: string; multiple: boolean; value: GeoJSON | GeoJSON[] }>([
+          { name: "a point", multiple: false, value: Test.GEO_JSON_POINT },
+          {
+            name: "a point with altitude",
+            multiple: false,
+            value: Test.GEO_JSON_POINT_WITH_ALTITUDE,
+          },
+          {
+            name: "a polygon with a hole",
+            multiple: false,
+            value: Test.GEO_JSON_POLYGON_WITH_HOLE,
+          },
+          { name: "a geometry collection", multiple: false, value: Test.GEO_JSON_GEO_COLLECTION },
+          {
+            name: "a list of mixed geometry types",
+            multiple: true,
+            value: [Test.GEO_JSON_POINT, Test.GEO_JSON_LINE_STRING, Test.GEO_JSON_MULTI_POLYGON],
+          },
+        ])("Geometry field accepts $name", async ({ multiple, value }) => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": value }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+          expect(contentValidation.isValid).toBe(true);
+        });
+      });
+
       describe("[Pass case] Text field coerces numbers and booleans to string", () => {
         const COMMON_SETUP = {
           key: "field-key",
@@ -816,6 +856,66 @@ describe("Content import test", () => {
         });
       });
 
+      describe("[Fail case] Geometry rejects double-encoded geometry strings (incident regression)", () => {
+        const doubleEncodedPoint = JSON.stringify({
+          type: "Point",
+          coordinates: [139.6917, 35.6895],
+        });
+
+        const EXPECTED_RESULT = {
+          exceedLimit: false,
+          typeMismatchFieldKeysCount: 1,
+          outOfRangeFieldKeysCount: 0,
+          isValid: false,
+        };
+
+        test.each([
+          {
+            setup: {
+              key: "field-key",
+              required: true,
+              multiple: false,
+              type: SchemaFieldType.Geometry,
+              typeProperty: {},
+              value: doubleEncodedPoint,
+            },
+          },
+        ])(
+          "$setup.type field rejects a quoted/double-encoded geometry string as a type mismatch",
+          async ({ setup }) => {
+            const fields = [
+              {
+                ...DEFAULT_COMMON_FIELD,
+                type: setup.type,
+                key: setup.key,
+                required: setup.required,
+                multiple: setup.multiple,
+                typeProperty: setup.typeProperty,
+              },
+            ];
+
+            const contentList = [{ [setup.key]: setup.value }];
+
+            const contentValidation = await ImportContentUtils.validateContent(
+              await parseAsImportedJSON(contentList),
+              fields,
+              "JSON",
+              Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+            );
+            expect(contentValidation.isValid).toBe(EXPECTED_RESULT.isValid);
+
+            if (contentValidation.isValid) return;
+
+            const { exceedLimit, typeMismatchFieldKeys, outOfRangeFieldKeys } =
+              contentValidation.error;
+
+            expect(exceedLimit).toBe(EXPECTED_RESULT.exceedLimit);
+            expect(typeMismatchFieldKeys.size).toEqual(EXPECTED_RESULT.typeMismatchFieldKeysCount);
+            expect(outOfRangeFieldKeys.size).toEqual(EXPECTED_RESULT.outOfRangeFieldKeysCount);
+          },
+        );
+      });
+
       describe("[Fail case] Field value type mismatch", () => {
         const COMMON_SETUP = {
           key: "field-key",
@@ -965,6 +1065,45 @@ describe("Content import test", () => {
         });
       });
 
+      describe("[Fail case] Geometry field value type mismatch", () => {
+        test.each<{ name: string; multiple: boolean; value: unknown }>([
+          { name: "a string", multiple: false, value: "hello" },
+          {
+            name: "a Feature",
+            multiple: false,
+            value: { type: "Feature", geometry: Test.GEO_JSON_POINT, properties: {} },
+          },
+          {
+            name: "a single geometry for a multiple field",
+            multiple: true,
+            value: Test.GEO_JSON_POINT,
+          },
+        ])("Geometry field rejects $name", async ({ multiple, value }) => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": value }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+          expect(contentValidation.isValid).toBe(false);
+
+          if (contentValidation.isValid) return;
+
+          expect(contentValidation.error.typeMismatchFieldKeys.size).toBe(1);
+          expect(contentValidation.error.outOfRangeFieldKeys.size).toBe(0);
+        });
+      });
+
       describe("[Pass case] Null value accepted for non-required fields", () => {
         const COMMON_SETUP = {
           key: "field-key",
@@ -1097,6 +1236,102 @@ describe("Content import test", () => {
           },
           {
             setup: { ...COMMON_SETUP, type: SchemaFieldType.Asset },
+            expectedResult: EXPECTED_RESULT,
+          },
+        ])(
+          "$setup.type field rejects null value when required",
+          async ({ setup, expectedResult }) => {
+            const fields = [
+              {
+                ...DEFAULT_COMMON_FIELD,
+                type: setup.type,
+                key: setup.key,
+                required: setup.required,
+                multiple: setup.multiple,
+                typeProperty: setup.typeProperty,
+              },
+            ];
+
+            const contentList = [{ [setup.key]: null }];
+
+            const contentValidation = await ImportContentUtils.validateContent(
+              await parseAsImportedJSON(contentList),
+              fields,
+              "JSON",
+              Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+            );
+            expect(contentValidation.isValid).toBe(expectedResult.isValid);
+
+            if (contentValidation.isValid) return;
+
+            const { exceedLimit, typeMismatchFieldKeys, outOfRangeFieldKeys } =
+              contentValidation.error;
+
+            expect(exceedLimit).toBe(expectedResult.exceedLimit);
+            expect(typeMismatchFieldKeys.size).toEqual(expectedResult.typeMismatchFieldKeysCount);
+            expect(outOfRangeFieldKeys.size).toEqual(expectedResult.outOfRangeFieldKeysCount);
+          },
+        );
+      });
+
+      describe("[Pass case] Null value accepted for non-required Geometry fields", () => {
+        const EXPECTED_RESULT = true;
+
+        test.each([
+          {
+            setup: {
+              key: "field-key",
+              required: false,
+              multiple: false,
+              type: SchemaFieldType.Geometry,
+              typeProperty: {},
+            },
+            expectedResult: EXPECTED_RESULT,
+          },
+        ])(
+          "$setup.type field accepts null value when not required",
+          async ({ setup, expectedResult }) => {
+            const fields = [
+              {
+                ...DEFAULT_COMMON_FIELD,
+                type: setup.type,
+                key: setup.key,
+                required: setup.required,
+                multiple: setup.multiple,
+                typeProperty: setup.typeProperty,
+              },
+            ];
+
+            const contentList = [{ [setup.key]: null }];
+
+            const contentValidation = await ImportContentUtils.validateContent(
+              await parseAsImportedJSON(contentList),
+              fields,
+              "JSON",
+              Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+            );
+            expect(contentValidation.isValid).toBe(expectedResult);
+          },
+        );
+      });
+
+      describe("[Fail case] Null value rejected for required Geometry fields", () => {
+        const EXPECTED_RESULT = {
+          exceedLimit: false,
+          typeMismatchFieldKeysCount: 1,
+          outOfRangeFieldKeysCount: 0,
+          isValid: false,
+        };
+
+        test.each([
+          {
+            setup: {
+              key: "field-key",
+              required: true,
+              multiple: false,
+              type: SchemaFieldType.Geometry,
+              typeProperty: {},
+            },
             expectedResult: EXPECTED_RESULT,
           },
         ])(
@@ -3321,6 +3556,35 @@ describe("Content import test", () => {
           await parseAsImportedJSON(contentList),
           fields,
           "JSON",
+          Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+        );
+
+        expect(contentValidation.isValid).toBe(true);
+      });
+    });
+
+    describe("sourceFormat variations", () => {
+      test("CSV sourceFormat skips Geometry validation", async () => {
+        const fields = [
+          {
+            ...DEFAULT_COMMON_FIELD,
+            type: SchemaFieldType.Geometry,
+            key: "geo-key",
+            required: true,
+            multiple: false,
+            typeProperty: {},
+          },
+        ];
+
+        // Fixture is deliberately not routed through parseAsImportedJSON: this
+        // test exercises the CSV sourceFormat path, which never goes through
+        // ObjectUtils.parseJSON in production (CSV import uses Papa.parse).
+        const contentList = [{ "geo-key": "some-string" }];
+
+        const contentValidation = await ImportContentUtils.validateContent(
+          contentList,
+          fields,
+          "CSV",
           Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
         );
 

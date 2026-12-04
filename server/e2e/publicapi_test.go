@@ -60,6 +60,10 @@ var (
 	pApiP2M1Key   = "test-model-4"
 	pApiP2M2Key   = "key-p2-m2"
 	pApiP1M2I1Id  = id.NewItemID()
+	pApiP1M2I2Id  = id.NewItemID()
+	pApiP3Id      = id.NewProjectID()
+	pApiP3Alias   = "test-project-3"
+	pApiP3A1Id    = id.NewAssetID()
 	pApiP1S2F1Key = "test-field-1"
 	pApiP1S2F2Key = "test-field-2"
 	pApiP2Alias   = "test-project-2"
@@ -1702,6 +1706,92 @@ func TestPublicAPI_PostItem_RateLimit_BadRequests(t *testing.T) {
 			Status(http.StatusTooManyRequests).
 			JSON().Object().Value("code").IsEqual("rate_limited")
 	})
+}
+
+func TestPublicAPI_IDsBoundToURL(t *testing.T) {
+	e, r, _ := StartServerWithRepos(t, &app.Config{
+		AssetBaseURL: "https://example.com",
+	}, true, publicAPIBindingSeeder)
+
+	t.Run("asset of another project is not found", func(t *testing.T) {
+		e.GET("/api/p/{workspace}/{project}/assets/{assetid}", pApiW1Alias, pApiP3Alias, pApiP3A1Id).
+			Expect().
+			Status(http.StatusOK)
+
+		e.GET("/api/p/{workspace}/{project}/assets/{assetid}", pApiW1Alias, pApiP1Alias, pApiP3A1Id).
+			Expect().
+			Status(http.StatusNotFound).
+			JSON().
+			IsEqual(map[string]any{"error": "not found"})
+	})
+
+	t.Run("item of another model is not found", func(t *testing.T) {
+		e.GET("/api/p/{workspace}/{project}/{model}/{item}", pApiW1Alias, pApiP1Alias, pApiP1M1Key, pApiP1M2I1Id).
+			Expect().
+			Status(http.StatusNotFound).
+			JSON().
+			IsEqual(map[string]any{"error": "not found"})
+	})
+
+	t.Run("reference to a draft-only item is omitted", func(t *testing.T) {
+		obj := e.GET("/api/p/{workspace}/{project}/{model}/{item}", pApiW1Alias, pApiP1Alias, pApiP1M2Key, pApiP1M2I2Id).
+			Expect().
+			Status(http.StatusOK).
+			JSON().Object()
+		obj.Value("id").IsEqual(pApiP1M2I2Id.String())
+		obj.NotContainsKey(pApiP1S2F2Key)
+	})
+
+	t.Run("reference to an item of a private model is omitted", func(t *testing.T) {
+		ctx := context.Background()
+		prj := lo.Must(r.Project.FindByID(ctx, pApiP1Id))
+		prj.SetAccessibility(*project.NewPrivateAccessibility(*project.NewPublicationSettings(id.ModelIDList{pApiP1M2Id}, true), nil))
+		lo.Must0(r.Project.Save(ctx, prj))
+
+		e.GET("/api/p/{workspace}/{project}/{model}/{item}", pApiW1Alias, pApiP1Alias, pApiP1M1Key, pApiP1M1I1Id).
+			Expect().
+			Status(http.StatusNotFound)
+
+		obj := e.GET("/api/p/{workspace}/{project}/{model}/{item}", pApiW1Alias, pApiP1Alias, pApiP1M2Key, pApiP1M2I1Id).
+			Expect().
+			Status(http.StatusOK).
+			JSON().Object()
+		obj.Value("id").IsEqual(pApiP1M2I1Id.String())
+		obj.Value(pApiP1S2F1Key).IsEqual("bbb")
+		obj.NotContainsKey(pApiP1S2F2Key)
+	})
+}
+
+func publicAPIBindingSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) error {
+	if err := publicAPISeeder(ctx, r, g); err != nil {
+		return err
+	}
+	uid := pApiUid
+
+	p1m2 := lo.Must(r.Model.FindByID(ctx, pApiP1M2Id))
+	p1s2 := lo.Must(r.Schema.FindByID(ctx, p1m2.Schema()))
+	p1m2i2 := item.New().
+		ID(pApiP1M2I2Id).
+		Model(p1m2.ID()).
+		Schema(p1s2.ID()).
+		Project(pApiP1Id).
+		Thread(id.NewThreadID().Ref()).
+		User(uid).
+		Fields([]*item.Field{
+			item.NewField(p1s2.Fields()[0].ID(), value.TypeText.Value("ccc").AsMultiple(), nil),
+			item.NewField(p1s2.Fields()[1].ID(), value.TypeReference.Value(pApiP1M1I4Id).AsMultiple(), nil),
+		}).MustBuild()
+	lo.Must0(r.Item.Save(ctx, p1m2i2))
+	lo.Must0(r.Item.UpdateRef(ctx, p1m2i2.ID(), version.Public, version.Latest.OrVersion().Ref()))
+
+	p3 := project.New().ID(pApiP3Id).Workspace(accountdomain.WorkspaceID(pApiW1Id)).Alias(pApiP3Alias).Accessibility(project.NewPublicAccessibility()).MustBuild()
+	lo.Must0(r.Project.Save(ctx, p3))
+
+	p3a1 := asset.New().ID(pApiP3A1Id).Project(pApiP3Id).CreatedByUser(uid).Size(1).Thread(id.NewThreadID().Ref()).FileName("ddd.zip").UUID(uuid.NewString()).MustBuild()
+	lo.Must0(r.Asset.Save(ctx, p3a1))
+	lo.Must0(r.AssetFile.Save(ctx, p3a1.ID(), asset.NewFile().Name("ddd.zip").Path("ddd.zip").ContentType("application/zip").Size(10).Build()))
+
+	return nil
 }
 
 func publicAPISeeder(ctx context.Context, r *repo.Container, _ *gateway.Container) error {

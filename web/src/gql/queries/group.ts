@@ -67,6 +67,9 @@ export const GET_GROUP = gql`
               ... on SchemaFieldDate {
                 defaultValue
               }
+              ... on SchemaFieldGeometry {
+                defaultValue
+              }
             }
           }
         }

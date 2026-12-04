@@ -76,6 +76,7 @@ export const SchemaFieldType = {
   Checkbox: "Checkbox",
   URL: "URL",
   Group: "Group",
+  Geometry: "Geometry",
 } as const;
 
 export type SchemaFieldType = (typeof SchemaFieldType)[keyof typeof SchemaFieldType];

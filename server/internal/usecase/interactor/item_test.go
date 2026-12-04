@@ -3,21 +3,26 @@ package interactor
 import (
 	"context"
 	"errors"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
+	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/event"
 	"github.com/reearth/reearth-cms/server/pkg/group"
 	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/integration"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/model"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
+	"github.com/reearth/reearth-cms/server/pkg/task"
+	"github.com/reearth/reearth-cms/server/pkg/thread"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
 	"github.com/reearth/reearthx/account/accountdomain"
@@ -169,6 +174,25 @@ func TestItem_FindByIDs(t *testing.T) {
 			assert.Equal(t, tc.want, got)
 		})
 	}
+}
+
+func TestItem_FindPublicByIDs(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db := memory.New()
+	newItem := func() *item.Item {
+		it := item.New().NewID().Schema(id.NewSchemaID()).Model(id.NewModelID()).Project(id.NewProjectID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
+		require.NoError(t, db.Item.Save(ctx, it))
+		return it
+	}
+	published := newItem()
+	draft := newItem()
+	require.NoError(t, db.Item.UpdateRef(ctx, published.ID(), version.Public, version.Latest.OrVersion().Ref()))
+
+	got, err := NewItem(db, nil).FindPublicByIDs(ctx, id.ItemIDList{published.ID(), draft.ID()}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []id.ItemID{published.ID()}, lo.Map(got, func(v item.Versioned, _ int) id.ItemID { return v.Value().ID() }))
 }
 
 func TestItem_FindBySchema(t *testing.T) {
@@ -1458,6 +1482,7 @@ func TestItem_BatchDelete(t *testing.T) {
 	i4 := item.New().NewID().User(u.ID()).Schema(s2.ID()).Model(m2.ID()).Project(pid).MustBuild()
 	i5 := item.New().NewID().User(u.ID()).Schema(id.NewSchemaID()).Model(id.NewModelID()).Project(id.NewProjectID()).MustBuild()   // Different project for permission test
 	i1Integration := item.New().NewID().Integration(integrationID).Schema(s1.ID()).Model(id.NewModelID()).Project(pid).MustBuild() // For integration test
+	threadIDs := id.ThreadIDList{id.NewThreadID(), id.NewThreadID(), id.NewThreadID()}
 
 	validOp := &usecase.Operator{
 		AcOperator: &accountusecase.Operator{
@@ -1561,6 +1586,42 @@ func TestItem_BatchDelete(t *testing.T) {
 			wantErr: nil,
 			wantSp:  *schema.NewPackage(s1, nil, nil, nil),
 			wantIDs: id.ItemIDList{i1.ID()},
+		},
+		{
+			name:       "success - deletes the threads of the deleted items",
+			schemaSeed: schema.List{s1, s2},
+			modelSeed:  model.List{m1, m2},
+			itemSeed:   item.List{i1, i2, i3, i4, i5, i1Integration},
+			op:         validOp,
+			patchSeeds: func(ctx context.Context, db *repo.Container) error {
+				for idx, itm := range (item.List{i1, i2, i3}) {
+					th := thread.New().ID(threadIDs[idx]).Workspace(wid).MustBuild()
+					if err := db.Thread.Save(ctx, th); err != nil {
+						return err
+					}
+					withThread := itm.Clone()
+					withThread.SetThread(th.ID())
+					if err := db.Item.Save(ctx, withThread); err != nil {
+						return err
+					}
+				}
+				return nil
+			},
+			wantErr: nil,
+			wantSp:  *schema.NewPackage(s1, nil, nil, nil),
+			wantIDs: id.ItemIDList{i1.ID(), i2.ID()},
+			extraCheck: func(ctx context.Context, t *testing.T, db *repo.Container) {
+				// the deleted items' threads are gone
+				_, err := db.Thread.FindByID(ctx, threadIDs[0])
+				assert.ErrorIs(t, err, rerror.ErrNotFound)
+				_, err = db.Thread.FindByID(ctx, threadIDs[1])
+				assert.ErrorIs(t, err, rerror.ErrNotFound)
+
+				// the remaining item keeps its thread
+				th, err := db.Thread.FindByID(ctx, threadIDs[2])
+				assert.NoError(t, err)
+				assert.Equal(t, threadIDs[2], th.ID())
+			},
 		},
 		{
 			name:       "success - batch delete items with reference fields (one-way reference) - verify reference clearing",
@@ -2021,19 +2082,18 @@ func TestWorkFlow(t *testing.T) {
 	assert.Equal(t, map[id.ItemID]item.Status{i.ID(): item.StatusPublic}, status)
 }
 
-// recordingEventRepo records the events saved through it, and fails the save when err is set.
-type recordingEventRepo struct {
-	repo.Event
+// recordingTaskRunner records the webhook events dispatched through it, and fails the dispatch when err is set.
+type recordingTaskRunner struct {
+	gateway.TaskRunner
 	saved event.List
 	err   error
 }
 
-func (r *recordingEventRepo) SaveAll(ctx context.Context, evs event.List) error {
-	r.saved = append(r.saved, evs...)
-	if r.err != nil {
-		return r.err
+func (r *recordingTaskRunner) Run(_ context.Context, p task.Payload) error {
+	if p.Webhook != nil {
+		r.saved = append(r.saved, p.Webhook.Event)
 	}
-	return r.Event.SaveAll(ctx, evs)
+	return r.err
 }
 
 type publishState int
@@ -2046,7 +2106,7 @@ const (
 
 // setupPublishItems saves one item per state in a fresh workspace and returns the ids in order.
 // nil states return a nil id list, empty states an empty one.
-func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *recordingEventRepo, id.ItemIDList, *usecase.Operator) {
+func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *gateway.Container, *recordingTaskRunner, id.ItemIDList, *usecase.Operator) {
 	t.Helper()
 
 	wid := accountdomain.NewWorkspaceID()
@@ -2055,10 +2115,20 @@ func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *r
 	m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
+	// an integration subscribed to publish and unpublish, so every event is dispatched as a webhook
+	wh := integration.NewWebhookBuilder().NewID().Name("wh").
+		Url(lo.Must(url.Parse("https://example.com"))).Active(true).
+		Trigger(integration.WebhookTrigger{event.ItemPublish: true, event.ItemUnpublish: true}).MustBuild()
+	in := integration.New().NewID().Developer(u.ID()).Name("in").Webhook([]*integration.Webhook{wh}).MustBuild()
+	ws := workspace.New().ID(wid).MustBuild()
+	require.NoError(t, ws.Members().AddIntegration(lo.Must(accountdomain.IntegrationIDFrom(in.ID().String())), workspace.RoleOwner, u.ID()))
+
 	ctx := context.Background()
 	db := memory.New()
-	events := &recordingEventRepo{Event: db.Event}
-	db.Event = events
+	events := &recordingTaskRunner{}
+	gw := &gateway.Container{TaskRunner: events}
+	require.NoError(t, db.Workspace.Save(ctx, ws))
+	require.NoError(t, db.Integration.Save(ctx, in))
 	require.NoError(t, db.Project.Save(ctx, prj))
 	require.NoError(t, db.Schema.Save(ctx, s))
 	require.NoError(t, db.Model.Save(ctx, m))
@@ -2086,7 +2156,7 @@ func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *r
 			OwningWorkspaces: id.WorkspaceIDList{wid},
 		},
 	}
-	return db, events, ids, op
+	return db, gw, events, ids, op
 }
 
 func TestItem_Publish(t *testing.T) {
@@ -2115,11 +2185,11 @@ func TestItem_Publish(t *testing.T) {
 
 			// Arrange
 			ctx := context.Background()
-			db, events, ids, op := setupPublishItems(t, tt.states)
+			db, gw, events, ids, op := setupPublishItems(t, tt.states)
 			if tt.setDispatchErr {
 				events.err = errors.New("dispatch failed")
 			}
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, gw)
 
 			// Act
 			res, err := itemUC.Publish(ctx, ids, op)
@@ -2174,11 +2244,11 @@ func TestItem_Unpublish(t *testing.T) {
 
 			// Arrange
 			ctx := context.Background()
-			db, events, ids, op := setupPublishItems(t, tt.states)
+			db, gw, events, ids, op := setupPublishItems(t, tt.states)
 			if tt.setDispatchErr {
 				events.err = errors.New("dispatch failed")
 			}
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, gw)
 
 			// Act
 			res, err := itemUC.Unpublish(ctx, ids, op)

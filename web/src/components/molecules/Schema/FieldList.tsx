@@ -3,6 +3,7 @@ import React, { useMemo } from "react";
 
 import Icon from "@reearth-cms/components/atoms/Icon";
 import List from "@reearth-cms/components/atoms/List";
+import Tag from "@reearth-cms/components/atoms/Tag";
 import { useT } from "@reearth-cms/i18n";
 import { Test } from "@reearth-cms/test/utils";
 import { AntdColor, AntdToken } from "@reearth-cms/utils/style";
@@ -64,6 +65,16 @@ const FieldList: React.FC<Props> = ({
     [t],
   );
 
+  const geometry = useMemo<FieldListItem>(
+    () => ({
+      title: t("GeoJSON Geometry"),
+      fields: ["Geometry"],
+    }),
+    [t],
+  );
+
+  const group: FieldListItem[] = useMemo(() => [...common, geometry], [common, geometry]);
+
   const data: FieldListItem[] = useMemo(
     () => [
       ...common,
@@ -75,8 +86,9 @@ const FieldList: React.FC<Props> = ({
         title: t("Group"),
         fields: ["Group"],
       },
+      geometry,
     ],
-    [common, t],
+    [common, geometry, t],
   );
 
   const meta: FieldListItem[] = useMemo(
@@ -90,8 +102,8 @@ const FieldList: React.FC<Props> = ({
   );
 
   const dataSource = useMemo(
-    () => (selectedSchemaType === "group" ? common : currentTab === "meta-data" ? meta : data),
-    [selectedSchemaType, common, currentTab, meta, data],
+    () => (selectedSchemaType === "group" ? group : currentTab === "meta-data" ? meta : data),
+    [selectedSchemaType, group, currentTab, meta, data],
   );
 
   return (
@@ -111,7 +123,16 @@ const FieldList: React.FC<Props> = ({
                 data-testid={Test.getDataTestIdFromSchemaFieldType(field)}>
                 <Meta
                   avatar={<Icon icon={fieldTypes[field].icon} color={fieldTypes[field].color} />}
-                  title={t(fieldTypes[field].title)}
+                  title={
+                    <>
+                      {t(fieldTypes[field].title)}
+                      {fieldTypes[field].isNew && (
+                        <FieldTag color="green" bordered={false}>
+                          {t("New", { context: "badge" })}
+                        </FieldTag>
+                      )}
+                    </>
+                  }
                   description={t(fieldTypes[field].description)}
                 />
               </List.Item>
@@ -122,6 +143,12 @@ const FieldList: React.FC<Props> = ({
     </>
   );
 };
+
+const FieldTag = styled(Tag)`
+  margin-left: ${AntdToken.SPACING.XS}px;
+  font-size: 11px;
+  line-height: 18px;
+`;
 
 const StyledTitle = styled.h1`
   font-size: ${AntdToken.FONT.SIZE_LG}px;

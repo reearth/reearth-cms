@@ -174,6 +174,9 @@ export const GET_MODEL_NODE = gql`
               ... on SchemaFieldGroup {
                 groupId
               }
+              ... on SchemaFieldGeometry {
+                defaultValue
+              }
             }
           }
         }
