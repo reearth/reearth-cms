@@ -621,6 +621,25 @@ export class ContentPage extends BasePage {
     return this.closeCircleLabel.locator("svg");
   }
 
+  /**
+   * Resolves when the item edit view has loaded its item from the server. Start it before the
+   * action that opens the view. The view first shows the cached item and then reloads it, and
+   * that reload resets the form: a value changed before it finishes is lost.
+   */
+  waitForItemLoad(): Promise<unknown> {
+    return this.page.waitForResponse(
+      resp =>
+        resp.url().includes("/graphql") &&
+        resp.request().method() === "POST" &&
+        (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+    );
+  }
+
+  /** Clicks an item's edit button and waits until the item has loaded (see waitForItemLoad). */
+  async openItem(editButton: Locator): Promise<void> {
+    await Promise.all([this.waitForItemLoad(), editButton.click()]);
+  }
+
   async createView(viewName: string): Promise<void> {
     await this.saveAsNewViewButton.click();
     await expect(this.viewNameInput).toBeVisible();

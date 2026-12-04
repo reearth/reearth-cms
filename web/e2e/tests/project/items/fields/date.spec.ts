@@ -1,16 +1,9 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("@smoke Date field creating and updating has succeeded", async ({
@@ -38,7 +31,7 @@ test("@smoke Date field creating and updating has succeeded", async ({
   await contentPage.clickAndExpectSuccess(contentPage.saveButton);
   await contentPage.backButton.click();
   await expect(contentPage.tableBody).toContainText("2024-01-01");
-  await contentPage.editButton.click();
+  await contentPage.openItem(contentPage.editButton);
   await contentPage.closeDateButton.click();
   await contentPage.clickAndExpectSuccess(contentPage.saveButton);
   await contentPage.backButton.click();

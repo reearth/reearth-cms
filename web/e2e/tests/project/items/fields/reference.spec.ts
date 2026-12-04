@@ -1,16 +1,10 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("One-way reference field creating and updating has succeeded", async ({
@@ -34,7 +28,7 @@ test("One-way reference field creating and updating has succeeded", async ({
     await fieldEditorPage.displayNameInput.click();
     await fieldEditorPage.displayNameInput.fill("boolean");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create two reference items with text values", async () => {
@@ -48,7 +42,7 @@ test("One-way reference field creating and updating has succeeded", async ({
     await contentPage.fieldInput("text").click();
     await contentPage.fieldInput("text").fill("text2");
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create one-way reference field with validations", async () => {
@@ -81,7 +75,7 @@ test("One-way reference field creating and updating has succeeded", async ({
     await expect(schemaPage.fieldsContainer.getByRole("paragraph")).toContainText(
       "ref *#ref(unique)",
     );
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify reference field settings are locked after creation", async () => {
@@ -100,7 +94,7 @@ test("One-way reference field creating and updating has succeeded", async ({
     await fieldEditorPage.displayNameInput.fill("ref");
     await expect(fieldEditorPage.confirmButton).toBeDisabled();
     await fieldEditorPage.closeButton.first().click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create new item and test reference field with search", async () => {
@@ -124,7 +118,7 @@ test("One-way reference field creating and updating has succeeded", async ({
     await fieldEditorPage.rowButton(0).hover();
     await fieldEditorPage.rowButton(0).click();
     await expect(fieldEditorPage.referenceText("text1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Clear reference and select again", async () => {
@@ -138,11 +132,11 @@ test("One-way reference field creating and updating has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButton.click();
     await expect(contentPage.cellSpanByText("text1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Edit item and replace reference value", async () => {
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     await expect(fieldEditorPage.referenceText("text1")).toBeVisible();
     await fieldEditorPage.replaceItemButton.click();
     await fieldEditorPage.rowButton(1).hover();
@@ -151,7 +145,7 @@ test("One-way reference field creating and updating has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButton.click();
     await expect(contentPage.cellSpanByText("text2")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -183,7 +177,7 @@ test("Two-way reference field editing has succeeded", async ({
     await contentPage.fieldInput("text").click();
     await contentPage.fieldInput("text").fill("reference text2");
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add text field to main model and create two-way reference", async () => {
@@ -199,7 +193,7 @@ test("Two-way reference field editing has succeeded", async ({
     await fieldEditorPage.modelOption("ref model #ref-model").click();
     await fieldEditorPage.twoWayReferenceCheckbox.check();
     await fieldEditorPage.nextButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Configure first reference field (ref1) with validation", async () => {
@@ -215,7 +209,7 @@ test("Two-way reference field editing has succeeded", async ({
     await fieldEditorPage.makeFieldRequiredCheckbox.check();
     await expect(fieldEditorPage.setFieldAsUniqueCheckbox).toBeDisabled();
     await fieldEditorPage.nextButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Configure second reference field (ref2) with validation", async () => {
@@ -227,7 +221,7 @@ test("Two-way reference field editing has succeeded", async ({
     await fieldEditorPage.descriptionInput.fill("ref2 description");
     await fieldEditorPage.validationTab.click();
     await fieldEditorPage.makeFieldRequiredCheckbox.check();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Navigate between ref1 and ref2 to verify settings persist", async () => {
@@ -244,7 +238,7 @@ test("Two-way reference field editing has succeeded", async ({
     await fieldEditorPage.validationTab.click();
     await expect(fieldEditorPage.makeFieldRequiredCheckbox).toBeChecked();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.confirmButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify two-way reference fields created and test editing restrictions", async () => {
@@ -276,7 +270,7 @@ test("Two-way reference field editing has succeeded", async ({
     await fieldEditorPage.nextButton.click();
     await expect(fieldEditorPage.confirmButton).toBeDisabled();
     await fieldEditorPage.closeButton.first().click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create two items in main model with references", async () => {
@@ -306,7 +300,7 @@ test("Two-way reference field editing has succeeded", async ({
     await expect(fieldEditorPage.referenceText("reference text2")).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify two-way reference appears in ref model", async () => {
@@ -316,7 +310,7 @@ test("Two-way reference field editing has succeeded", async ({
     await expect(contentPage.tableHead).toContainText("ref2");
     await expect(contentPage.cellByTextExact("text1").locator("span").first()).toBeVisible();
     await expect(contentPage.cellByTextExact("text2").locator("span").first()).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Edit ref model item and verify two-way sync", async () => {
@@ -337,6 +331,6 @@ test("Two-way reference field editing has succeeded", async ({
     await expect(
       contentPage.cellByTextExact("reference text2").locator("span").first(),
     ).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

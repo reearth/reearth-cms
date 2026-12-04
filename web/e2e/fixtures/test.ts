@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 
 import { config, getAccessToken } from "../config/config";
 import type { Config } from "../config/config";
+import { E2EApi } from "../helpers/api.helper";
+import { trackGraphQLRequests } from "../helpers/graphql.helper";
 import { AssetsPage } from "../pages/assets.page";
 import { ContentPage } from "../pages/content.page";
 import { FieldEditorPage } from "../pages/field-editor.page";
@@ -43,7 +45,7 @@ export type Reearth = {
   ) => Promise<T>;
 } & Config;
 
-type Fixtures = { reearth: Reearth; slowMarker: undefined } & PageObjects;
+type Fixtures = { reearth: Reearth; api: E2EApi; slowMarker: undefined } & PageObjects;
 
 export const test = base.extend<Fixtures>({
   reearth: async ({ page, request }, use) => {
@@ -78,6 +80,22 @@ export const test = base.extend<Fixtures>({
         return body;
       },
     });
+  },
+
+  // Counts in-flight GraphQL requests, for waitForGraphQLIdle.
+  page: async ({ page }, use) => {
+    trackGraphQLRequests(page);
+    await use(page);
+  },
+
+  /**
+   * Creates test data through the GraphQL API and deletes it all after the test,
+   * whether the test passed or not.
+   */
+  api: async ({ page, baseURL, storageState }, use) => {
+    const api = await E2EApi.create(page.request, baseURL ?? "", storageState);
+    await use(api);
+    await api.cleanup();
   },
 
   slowMarker: [
@@ -142,4 +160,11 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-export { chromium, expect, type Page, type Locator, type Response } from "@playwright/test";
+export {
+  chromium,
+  expect,
+  type Page,
+  type Locator,
+  type Request,
+  type Response,
+} from "@playwright/test";

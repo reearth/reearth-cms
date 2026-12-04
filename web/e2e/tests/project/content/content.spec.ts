@@ -3,7 +3,7 @@ import { fileURLToPath } from "url";
 
 import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { t } from "@reearth-cms/e2e/support/i18n";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,16 +22,10 @@ const TEST_IMPORT_CONTENT_GEO_JSON_PATH = path.resolve(
   "../../../files/test-import-content.geojson",
 );
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("@smoke Item CRUD and searching has succeeded", async ({
@@ -45,7 +39,7 @@ test("@smoke Item CRUD and searching has succeeded", async ({
     await fieldEditorPage.fieldTypeButton("Text").click();
     await schemaPage.handleFieldForm("text");
     await projectPage.contentMenuItem.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create new item with text value", async () => {
@@ -55,7 +49,7 @@ test("@smoke Item CRUD and searching has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButton.click();
     await expect(contentPage.cellByText("text", true)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Search for non-existent item", async () => {
@@ -63,18 +57,18 @@ test("@smoke Item CRUD and searching has succeeded", async ({
     await contentPage.searchInput.fill("no field");
     await contentPage.searchButton.click();
     await expect(contentPage.cellByText("text", true)).toBeHidden();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Clear search to show item again", async () => {
     await contentPage.searchInput.fill("");
     await contentPage.searchButton.click();
     await expect(contentPage.cellByText("text", true)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Edit item with new text value", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await contentPage.fieldInput("text").click();
     await expect(contentPage.fieldInput("text")).toHaveValue("text");
     await contentPage.fieldInput("text").click();
@@ -82,14 +76,14 @@ test("@smoke Item CRUD and searching has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButtonLabel.click();
     await expect(contentPage.cellByText("new text")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete item", async () => {
     await contentPage.selectAllCheckbox.check();
     await contentPage.clickAndExpectSuccess(contentPage.deleteButton);
     await expect(contentPage.cellByText("new text")).toBeHidden();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -108,34 +102,34 @@ test("@smoke Publishing and Unpublishing item from edit page has succeeded", asy
     await contentPage.fieldInput("text").fill("text");
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.draftStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Publish item from edit page", async () => {
     await contentPage.clickAndExpectSuccess(contentPage.publishButton);
     await expect(contentPage.publishedStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify published status persists", async () => {
     await contentPage.backButtonLabel.click();
     await expect(contentPage.publishedStatus).toBeVisible();
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.publishedStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Unpublish item from edit page", async () => {
     await contentPage.ellipsisMenuButton.click();
     await contentPage.clickAndExpectSuccess(contentPage.unpublishButton);
     await expect(contentPage.draftStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify draft status persists", async () => {
     await contentPage.backButtonLabel.click();
     await expect(contentPage.draftStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -154,13 +148,13 @@ test("Publishing and Unpublishing item from table has succeeded", async ({
     await contentPage.fieldInput("text").fill("text");
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.draftStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Navigate to table and verify draft status", async () => {
     await contentPage.backButtonLabel.click();
     await expect(contentPage.draftStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Publish item from table", async () => {
@@ -168,19 +162,19 @@ test("Publishing and Unpublishing item from table has succeeded", async ({
     await contentPage.publishFromTableButton.click();
     await contentPage.clickAndExpectSuccess(contentPage.yesButton);
     await expect(contentPage.publishedStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Unpublish item from table", async () => {
     await contentPage.clickAndExpectSuccess(contentPage.unpublishButton);
     await expect(contentPage.draftStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify draft status in edit page", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.draftStatus).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -201,7 +195,7 @@ test("Showing item title has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     const itemId = contentPage.getCurrentItemId();
     await expect(contentPage.titleByText(`e2e model name / ${itemId}`, true)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Configure field to use as title with default value", async () => {
@@ -212,15 +206,15 @@ test("Showing item title has succeeded", async ({
     await fieldEditorPage.setDefaultValueInput.click();
     await fieldEditorPage.defaultValueTextInput.fill("default text");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify title shows field value", async () => {
     await contentPage.contentText.click();
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.titleByText(`e2e model name / text`, true)).toBeVisible();
     await contentPage.backButtonLabel.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify title shows default value for new item", async () => {
@@ -228,7 +222,7 @@ test("Showing item title has succeeded", async ({
     await expect(contentPage.titleByText("e2e model name", true)).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.titleByText(`e2e model name / default text`, true)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -247,27 +241,27 @@ test("@smoke Comment CRUD on Content page has succeeded", async ({
     await contentPage.fieldInput("text").fill("text");
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButtonLabel.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Open comments panel", async () => {
     await contentPage.commentsCountButton("0").click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create comment", async () => {
     await contentPage.createComment("comment");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update comment", async () => {
     await contentPage.updateComment("comment", "new comment");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete comment", async () => {
     await contentPage.deleteComment();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -285,27 +279,27 @@ test("Comment CRUD on edit page has succeeded", async ({
     await contentPage.fieldInput("text").click();
     await contentPage.fieldInput("text").fill("text");
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Open comments panel", async () => {
     await contentPage.commentButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create comment", async () => {
     await contentPage.createComment("comment");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update comment", async () => {
     await contentPage.updateComment("comment", "new comment");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete comment", async () => {
     await contentPage.deleteComment();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 

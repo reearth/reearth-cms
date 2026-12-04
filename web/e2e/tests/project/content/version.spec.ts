@@ -1,6 +1,5 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
 import { stateColors } from "@reearth-cms/e2e/helpers/format.helper";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 const dateReg = /([0-9]{4})\/(0[1-9]|1[0-2])\/([0-2][0-9]|3[01]), ([01][0-9]|2[0-3]):[0-5][0-9]/;
 const requestTitle = "e2e request title";
@@ -16,24 +15,21 @@ function getRgb(colorCode: string) {
   ).replaceAll(",", ", ")})`;
 }
 
-test.beforeEach(async ({ reearth, fieldEditorPage, projectPage, contentPage, schemaPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
+test.beforeEach(async ({ api, fieldEditorPage, projectPage, contentPage, schemaPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
   await fieldEditorPage.fieldTypeButton("Text").click();
   await schemaPage.handleFieldForm(fieldName);
   await projectPage.contentMenuItem.click();
   await contentPage.newItemButton.click();
   await contentPage.fieldInput(fieldName).fill("1");
+  // Saving opens the new item's edit view, which the tests edit straight away.
+  const itemLoaded = contentPage.waitForItemLoad();
   await contentPage.clickAndExpectSuccess(contentPage.saveButton);
+  await itemLoaded;
 
   await contentPage.versionHistoryTab.click();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
 });
 
 test("@smoke Read versions successfully", async ({ contentPage }) => {

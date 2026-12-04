@@ -1,5 +1,5 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
 const uploadFileUrl_1 =
   "https://assets.cms.plateau.reearth.io/assets/11/6d05db-ed47-4f88-b565-9eb385b1ebb0/13100_tokyo23-ku_2022_3dtiles%20_1_1_op_bldg_13101_chiyoda-ku_lod1/tileset.json";
@@ -8,16 +8,10 @@ const uploadFileUrl_2 =
   "https://assets.cms.plateau.reearth.io/assets/ec/0de34c-889a-459a-b49c-47c89d02ee3e/lowpolycar.gltf";
 const uploadFileName_2 = "lowpolycar.gltf";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("@smoke Asset field creating and updating has succeeded", async ({
@@ -35,7 +29,7 @@ test("@smoke Asset field creating and updating has succeeded", async ({
     await fieldEditorPage.settingsDescriptionInput.click();
     await fieldEditorPage.settingsDescriptionInput.fill("asset1 description");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field created and navigate to new item", async () => {
@@ -44,7 +38,7 @@ test("@smoke Asset field creating and updating has succeeded", async ({
     await contentPage.newItemButton.click();
     await expect(contentPage.labelElement()).toContainText("asset1");
     await expect(contentPage.mainRole).toContainText("asset1 description");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Upload first asset via URL", async () => {
@@ -54,31 +48,31 @@ test("@smoke Asset field creating and updating has succeeded", async ({
     await fieldEditorPage.urlInput.click();
     await fieldEditorPage.urlInput.fill(uploadFileUrl_1);
     await contentPage.clickAndExpectSuccess(fieldEditorPage.uploadAndLinkButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify first asset uploaded", async () => {
     await expect(fieldEditorPage.folderButton(uploadFileName_1)).toBeVisible();
     await expect(fieldEditorPage.filenameButton(uploadFileName_1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Save item and verify asset appears in list", async () => {
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButton.click();
     await expect(contentPage.cellByText(uploadFileName_1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Edit item and replace asset with second file", async () => {
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     await fieldEditorPage.folderButton(uploadFileName_1).click();
     await fieldEditorPage.uploadAssetButton.click();
     await fieldEditorPage.urlTab.click();
     await fieldEditorPage.urlInput.click();
     await fieldEditorPage.urlInput.fill(uploadFileUrl_2);
     await contentPage.clickAndExpectSuccess(fieldEditorPage.uploadAndLinkButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify second asset replaced first and save changes", async () => {
@@ -90,7 +84,7 @@ test("@smoke Asset field creating and updating has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButton.click();
     await expect(contentPage.cellByText(uploadFileName_2)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -107,7 +101,7 @@ test("Previewing JSON file from content page into new tab succeeded", async ({
     await fieldEditorPage.settingsKeyInput.fill("asset1");
     await fieldEditorPage.settingsDescriptionInput.fill("asset1 description");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(schemaPage.fieldsContainer.getByRole("paragraph")).toContainText("asset1#asset1");
   });
 
@@ -172,7 +166,7 @@ test("Asset field editing has succeeded", async ({
     await fieldEditorPage.urlInput.click();
     await fieldEditorPage.urlInput.fill(uploadFileUrl_1);
     await contentPage.clickAndExpectSuccess(fieldEditorPage.uploadAndLinkButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify default asset and test asset picker search", async () => {
@@ -192,7 +186,7 @@ test("Asset field editing has succeeded", async ({
     await expect(fieldEditorPage.folderButton(uploadFileName_1)).toBeVisible();
     await expect(fieldEditorPage.filenameButton(uploadFileName_1)).toBeVisible();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create new item and verify default value applied", async () => {
@@ -204,13 +198,13 @@ test("Asset field editing has succeeded", async ({
     await expect(contentPage.optionTextByName("asset1")).toBeVisible();
     await expect(contentPage.optionTextByName("asset1 description")).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify item saved with default asset", async () => {
     await contentPage.backButton.click();
     await expect(contentPage.cellByText(uploadFileName_1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Edit field settings: rename, enable multiple values, and validations", async () => {
@@ -230,7 +224,7 @@ test("Asset field editing has succeeded", async ({
     await fieldEditorPage.defaultValueTab.click();
     await expect(fieldEditorPage.folderButton(uploadFileName_1)).toBeVisible();
     await expect(fieldEditorPage.filenameButton(uploadFileName_1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add second default asset and reorder", async () => {
@@ -241,7 +235,7 @@ test("Asset field editing has succeeded", async ({
     await fieldEditorPage.urlInput.click();
     await fieldEditorPage.urlInput.fill(uploadFileUrl_2);
     await contentPage.clickAndExpectSuccess(fieldEditorPage.uploadAndLinkButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
 
     await expect(fieldEditorPage.folderButton(uploadFileName_2)).toBeVisible();
     await expect(fieldEditorPage.filenameButton(uploadFileName_2)).toBeVisible();
@@ -249,14 +243,14 @@ test("Asset field editing has succeeded", async ({
     await expect(contentPage.cssAssetByIndex(0)).toContainText(uploadFileName_2);
     await expect(contentPage.cssAssetByIndex(1)).toContainText(uploadFileName_1);
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated field in schema", async () => {
     await expect(schemaPage.fieldsContainer.getByRole("paragraph")).toContainText(
       "new asset1 *#new-asset1(unique)",
     );
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create new item with updated field and verify multiple assets", async () => {
@@ -269,7 +263,7 @@ test("Asset field editing has succeeded", async ({
     await expect(contentPage.cssAssetByIndex(1)).toContainText(uploadFileName_1);
     await fieldEditorPage.plusNewButton.click();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify multiple assets displayed in list view tooltip", async () => {
@@ -278,6 +272,6 @@ test("Asset field editing has succeeded", async ({
     await expect(contentPage.tooltip).toContainText(`new asset1`);
     await expect(contentPage.tooltipParagraphs.first()).toContainText(uploadFileName_2);
     await expect(contentPage.tooltipParagraphs.last()).toContainText(uploadFileName_1);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
