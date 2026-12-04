@@ -291,7 +291,11 @@ test.describe("Project List", () => {
       await workspacePage.searchButton.click();
       await waitForGraphQLIdle(page);
       const projectCard = workspacePage.projectCardByName(projectName);
-      const isVisible = await projectCard.isVisible().catch(() => false);
+      // The search results may still be rendering, so give the card a moment to appear.
+      const isVisible = await projectCard
+        .waitFor({ state: "visible", timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false);
       if (isVisible) {
         await projectPage.gotoProject(projectName);
         await waitForGraphQLIdle(page);

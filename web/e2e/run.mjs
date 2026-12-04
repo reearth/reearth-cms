@@ -21,11 +21,19 @@ const loggedInSince = start => {
   }
 };
 
+// `yarn e2e` puts node_modules/.bin on PATH; add it here too, so `node e2e/run.mjs` works.
+const binDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../node_modules/.bin");
+const PATH = [binDir, process.env.PATH].filter(Boolean).join(path.delimiter);
+
 const run = (projectArgs, env = {}) => {
   const result = spawnSync(
     "playwright",
     ["test", ...projectArgs, "--pass-with-no-tests", ...args],
-    { stdio: "inherit", shell: process.platform === "win32", env: { ...process.env, ...env } },
+    {
+      stdio: "inherit",
+      shell: process.platform === "win32",
+      env: { ...process.env, PATH, ...env },
+    },
   );
   if (result.error) throw result.error;
   return result.status ?? 1;

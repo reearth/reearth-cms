@@ -101,10 +101,13 @@ export const test = base.extend<Fixtures>({
    * Creates test data through the GraphQL API and deletes it all after the test,
    * whether the test passed or not.
    */
-  api: async ({ page, baseURL, storageState }, use) => {
+  api: async ({ page, baseURL, storageState }, use, testInfo) => {
     const api = await E2EApi.create(page.request, baseURL ?? "", storageState);
     await use(api);
-    await api.cleanup();
+    // A failed delete leaves data in the shared test account, so it's shown in the report too.
+    for (const failure of await api.cleanup()) {
+      testInfo.annotations.push({ type: "cleanup failed", description: failure });
+    }
   },
 
   slowMarker: [

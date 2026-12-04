@@ -345,17 +345,21 @@ export class E2EApi {
 
   /**
    * Deletes everything this instance created, newest first. A test may already have
-   * deleted something itself, so a failure is logged rather than thrown.
+   * deleted something itself, so a failure is logged and returned rather than thrown.
    */
-  async cleanup(): Promise<void> {
+  async cleanup(): Promise<string[]> {
+    const failures: string[] = [];
     while (this.cleanups.length) {
       const item = this.cleanups.pop();
       if (!item) break;
       try {
         await item.run();
       } catch (error) {
-        console.warn(`[E2E] cleanup of ${item.label} failed: ${String(error).slice(0, 300)}`);
+        const failure = `${item.label}: ${String(error).slice(0, 300)}`;
+        console.warn(`[E2E] cleanup of ${failure}`);
+        failures.push(failure);
       }
     }
+    return failures;
   }
 }
