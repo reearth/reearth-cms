@@ -38,13 +38,7 @@ test("Create a new view", async ({
   });
 
   await test.step("Create a new view named 'view1'", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view1");
-      await expect(contentPage.viewNameInput).toHaveValue("view1");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view1");
     await page.waitForLoadState("networkidle");
   });
 
@@ -71,13 +65,7 @@ test("Rename an existing view", async ({
   });
 
   await test.step("Create initial view", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view1");
-      await expect(contentPage.viewNameInput).toHaveValue("view1");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view1");
     await page.waitForLoadState("networkidle");
   });
 
@@ -115,13 +103,7 @@ test("Cancel view deletion", async ({
   });
 
   await test.step("Create initial view", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view1");
-      await expect(contentPage.viewNameInput).toHaveValue("view1");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view1");
     await page.waitForLoadState("networkidle");
   });
 
@@ -156,7 +138,7 @@ test("Apply sorting to view", async ({
   });
 
   await test.step("Apply ascending sort to text column and verify", async () => {
-    await expect(contentPage.tableRow(2)).toBeVisible();
+    await contentPage.waitForTableRows(3);
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortUpIcon).toHaveClass(/active/);
     await page.waitForLoadState("networkidle");
@@ -182,6 +164,7 @@ test("Apply filter to view", async ({
   });
 
   await test.step("Add filter: text contains 'text'", async () => {
+    await contentPage.waitForTableRows(2);
     await contentPage.addFilterButton.click();
     await contentPage.filterMenuItem("text").click();
     await expect(contentPage.filterCloseButton("text")).toBeVisible();
@@ -249,7 +232,7 @@ test("Save view with custom sorting and filtering", async ({
   });
 
   await test.step("Apply sorting", async () => {
-    await expect(contentPage.tableRow(2)).toBeVisible();
+    await contentPage.waitForTableRows(3);
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortUpIcon).toHaveClass(/active/);
     await page.waitForLoadState("networkidle");
@@ -274,13 +257,7 @@ test("Save view with custom sorting and filtering", async ({
   });
 
   await test.step("Save as new view", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("filtered view");
-      await expect(contentPage.viewNameInput).toHaveValue("filtered view");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("filtered view");
     await page.waitForLoadState("networkidle");
   });
 
@@ -312,18 +289,12 @@ test("Switch between views preserves individual view settings", async ({
   });
 
   await test.step("Create first view with no customization", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view1");
-      await expect(contentPage.viewNameInput).toHaveValue("view1");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view1");
     await page.waitForLoadState("networkidle");
   });
 
   await test.step("Apply sorting, filtering, and hide column", async () => {
-    await expect(contentPage.tableRow(3)).toBeVisible();
+    await contentPage.waitForTableRows(4);
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortUpIcon).toHaveClass(/active/);
     await page.waitForLoadState("networkidle");
@@ -343,13 +314,7 @@ test("Switch between views preserves individual view settings", async ({
   });
 
   await test.step("Save as second view with customizations", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view2");
-      await expect(contentPage.viewNameInput).toHaveValue("view2");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view2");
     await page.waitForLoadState("networkidle");
   });
 
@@ -387,29 +352,20 @@ test("Update view settings", async ({
   });
 
   await test.step("Create initial view", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view1");
-      await expect(contentPage.viewNameInput).toHaveValue("view1");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view1");
     await page.waitForLoadState("networkidle");
   });
 
   await test.step("Apply descending sort", async () => {
-    // First click: ascending (sample1 < text1)
-    await expect(async () => {
-      await contentPage.textColumnHeader.first().click();
-      await page.waitForLoadState("networkidle");
-      await expect(contentPage.tableRow(0)).toContainText("sample1");
-    }).toPass({ timeout: 15_000 });
-    // Second click: descending (text1 > sample1)
-    await expect(async () => {
-      await contentPage.textColumnHeader.first().click();
-      await page.waitForLoadState("networkidle");
-      await expect(contentPage.tableRow(0)).toContainText("text1");
-    }).toPass({ timeout: 15_000 });
+    // One click per direction: retrying a click would move on to the next direction.
+    await contentPage.waitForTableRows(2);
+    await contentPage.textColumnHeader.click();
+    await expect(contentPage.sortUpIcon).toHaveClass(/active/);
+    await expect(contentPage.tableRow(0)).toContainText("sample1", { timeout: 15_000 });
+    await contentPage.waitForTableRows(2);
+    await contentPage.textColumnHeader.click();
+    await expect(contentPage.sortDownIcon).toHaveClass(/active/);
+    await expect(contentPage.tableRow(0)).toContainText("text1", { timeout: 15_000 });
   });
 
   await test.step("Apply filter: text ends with '1'", async () => {
@@ -430,13 +386,7 @@ test("Update view settings", async ({
   });
 
   await test.step("Create another view to switch context", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view2");
-      await expect(contentPage.viewNameInput).toHaveValue("view2");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view2");
     await page.waitForLoadState("networkidle");
   });
 
@@ -465,18 +415,12 @@ test("Delete view and switch to remaining view", async ({
   });
 
   await test.step("Create first view", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view1");
-      await expect(contentPage.viewNameInput).toHaveValue("view1");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view1");
     await page.waitForLoadState("networkidle");
   });
 
   await test.step("Apply customizations for second view", async () => {
-    await expect(contentPage.tableRow(1)).toBeVisible();
+    await contentPage.waitForTableRows(2);
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortUpIcon).toHaveClass(/active/);
     await page.waitForLoadState("networkidle");
@@ -495,13 +439,7 @@ test("Delete view and switch to remaining view", async ({
   });
 
   await test.step("Save as second view", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view2");
-      await expect(contentPage.viewNameInput).toHaveValue("view2");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view2");
     await page.waitForLoadState("networkidle");
   });
 
@@ -533,24 +471,12 @@ test("View reordering has succeeded", async ({ page, projectPage, contentPage })
 
   await test.step("Create view1", async () => {
     await expect(contentPage.saveAsNewViewButton).toBeVisible();
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view1");
-      await expect(contentPage.viewNameInput).toHaveValue("view1");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view1");
     await page.waitForLoadState("networkidle");
   });
 
   await test.step("Create view2", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view2");
-      await expect(contentPage.viewNameInput).toHaveValue("view2");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view2");
     await page.waitForLoadState("networkidle");
   });
 
@@ -573,13 +499,7 @@ test("View reordering has succeeded", async ({ page, projectPage, contentPage })
   });
 
   await test.step("Create view3", async () => {
-    await contentPage.saveAsNewViewButton.click();
-    await expect(contentPage.viewNameInput).toBeVisible();
-    await expect(async () => {
-      await contentPage.viewNameInput.fill("view3");
-      await expect(contentPage.viewNameInput).toHaveValue("view3");
-    }).toPass({ timeout: 5_000 });
-    await contentPage.clickAndExpectSuccess(contentPage.okButton);
+    await contentPage.createView("view3");
     await page.waitForLoadState("networkidle");
   });
 
