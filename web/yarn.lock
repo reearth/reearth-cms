@@ -1420,17 +1420,22 @@
   dependencies:
     css-tree "^3.0.0"
 
-"@cesium/core@^0.1.0":
-  version "0.1.0"
-  resolved "https://registry.yarnpkg.com/@cesium/core/-/core-0.1.0.tgz#9b2435c09c6d2905294386a047c6ed1050e81205"
-  integrity sha512-SD5H3dnWMIiJs04YQnV71ziFzAKcigPEwUFUv9mCX7Y0X7wZXgxGvNz4NCqmoVqHqfSQgdTDzP52fRHl7Jthpg==
-
-"@cesium/engine@^26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@cesium/engine/-/engine-26.4.0.tgz#672ceeae12232b29b648211ea35a73c77cea218d"
-  integrity sha512-OQkL54hPRBkOto0NmArLkEpbWZzTaWAhsx/mGNw85jXdr/nl/OvTqLC8QZv5wKSv4imuzHq/kT6IIy8/B3QLFQ==
+"@cesium/core@^0.1.1", "@cesium/core@^0.1.3":
+  version "0.1.3"
+  resolved "https://registry.yarnpkg.com/@cesium/core/-/core-0.1.3.tgz#622500742e8cf1a4dca787bccb0b02c3acc04546"
+  integrity sha512-CyOJgqArKz0dWgnzgWs61IZB1rwVVHo/ygSgFJl5JQrXP5axm4xeAsSCRVvDK0a7CCCUQc4T6mZPCqhsPBkOgA==
   dependencies:
-    "@cesium/core" "^0.1.0"
+    earcut "3.0.2"
+    mersenne-twister "^1.1.0"
+    urijs "^1.19.7"
+
+"@cesium/engine@^26.5.0", "@cesium/engine@^26.7.0":
+  version "26.7.0"
+  resolved "https://registry.yarnpkg.com/@cesium/engine/-/engine-26.7.0.tgz#01a3a0600a589696bc4e70b37c0a8b1e5ccaba73"
+  integrity sha512-oQqDKHdjcIJElVP53Caz6PSDIt4+Npj1BA/aKI2GDT9CUDy8a3V6xuLlkWKQe80gdp7TLAwcLaKjcYge+RR8rQ==
+  dependencies:
+    "@cesium/core" "^0.1.3"
+    "@cesium/gltf" "^0.2.1"
     "@cesium/wasm-splats" "^0.1.0-alpha.2"
     "@spz-loader/core" "0.3.1"
     "@tweenjs/tween.js" "^25.0.0"
@@ -1438,8 +1443,7 @@
     autolinker "^4.0.0"
     bitmap-sdf "^1.0.3"
     dompurify "^3.4.14"
-    draco3d "^1.5.1"
-    earcut "3.0.2"
+    draco3d "^1.5.9"
     grapheme-splitter "^1.0.4"
     jsep "^1.3.8"
     kdbush "^4.1.0"
@@ -1453,18 +1457,32 @@
     topojson-client "^3.1.0"
     urijs "^1.19.7"
 
+"@cesium/gltf@^0.1.1":
+  version "0.1.1"
+  resolved "https://registry.yarnpkg.com/@cesium/gltf/-/gltf-0.1.1.tgz#a658bc6c4fef7ffbd6a732e5ab486b97fbdc54ad"
+  integrity sha512-tACM+dBXm+hXU4iyMynEK11ymce6GqUaB8TjF7jbtqBfxVYh45C2zBjNnv3ElpwhlwjLjwbc25zKZrO8oGYegw==
+  dependencies:
+    "@cesium/core" "^0.1.1"
+
+"@cesium/gltf@^0.2.1":
+  version "0.2.1"
+  resolved "https://registry.yarnpkg.com/@cesium/gltf/-/gltf-0.2.1.tgz#ddbb14b6f2601c08cf5d340c08824e3f1fd9192c"
+  integrity sha512-canqJAP3gSfOFFNEp3jQ7cETeJmmJO5GTOOBuiShb+T0OfIDrwq8YlHpt8WQwVEjyCUTKju3QuJ4tMunbtvyOA==
+  dependencies:
+    "@cesium/core" "^0.1.3"
+
 "@cesium/wasm-splats@^0.1.0-alpha.2":
   version "0.1.0-alpha.2"
   resolved "https://registry.yarnpkg.com/@cesium/wasm-splats/-/wasm-splats-0.1.0-alpha.2.tgz#f2d0d717d46f5f3d6d923549e90fb5ab4d429cab"
   integrity sha512-t9pMkknv31hhIbLpMa8yPvmqfpvs5UkUjgqlQv9SeO8VerCXOYnyP8/486BDaFrztM0A7FMbRjsXtNeKvqQghA==
 
-"@cesium/widgets@^16.3.0":
-  version "16.3.0"
-  resolved "https://registry.yarnpkg.com/@cesium/widgets/-/widgets-16.3.0.tgz#7be8db693bc69a6f49acc8da4488dfc168948be3"
-  integrity sha512-ui0Rp2FR9H8QKsoR9iID/JZZbC7V8Kc6djewuFn7zXPlWa/cb4/vZ8ogIrRneZHFxh0vBrieYDaLeNn346bcEw==
+"@cesium/widgets@^16.3.1":
+  version "16.3.3"
+  resolved "https://registry.yarnpkg.com/@cesium/widgets/-/widgets-16.3.3.tgz#ccc4b86acaf95556ce201c5c60ceda43f965b8f0"
+  integrity sha512-JU2dtuFbK/QASpz7S7+AEHefAJAS/ZdxFMI8Cd4Sy37+n/zi1O0mSraogEjZry0f3sE01GmnQvX9tNgVHgHXsg==
   dependencies:
-    "@cesium/core" "^0.1.0"
-    "@cesium/engine" "^26.4.0"
+    "@cesium/core" "^0.1.3"
+    "@cesium/engine" "^26.7.0"
     nosleep.js "^0.12.0"
 
 "@chenshuai2144/sketch-color@^1.0.7", "@chenshuai2144/sketch-color@^1.0.8":
@@ -7758,14 +7776,15 @@ cesium-mvt-imagery-provider@1.4.2:
     "@mapbox/vector-tile" "1.3.1"
     pbf "3.2.1"
 
-cesium@1.146.0:
-  version "1.146.0"
-  resolved "https://registry.yarnpkg.com/cesium/-/cesium-1.146.0.tgz#8a9b9201f0f86e3c43bbfa036363d0602a409c63"
-  integrity sha512-hvKkURnmc8OZ8qKNrwawl/YijwAItaWLbpAdIVNAUXODCLMjpod4PbdLuwo8Ab6ETL915MUGV2NocHFCRCeqqA==
+cesium@1.147.0:
+  version "1.147.0"
+  resolved "https://registry.yarnpkg.com/cesium/-/cesium-1.147.0.tgz#819adce91de78110e30621d4d9c1d6b8f3d43007"
+  integrity sha512-gY5TF0rSyIMtnSIFHUuiHnrCuhdKaHUzLWFcjxytsdheKfKtYYOWicIWMypGjwYfnmJrgPgNF7HNjO9SK/JIkw==
   dependencies:
-    "@cesium/core" "^0.1.0"
-    "@cesium/engine" "^26.4.0"
-    "@cesium/widgets" "^16.3.0"
+    "@cesium/core" "^0.1.1"
+    "@cesium/engine" "^26.5.0"
+    "@cesium/gltf" "^0.1.1"
+    "@cesium/widgets" "^16.3.1"
     protobufjs "^8.8.0"
 
 chai@^5.2.0:
@@ -8692,10 +8711,10 @@ dpop@^2.1.1:
   resolved "https://registry.yarnpkg.com/dpop/-/dpop-2.1.1.tgz#f132df2bdf97b8fd5f13afe14ef659d072d8d051"
   integrity sha512-J0Of2JTiM4h5si0tlbPQ/lkqfZ5wAEVkKYBhkwyyANnPJfWH4VsR5uIkZ+T+OSPIwDYUg1fbd5Mmodd25HjY1w==
 
-draco3d@^1.5.1:
-  version "1.5.7"
-  resolved "https://registry.yarnpkg.com/draco3d/-/draco3d-1.5.7.tgz#94f9bce293eb8920c159dc91a4ce9124a9e899e0"
-  integrity sha512-m6WCKt/erDXcw+70IJXnG7M3awwQPAsZvJGX5zY7beBqpELw6RDGkYVU0W43AFxye4pDZ5i2Lbyc/NNGqwjUVQ==
+draco3d@^1.5.9:
+  version "1.5.9"
+  resolved "https://registry.yarnpkg.com/draco3d/-/draco3d-1.5.9.tgz#27b28801e80a927339ae0ae88a00e50f6b6352ca"
+  integrity sha512-MqC0eAfW5gPATGY3GABIyFWpHwdDGAyewTdek5R/e+mhI9ZDUMKb2mTDkTMUW0+Vm7an+ThEMUop3+svS72Uug==
 
 dunder-proto@^1.0.0, dunder-proto@^1.0.1:
   version "1.0.1"
