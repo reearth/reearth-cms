@@ -92,6 +92,7 @@ export enum ExportSchemaFieldType {
   Integer = "integer",
   Number = "number",
   URL = "url",
+  Geometry = "geometry",
 }
 
 export type Tag = {

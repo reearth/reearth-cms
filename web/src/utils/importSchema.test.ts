@@ -1169,4 +1169,39 @@ describe("Test import schema", () => {
       expect(validation.isValid).toBe(false);
     });
   });
+
+  describe("Geometry fields", () => {
+    const COMMON_GEOMETRY_FIELD = {
+      title: "location",
+      "x-fieldType": ExportSchemaFieldType.Geometry,
+    };
+    const point = { type: "Point", coordinates: [139.7, 35.6] };
+
+    const validate = (field: Record<string, unknown>) =>
+      ImportSchemaUtils.validateSchemaFromJSON({
+        properties: { location: { ...COMMON_GEOMETRY_FIELD, ...field } },
+      } as unknown as ImportSchema);
+
+    test.each([
+      ["single without a default value", {}],
+      ["single with a default value", { "x-multiple": false, "x-defaultValue": point }],
+      ["multiple without a default value", { "x-multiple": true }],
+      ["multiple with default values", { "x-multiple": true, "x-defaultValue": [point, point] }],
+    ])("[Pass case] %s", (_, field) => {
+      expect(validate(field).isValid).toBe(true);
+    });
+
+    test.each([
+      ["swapped coordinates", { "x-defaultValue": { type: "Point", coordinates: [35.6, 139.7] } }],
+      ["an empty geometry", { "x-defaultValue": { type: "MultiPoint", coordinates: [] } }],
+      ["an unknown member", { "x-defaultValue": { ...point, name: "Tokyo" } }],
+      ["a list in a single field", { "x-multiple": false, "x-defaultValue": [point] }],
+      [
+        "an invalid geometry in a multiple field",
+        { "x-multiple": true, "x-defaultValue": [point, { type: "Point" }] },
+      ],
+    ])("[Fail case] default value with %s", (_, field) => {
+      expect(validate(field).isValid).toBe(false);
+    });
+  });
 });

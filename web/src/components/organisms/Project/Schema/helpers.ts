@@ -173,6 +173,10 @@ export abstract class SchemaHelpers {
         return {
           url: { defaultValue: field["x-defaultValue"] },
         };
+      case ExportSchemaFieldType.Geometry:
+        return {
+          geometry: { defaultValue: field["x-defaultValue"] },
+        };
       default:
         return {
           text: { defaultValue: undefined },

@@ -49,6 +49,7 @@ export abstract class Constant {
       [ExportSchemaFieldType.Integer]: SchemaFieldType.Integer,
       [ExportSchemaFieldType.Number]: SchemaFieldType.Number,
       [ExportSchemaFieldType.URL]: SchemaFieldType.URL,
+      [ExportSchemaFieldType.Geometry]: SchemaFieldType.Geometry,
     },
   };
 

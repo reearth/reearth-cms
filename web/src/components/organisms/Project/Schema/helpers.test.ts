@@ -106,6 +106,7 @@ describe("convertImportSchemaData", () => {
       [ExportSchemaFieldType.Integer, "Integer"],
       [ExportSchemaFieldType.Number, "Number"],
       [ExportSchemaFieldType.URL, "URL"],
+      [ExportSchemaFieldType.Geometry, "Geometry"],
     ];
 
     for (const [exportType, expectedType] of typeMapping) {
@@ -272,6 +273,25 @@ describe("convertImportSchemaData", () => {
 
     expect(result[0].typeProperty).toEqual({
       url: { defaultValue: "https://example.com" },
+    });
+  });
+
+  test("typeProperty for geometry", () => {
+    const point = { type: "Point" as const, coordinates: [139.7, 35.6] };
+    const properties: ImportSchema["properties"] = {
+      field: {
+        title: "Title",
+        "x-fieldType": ExportSchemaFieldType.Geometry,
+        "x-multiple": true,
+        "x-defaultValue": [point],
+      },
+    };
+
+    const result = SchemaHelpers.convertImportSchemaData(properties, undefined);
+
+    expect(result[0].type).toBe("Geometry");
+    expect(result[0].typeProperty).toEqual({
+      geometry: { defaultValue: [point] },
     });
   });
 

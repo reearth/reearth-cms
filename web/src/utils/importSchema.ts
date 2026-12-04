@@ -1,8 +1,10 @@
 /* eslint-disable @typescript-eslint/consistent-type-definitions */
 /* eslint-disable @typescript-eslint/no-extraneous-class */
+import type { Geometry } from "geojson";
 import z from "zod";
 
 import type { TooltipProps } from "@reearth-cms/components/atoms/Tooltip";
+import { GeometryValidation } from "@reearth-cms/components/molecules/Common/Form/GeometryEditorV2/core/validation";
 import { ExportSchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import { t } from "@reearth-cms/i18n";
 
@@ -148,6 +150,18 @@ export interface FieldSelectMulti extends FieldBase {
   "x-options": string[];
 }
 
+export interface FieldGeometry extends FieldBase {
+  "x-fieldType": ExportSchemaFieldType.Geometry;
+  "x-multiple"?: false;
+  "x-defaultValue"?: Geometry;
+}
+
+export interface FieldGeometryMulti extends FieldBase {
+  "x-fieldType": ExportSchemaFieldType.Geometry;
+  "x-multiple"?: true;
+  "x-defaultValue"?: Geometry[];
+}
+
 export type ImportSchemaFieldSingle =
   | FieldText
   | FieldTextArea
@@ -158,7 +172,8 @@ export type ImportSchemaFieldSingle =
   | FieldInteger
   | FieldNumber
   | FieldBoolean
-  | FieldDate;
+  | FieldDate
+  | FieldGeometry;
 
 export type ImportSchemaFieldMulti =
   | FieldTextMulti
@@ -170,7 +185,8 @@ export type ImportSchemaFieldMulti =
   | FieldIntegerMulti
   | FieldNumberMulti
   | FieldBooleanMulti
-  | FieldDateMulti;
+  | FieldDateMulti
+  | FieldGeometryMulti;
 
 export type ImportSchemaField = ImportSchemaFieldSingle | ImportSchemaFieldMulti;
 
@@ -257,6 +273,22 @@ export abstract class ImportSchemaUtils {
       }
     })
     .and(this.FIELD_BASE_VALIDATOR);
+
+  /** A Geometry default value must pass the same rules as the Geometry editor. */
+  private static geometryDefaultValueRefine(
+    values: { "x-defaultValue"?: unknown },
+    multiple: boolean,
+    context: z.RefinementCtx,
+  ): void {
+    for (const issue of GeometryValidation.validateValue(values["x-defaultValue"], multiple)) {
+      context.addIssue({
+        code: "custom",
+        path: ["x-defaultValue"],
+        message: issue.path ? `${issue.path}: ${issue.message}` : issue.message,
+        input: values["x-defaultValue"],
+      });
+    }
+  }
 
   private static readonly IMPORT_SCHEMA_VALIDATOR: z.ZodType<ImportSchema> = z.object({
     properties: z.record(
@@ -531,6 +563,22 @@ export abstract class ImportSchemaUtils {
             "x-defaultValue": z.url().array().optional(),
             "x-multiple": z.literal(true).default(true).optional(),
           })
+          .and(this.FIELD_BASE_VALIDATOR),
+        z
+          .object({
+            "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
+            "x-defaultValue": z.custom<Geometry>().optional(),
+            "x-multiple": z.literal(false).default(false).optional(),
+          })
+          .superRefine((values, context) => this.geometryDefaultValueRefine(values, false, context))
+          .and(this.FIELD_BASE_VALIDATOR),
+        z
+          .object({
+            "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
+            "x-defaultValue": z.custom<Geometry>().array().optional(),
+            "x-multiple": z.literal(true).default(true).optional(),
+          })
+          .superRefine((values, context) => this.geometryDefaultValueRefine(values, true, context))
           .and(this.FIELD_BASE_VALIDATOR),
       ]),
     ),
