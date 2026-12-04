@@ -23,6 +23,7 @@ import {
 } from "zod-geojson";
 
 import type { TooltipProps } from "@reearth-cms/components/atoms/Tooltip";
+import { GeometryValidation } from "@reearth-cms/components/molecules/Common/Form/GeometryEditorV2/core/validation";
 import type {
   ObjectSupportedType,
   EditorSupportedType,
@@ -573,7 +574,10 @@ export abstract class ImportSchemaUtils {
     .object({
       "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
       "x-multiple": z.literal(false).default(false).optional(),
-      "x-defaultValue": GeoJSONGeometrySchema.optional(),
+      // zod-geojson only checks the shape; these are the rules the server enforces.
+      "x-defaultValue": GeoJSONGeometrySchema.superRefine(
+        GeometryValidation.zodRefinement(false),
+      ).optional(),
     })
     .and(this.FIELD_BASE_VALIDATOR);
 
@@ -581,7 +585,9 @@ export abstract class ImportSchemaUtils {
     .object({
       "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
       "x-multiple": z.literal(true).default(true).optional(),
-      "x-defaultValue": GeoJSONGeometrySchema.array().optional(),
+      "x-defaultValue": GeoJSONGeometrySchema.array()
+        .superRefine(GeometryValidation.zodRefinement(true))
+        .optional(),
     })
     .and(this.FIELD_BASE_VALIDATOR);
 

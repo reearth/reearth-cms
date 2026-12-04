@@ -1,4 +1,5 @@
 import type { Geometry, Position } from "geojson";
+import type { z } from "zod";
 
 import { t } from "@reearth-cms/i18n";
 import { GeoUtils, GeometryKind } from "@reearth-cms/utils/geoUtils";
@@ -127,6 +128,15 @@ export abstract class GeometryValidation {
 
   public static formatIssue(issue: GeometryIssue): string {
     return issue.path ? `${issue.path}: ${issue.message}` : issue.message;
+  }
+
+  /** `validateValue` as a zod `superRefine`, for checks (like file import) that run through zod. */
+  public static zodRefinement(multiple: boolean): (value: unknown, ctx: z.RefinementCtx) => void {
+    return (value, ctx) => {
+      this.validateValue(value, multiple).forEach(issue =>
+        ctx.addIssue({ code: "custom", message: this.formatIssue(issue) }),
+      );
+    };
   }
 
   private static issue(path: string, message: string): GeometryIssue {

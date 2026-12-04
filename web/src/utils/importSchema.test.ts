@@ -1061,6 +1061,50 @@ describe("Test import schema", () => {
         },
       );
     });
+
+    describe("[Fail case] Geometry defaultValue breaks a server rule", () => {
+      test.each<{ name: string; multiple: boolean; defaultValue: unknown; message: string }>([
+        {
+          name: "swapped coordinates",
+          multiple: false,
+          defaultValue: { type: "Point", coordinates: [35.6895, 139.6917] },
+          message: "Coordinates must be [longitude, latitude]",
+        },
+        {
+          name: "a nested geometry collection",
+          multiple: false,
+          defaultValue: {
+            type: "GeometryCollection",
+            geometries: [{ type: "GeometryCollection", geometries: [Test.GEO_JSON_POINT] }],
+          },
+          message: "A GeometryCollection can't contain another GeometryCollection",
+        },
+        {
+          name: "swapped coordinates in a list",
+          multiple: true,
+          defaultValue: [Test.GEO_JSON_POINT, { type: "Point", coordinates: [35.6895, 139.6917] }],
+          message: "Coordinates must be [longitude, latitude]",
+        },
+      ])("rejects $name (multiple: $multiple)", ({ multiple, defaultValue, message }) => {
+        const parsedSetup = {
+          properties: {
+            testField: {
+              title: "test",
+              "x-fieldType": ExportSchemaFieldType.Geometry,
+              "x-multiple": multiple,
+              "x-defaultValue": defaultValue,
+            },
+          },
+        } as ImportSchema;
+
+        const validation = ImportSchemaUtils.validateSchemaFromJSON(parsedSetup);
+
+        expect(validation).toMatchObject({
+          isValid: false,
+          error: expect.stringContaining(message),
+        });
+      });
+    });
   });
 
   describe("GeometryObject field", () => {

@@ -466,11 +466,7 @@ export abstract class ImportContentUtils {
             }
 
             // zod-geojson only checks the shape; these are the rules the server enforces.
-            geometryField = geometryField.superRefine((value, ctx) => {
-              GeometryValidation.validateValue(value, multiple).forEach(issue =>
-                ctx.addIssue({ code: "custom", message: GeometryValidation.formatIssue(issue) }),
-              );
-            });
+            geometryField = geometryField.superRefine(GeometryValidation.zodRefinement(multiple));
 
             validateObj[field.key] = !field.required
               ? geometryField.nullable().optional()
