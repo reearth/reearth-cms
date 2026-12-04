@@ -3,8 +3,8 @@ import type { Page } from "@playwright/test";
 
 import { config, getAccessToken } from "../config/config";
 import type { Config } from "../config/config";
-import { E2EApi } from "../helpers/api.helper";
-import { trackGraphQLRequests } from "../helpers/graphql.helper";
+import { E2EApi } from "@reearth-cms/e2e/helpers/api.helper";
+import { trackGraphQLRequests } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { AssetsPage } from "../pages/assets.page";
 import { ContentPage } from "../pages/content.page";
 import { FieldEditorPage } from "../pages/field-editor.page";

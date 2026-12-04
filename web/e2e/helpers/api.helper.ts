@@ -86,7 +86,8 @@ function readAccessToken(storageState: unknown): string {
     );
   }
   throw new Error(
-    "No access token in the saved login state. The `setup` project must run before the tests.",
+    "No access token in the saved login state. The `setup` project must run before the tests. " +
+      "The token is read from the Auth0 login; with another auth provider, set REEARTH_E2E_ACCESS_TOKEN.",
   );
 }
 
