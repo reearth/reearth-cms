@@ -186,3 +186,40 @@ func TestWorkspaceSettingsAccessByOperator(t *testing.T) {
 	gqlAs(e, uReader, nodesQuery, map[string]any{"ids": []string{wId.String(), wOutside.String()}}).Path("$.errors").Array().NotEmpty()
 	gqlAs(e, uReader, nodesQuery, map[string]any{"ids": []string{wId.String()}}).Path("$.data.nodes[0].id").IsEqual(wId.String())
 }
+
+const (
+	createRequestNoStateQuery = `mutation($projectId: ID!, $title: String!, $items: [RequestItemInput!]!) {
+		createRequest(input: {projectId: $projectId, title: $title, items: $items}) { request { id state } }
+	}`
+	updateRequestNoStateQuery = `mutation($requestId: ID!, $title: String) {
+		updateRequest(input: {requestId: $requestId, title: $title}) { request { id title state } }
+	}`
+)
+
+// state is optional in createRequest and updateRequest. Leaving it out used to
+// crash the resolver with "internal system error".
+func TestRequestWithoutState(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, requestAccessSeeder)
+
+	pID, _ := createProject(e, wId.String(), "no-state", "no-state", "request-no-state")
+	mID, _ := createModel(e, pID, "no-state", "no-state", "no-state")
+	sID, _, _ := getModel(e, mID)
+	iID, _ := createItem(e, mID, sID, nil, []map[string]any{})
+
+	created := gqlAs(e, uId1, createRequestNoStateQuery, map[string]any{
+		"projectId": pID,
+		"title":     "no state",
+		"items":     []any{map[string]any{"itemId": iID}},
+	})
+	created.NotContainsKey("errors")
+	created.Path("$.data.createRequest.request.state").String().IsEqual("WAITING")
+	rID := created.Path("$.data.createRequest.request.id").String().Raw()
+
+	updated := gqlAs(e, uId1, updateRequestNoStateQuery, map[string]any{
+		"requestId": rID,
+		"title":     "edited",
+	})
+	updated.NotContainsKey("errors")
+	updated.Path("$.data.updateRequest.request.title").String().IsEqual("edited")
+	updated.Path("$.data.updateRequest.request.state").String().IsEqual("WAITING")
+}
