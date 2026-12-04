@@ -286,10 +286,10 @@ func TestIntegrationFieldCreateAPI(t *testing.T) {
 		Expect().
 		Status(http.StatusBadRequest)
 
-	// Geometry fields can't be created from the integration API until the web app supports them
+	// an unknown field type is rejected
 	iAPIFieldCreate(e, wId0, pid, sid1).
 		WithHeader("authorization", "Bearer "+secret).
-		WithJSON(map[string]any{"key": "geo", "type": "geometry", "multiple": false, "required": false}).
+		WithJSON(map[string]any{"key": "unknown", "type": "unknown", "multiple": false, "required": false}).
 		Expect().
 		Status(http.StatusBadRequest).
 		JSON().
