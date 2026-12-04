@@ -17,16 +17,22 @@ const allureResultsDir = path.resolve(__dirname, "allure-results");
 
 const isCI = !!process.env.CI;
 
-/** Optional number from the environment, e.g. E2E_WORKERS=1 to run one test at a time. */
+/** Optional number from the environment, e.g. E2E_RETRIES=0 to turn retries off. */
 const envNumber = (name: string): number | undefined => {
   const value = Number(process.env[name]);
   return process.env[name] && Number.isFinite(value) ? value : undefined;
 };
 
+/** E2E_WORKERS as a count ("1") or a share of the CPU cores ("50%"). */
+const envWorkers = (): number | string | undefined =>
+  /^\d+%$/.test(process.env.E2E_WORKERS ?? "") ? process.env.E2E_WORKERS : envNumber("E2E_WORKERS");
+
 /**
  * Specs that change state shared by every test (the account's language and name, the
  * personal workspace's project list, the user's integrations, the login session). They run
  * one at a time, after the other tests, so tests running in parallel never see that state.
+ * `yarn e2e` (e2e/run.mjs) runs the two projects in that order; a plain `playwright test`
+ * would run them at the same time.
  */
 const sharedStateSpecs = [
   "**/auth/auth.spec.ts",
@@ -50,8 +56,10 @@ const browserUse = {
 
 const config: PlaywrightTestConfig = {
   globalSetup: path.resolve(__dirname, "./e2e/global-setup.ts"),
-  // The other tests each work in their own workspace, so they can run in parallel.
-  workers: envNumber("E2E_WORKERS") ?? (isCI ? 2 : "25%"),
+  // The other tests each work in their own workspace, so they can run in parallel. CI uses one
+  // worker: the test environment rate-limits (HTTP 429), and two workers went over the limit.
+  // Try E2E_WORKERS=2 there once the limit allows it.
+  workers: envWorkers() ?? (isCI ? 1 : "25%"),
   // A couple of retries absorbs a one-off network error; more only hides flaky tests and makes
   // a broken test run many times over.
   retries: envNumber("E2E_RETRIES") ?? (isCI ? 2 : 0),
@@ -92,13 +100,12 @@ const config: PlaywrightTestConfig = {
       dependencies: ["setup"],
     },
     {
-      // Runs after "chromium", one test at a time (see sharedStateSpecs). It is skipped when a
-      // "chromium" test fails, since that run is already red.
+      // One test at a time (see sharedStateSpecs). e2e/run.mjs runs it after "chromium".
       name: "chromium-shared-state",
       testMatch: sharedStateSpecs,
       workers: 1,
       use: browserUse,
-      dependencies: ["chromium"],
+      dependencies: ["setup"],
     },
   ],
   expect: {

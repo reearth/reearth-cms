@@ -41,6 +41,9 @@ export type ProjectSetupOptions = {
 };
 
 const DEFAULT_MODEL_NAME = "e2e model name";
+const RATE_LIMIT_RETRIES = 5;
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * Reads the Auth0 access token that the login setup saved, so the API can be called
@@ -58,12 +61,22 @@ function readAccessToken(storageState: unknown): string {
   for (const origin of state.origins ?? []) {
     for (const entry of origin.localStorage) {
       if (!entry.name.startsWith("@@auth0spajs@@") || entry.name.endsWith("@@user@@")) continue;
+      let parsed: { body?: { access_token?: unknown }; expiresAt?: unknown } | undefined;
       try {
-        const token = JSON.parse(entry.value)?.body?.access_token;
-        if (typeof token === "string" && token) return token;
+        parsed = JSON.parse(entry.value);
       } catch {
-        // Not a token entry; keep looking.
+        continue; // Not a token entry.
       }
+      const token = parsed?.body?.access_token;
+      if (typeof token !== "string" || !token) continue;
+      // expiresAt is in seconds. The login runs at the start of every run, so an expired token
+      // means the saved login is stale or the run took longer than the token lives.
+      if (typeof parsed?.expiresAt === "number" && parsed.expiresAt * 1000 < Date.now()) {
+        throw new Error(
+          `The saved access token expired at ${new Date(parsed.expiresAt * 1000).toISOString()}. Run the \`setup\` project again.`,
+        );
+      }
+      return token;
     }
   }
   throw new Error(
@@ -71,24 +84,25 @@ function readAccessToken(storageState: unknown): string {
   );
 }
 
-let endpointPromise: Promise<string> | undefined;
+let resolvedEndpoint: string | undefined;
 
 /** The GraphQL endpoint the app talks to: REEARTH_CMS_API, else the app's own config. */
-function resolveEndpoint(request: APIRequestContext, baseURL: string): Promise<string> {
-  endpointPromise ??= (async () => {
-    const toGraphQL = (api: string) =>
-      new URL(`${api.replace(/\/$/, "")}/graphql`, baseURL).toString();
-    if (config.api) return toGraphQL(config.api);
-    try {
-      const res = await request.get(new URL("/reearth_config.json", baseURL).toString());
-      const api = res.ok() ? (await res.json())?.api : undefined;
-      if (typeof api === "string" && api) return toGraphQL(api);
-    } catch {
-      // Fall back to the app's default below.
+async function resolveEndpoint(request: APIRequestContext, baseURL: string): Promise<string> {
+  const toGraphQL = (api: string) =>
+    new URL(`${api.replace(/\/$/, "")}/graphql`, baseURL).toString();
+  if (config.api) return toGraphQL(config.api);
+  if (resolvedEndpoint) return resolvedEndpoint;
+  try {
+    const res = await request.get(new URL("/reearth_config.json", baseURL).toString());
+    const api = res.ok() ? (await res.json())?.api : undefined;
+    if (typeof api === "string" && api) {
+      resolvedEndpoint = toGraphQL(api);
+      return resolvedEndpoint;
     }
-    return toGraphQL("/api");
-  })();
-  return endpointPromise;
+  } catch {
+    // Fall back to the app's default below, without caching it, so the next test retries.
+  }
+  return toGraphQL("/api");
 }
 
 /**
@@ -117,10 +131,7 @@ export class E2EApi {
   }
 
   async gql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
-    const resp = await this.request.post(this.endpoint, {
-      data: { query, variables },
-      headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
-    });
+    const resp = await this.post(query, variables);
     const text = await resp.text();
     let body: { data?: T; errors?: unknown[] };
     try {
@@ -132,6 +143,27 @@ export class E2EApi {
       throw new Error(`GraphQL error: ${JSON.stringify(body.errors ?? body)}`);
     }
     return body.data;
+  }
+
+  /**
+   * Posts a GraphQL request. The test environment's load balancer rate-limits with 429
+   * responses, and setup and cleanup send requests in bursts, so a 429 is retried after the
+   * Retry-After delay, or with backoff when there is none (about a minute in all).
+   */
+  private async post(query: string, variables: Record<string, unknown>) {
+    for (let attempt = 0; ; attempt++) {
+      const resp = await this.request.post(this.endpoint, {
+        data: { query, variables },
+        headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+      });
+      if (resp.status() !== 429 || attempt >= RATE_LIMIT_RETRIES) return resp;
+      const retryAfter = Number(resp.headers()["retry-after"]);
+      const delayMs =
+        Number.isFinite(retryAfter) && retryAfter > 0
+          ? retryAfter * 1000
+          : Math.min(2_000 * 2 ** attempt, 20_000);
+      await sleep(delayMs);
+    }
   }
 
   async personalWorkspaceId(): Promise<string> {
@@ -186,6 +218,21 @@ export class E2EApi {
     return createModel.model.id;
   }
 
+  /**
+   * Creates a project, retrying while the server still refuses it ("operation denied"): right
+   * after a workspace is created, the test environment can take a moment to grant access to it.
+   */
+  private async createProjectWhenAllowed(workspaceId: string, name: string): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.createProject(workspaceId, name);
+      } catch (error) {
+        if (!String(error).includes("operation denied") || attempt >= 5) throw error;
+        await sleep(1_000 * (attempt + 1));
+      }
+    }
+  }
+
   /** Creates a workspace (optional), a project and a model (optional) for one test. */
   async setupProject(options: ProjectSetupOptions = {}): Promise<E2EProject> {
     const workspace =
@@ -195,7 +242,7 @@ export class E2EApi {
         ? await this.personalWorkspaceId()
         : await this.createWorkspace(options.workspaceName);
     const projectName = options.projectName ?? getId();
-    const projectId = await this.createProject(workspaceId, projectName);
+    const projectId = await this.createProjectWhenAllowed(workspaceId, projectName);
 
     let modelId: string | undefined;
     if (options.model) {
@@ -218,8 +265,20 @@ export class E2EApi {
     };
   }
 
-  /** Deletes a project; its models and groups go first, since the server refuses otherwise. */
+  /**
+   * Deletes a project; its models and groups go first, since the server refuses otherwise.
+   * A model or group that fails to delete doesn't stop the others or the project.
+   */
   async deleteProject(projectId: string): Promise<void> {
+    const failures: string[] = [];
+    const attempt = async (label: string, run: () => Promise<unknown>) => {
+      try {
+        await run();
+      } catch (error) {
+        failures.push(`${label}: ${String(error).slice(0, 200)}`);
+      }
+    };
+
     const { models } = await this.gql<{ models: { nodes: ({ id: string } | null)[] } }>(
       `query E2EModels($projectId: ID!) {
         models(projectId: $projectId, pagination: { first: 100 }) { nodes { id } }
@@ -228,9 +287,11 @@ export class E2EApi {
     );
     for (const model of models.nodes) {
       if (!model) continue;
-      await this.gql(
-        `mutation E2EDeleteModel($id: ID!) { deleteModel(input: { modelId: $id }) { modelId } }`,
-        { id: model.id },
+      await attempt(`model ${model.id}`, () =>
+        this.gql(
+          `mutation E2EDeleteModel($id: ID!) { deleteModel(input: { modelId: $id }) { modelId } }`,
+          { id: model.id },
+        ),
       );
     }
 
@@ -240,16 +301,21 @@ export class E2EApi {
     );
     for (const group of groups) {
       if (!group) continue;
-      await this.gql(
-        `mutation E2EDeleteGroup($id: ID!) { deleteGroup(input: { groupId: $id }) { groupId } }`,
-        { id: group.id },
+      await attempt(`group ${group.id}`, () =>
+        this.gql(
+          `mutation E2EDeleteGroup($id: ID!) { deleteGroup(input: { groupId: $id }) { groupId } }`,
+          { id: group.id },
+        ),
       );
     }
 
-    await this.gql(
-      `mutation E2EDeleteProject($id: ID!) { deleteProject(input: { projectId: $id }) { projectId } }`,
-      { id: projectId },
+    await attempt(`project ${projectId}`, () =>
+      this.gql(
+        `mutation E2EDeleteProject($id: ID!) { deleteProject(input: { projectId: $id }) { projectId } }`,
+        { id: projectId },
+      ),
     );
+    if (failures.length) throw new Error(failures.join("; "));
   }
 
   async deleteWorkspace(workspaceId: string): Promise<void> {

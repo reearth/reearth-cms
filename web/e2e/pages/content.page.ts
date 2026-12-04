@@ -626,12 +626,21 @@ export class ContentPage extends BasePage {
    * action that opens the view. The view first shows the cached item and then reloads it, and
    * that reload resets the form: a value changed before it finishes is lost.
    */
-  waitForItemLoad(): Promise<unknown> {
-    return this.page.waitForResponse(
+  async waitForItemLoad(): Promise<void> {
+    // Called before the action, so the listener is in place before the request is sent.
+    await this.page.waitForResponse(
       resp =>
         resp.url().includes("/graphql") &&
         resp.request().method() === "POST" &&
         (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+    );
+    // The response arrives before React has written it into the form. Two animation frames
+    // let the app render it and run the effect that resets the form.
+    await this.page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
     );
   }
 
