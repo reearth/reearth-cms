@@ -184,7 +184,7 @@ test("GeometryObject field editing has succeeded", async ({
     await contentPage.x3Button.click();
     await expect(contentPage.geometryMiniMap).toBeVisible();
     // A map can't show order, so the stored order is checked in the item's editor.
-    await contentPage.editButtonOfRowWith(contentPage.x3Button).click();
+    await contentPage.openItem(contentPage.editButtonOfRowWith(contentPage.x3Button));
     await expect(contentPage.viewLinesEditor).toHaveCount(3);
     await expect(contentPage.viewLinesEditor.nth(0)).toContainText(coordinates(1, 0));
     await expect(contentPage.viewLinesEditor.nth(1)).toContainText(coordinates(2, 0));

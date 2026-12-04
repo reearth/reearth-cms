@@ -279,13 +279,17 @@ export class E2EApi {
       }
     };
 
-    const { models } = await this.gql<{ models: { nodes: ({ id: string } | null)[] } }>(
+    // A failed listing is recorded too, and the project delete is still tried.
+    const models = await this.gql<{ models: { nodes: ({ id: string } | null)[] } }>(
       `query E2EModels($projectId: ID!) {
         models(projectId: $projectId, pagination: { first: 100 }) { nodes { id } }
       }`,
       { projectId },
+    ).then(
+      data => data.models.nodes,
+      error => (failures.push(`list models: ${String(error).slice(0, 200)}`), []),
     );
-    for (const model of models.nodes) {
+    for (const model of models) {
       if (!model) continue;
       await attempt(`model ${model.id}`, () =>
         this.gql(
@@ -295,9 +299,12 @@ export class E2EApi {
       );
     }
 
-    const { groups } = await this.gql<{ groups: ({ id: string } | null)[] }>(
+    const groups = await this.gql<{ groups: ({ id: string } | null)[] }>(
       `query E2EGroups($projectId: ID!) { groups(projectId: $projectId) { id } }`,
       { projectId },
+    ).then(
+      data => data.groups,
+      error => (failures.push(`list groups: ${String(error).slice(0, 200)}`), []),
     );
     for (const group of groups) {
       if (!group) continue;

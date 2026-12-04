@@ -76,8 +76,10 @@ export async function waitForGraphQLIdle(
     if (pending.size > 0) quietSince = Date.now();
     else if (Date.now() - quietSince >= quietMs) return;
     if (Date.now() > deadline) {
-      const urls = [...pending].map(r => r.postData()?.match(/"operationName":"(\w+)"/)?.[1]);
-      throw new Error(`GraphQL requests still pending after ${timeout}ms: ${urls.join(", ")}`);
+      const names = [...pending].map(
+        r => r.postData()?.match(/"operationName":"(\w+)"/)?.[1] ?? `${r.method()} ${r.url()}`,
+      );
+      throw new Error(`GraphQL requests still pending after ${timeout}ms: ${names.join(", ")}`);
     }
     await new Promise(resolve => setTimeout(resolve, 25));
   }

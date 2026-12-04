@@ -161,7 +161,7 @@ test("Text metadata editing has succeeded", async ({
   });
 
   await test.step("Add third value from edit view", async () => {
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await expect(contentPage.textBoxByIndex(0)).toHaveValue("text1");
     await expect(contentPage.textBoxByIndex(1)).toHaveValue("text3");
     await fieldEditorPage.plusNewButton.click();

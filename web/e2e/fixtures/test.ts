@@ -84,6 +84,15 @@ export const test = base.extend<Fixtures>({
 
   // Counts in-flight GraphQL requests, for waitForGraphQLIdle.
   page: async ({ page }, use) => {
+    // With a token from the environment, the app signs in with window.REEARTH_E2E_ACCESS_TOKEN.
+    // An init script sets it on every page load, so direct navigation (page.goto) keeps it too,
+    // not only reearth.goto.
+    const token = getAccessToken();
+    if (token) {
+      await page.addInitScript(t => {
+        (window as Window & { REEARTH_E2E_ACCESS_TOKEN?: string }).REEARTH_E2E_ACCESS_TOKEN = t;
+      }, token);
+    }
     trackGraphQLRequests(page);
     await use(page);
   },

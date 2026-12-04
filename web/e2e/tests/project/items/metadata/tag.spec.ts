@@ -199,7 +199,7 @@ test("Tag metadata editing has succeeded", async ({
   });
 
   await test.step("Verify tag removal and required field validation", async () => {
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await expect(contentPage.tabPanel.getByText(tag2)).toBeHidden();
     await expect(contentPage.tabPanel.getByText(tag3)).toBeVisible();
     await contentPage.closeCircleLabel.locator("svg").hover();

@@ -151,7 +151,7 @@ test("Group field creating and updating has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButton.click();
     await expect(contentPage.editButton.first()).toBeVisible();
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await expect(contentPage.firstLabel).toContainText("group1");
     await expect(contentPage.textBoxByIndex(0)).toHaveValue("text1");
     await expect(contentPage.textBoxByIndex(1)).toHaveValue("text2");
@@ -162,7 +162,7 @@ test("Group field creating and updating has succeeded", async ({
   });
 
   await test.step("Verify reordered values persisted", async () => {
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await expect(contentPage.firstLabel).toContainText("group1");
     await expect(contentPage.textBoxByIndex(0)).toHaveValue("text2");
     await expect(contentPage.textBoxByIndex(1)).toHaveValue("text1");
@@ -315,7 +315,7 @@ test("Group field editing has succeeded", async ({
     await expect(contentPage.backButton).toBeVisible();
     await contentPage.backButton.click();
     await expect(contentPage.editButton.first()).toBeVisible();
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await expect(contentPage.fieldInput("text1")).toBeVisible();
     await expect(contentPage.fieldInput("text1")).toHaveValue("text1");
     await waitForGraphQLIdle(page);
@@ -365,7 +365,7 @@ test("Group field editing has succeeded", async ({
   await test.step("Verify reordered group instance values persisted", async () => {
     await expect(contentPage.tableHead).toBeVisible();
     await expect(contentPage.editButton.first()).toBeVisible();
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await expect(contentPage.textBoxByIndex(0)).toBeVisible();
     await expect(contentPage.textBoxByIndex(0)).toHaveValue("text1");
     await expect(contentPage.textBoxByIndex(1)).toHaveValue("text2");
