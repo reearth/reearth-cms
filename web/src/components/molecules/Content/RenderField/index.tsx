@@ -9,6 +9,7 @@ import GeometryMiniMap from "@reearth-cms/components/molecules/Common/Form/Geome
 import { fieldTypes } from "@reearth-cms/components/molecules/Schema/fieldTypes";
 import type { Field } from "@reearth-cms/components/molecules/Schema/types";
 import { DATA_TEST_ID } from "@reearth-cms/test/utils";
+import { SchemaFieldUtils } from "@reearth-cms/utils/schemaField";
 import { AntdColor, AntdToken } from "@reearth-cms/utils/style";
 
 import ItemFormat from "./ItemFormat";
@@ -20,6 +21,7 @@ export const renderField = (
 ) => {
   const value = el.props.children;
   const items = Array.isArray(value) ? value : [value];
+  const isGeometry = SchemaFieldUtils.isGeometryType(field.type);
 
   if ((field.type === "Bool" || field.type === "Checkbox") && !field.multiple) {
     return <ItemFormat item={items[0]} field={field} update={update} />;
@@ -65,9 +67,7 @@ export const renderField = (
     items.length > 1 ||
     field.type === "TextArea" ||
     field.type === "MarkdownText" ||
-    field.type === "Geometry" ||
-    field.type === "GeometryObject" ||
-    field.type === "GeometryEditor"
+    isGeometry
   ) {
     const text = (
       <>
@@ -80,11 +80,7 @@ export const renderField = (
         })}
       </>
     );
-    const geometry =
-      field.type === "Geometry" ||
-      field.type === "GeometryObject" ||
-      field.type === "GeometryEditor";
-    const content = geometry ? (
+    const content = isGeometry ? (
       <GeometryMiniMap
         value={value}
         multiple={field.multiple}
@@ -95,7 +91,7 @@ export const renderField = (
     );
     return (
       <Popover
-        rootClassName={geometry ? "contentPopover geometryPopover" : "contentPopover"}
+        rootClassName={isGeometry ? "contentPopover geometryPopover" : "contentPopover"}
         content={
           <div data-testid={DATA_TEST_ID.Content__List__ItemFieldPopoverContent}>{content}</div>
         }
