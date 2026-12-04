@@ -1,9 +1,7 @@
-import { useMemo, useRef, useCallback } from "react";
+import { useRef, useCallback } from "react";
 
 import Form from "@reearth-cms/components/atoms/Form";
 import GeometryEditorV2 from "@reearth-cms/components/molecules/Common/Form/GeometryEditorV2";
-import GeometryItem from "@reearth-cms/components/molecules/Common/Form/GeometryItem";
-import MultiValueGeometry from "@reearth-cms/components/molecules/Common/MultiValueField/MultiValueGeometry";
 import ResponsiveHeight from "@reearth-cms/components/molecules/Content/Form/fields/ResponsiveHeight";
 import type { FieldProps } from "@reearth-cms/components/molecules/Schema/types";
 import { useT } from "@reearth-cms/i18n";
@@ -19,29 +17,11 @@ const GeometryField: React.FC<FieldProps> = ({
   onItemHeightChange,
 }) => {
   const t = useT();
-  const errorSet = useRef(new Set<number>());
+  const invalid = useRef(false);
 
-  const errorAdd = useCallback((index: number) => {
-    errorSet.current.add(index);
+  const handleValidityChange = useCallback((valid: boolean) => {
+    invalid.current = !valid;
   }, []);
-
-  const errorDelete = useCallback((index: number) => {
-    errorSet.current.delete(index);
-  }, []);
-
-  const supportedTypes = useMemo(
-    () => field.typeProperty?.objectSupportedTypes ?? field.typeProperty?.editorSupportedTypes?.[0],
-    [field.typeProperty?.editorSupportedTypes, field.typeProperty?.objectSupportedTypes],
-  );
-
-  const isEditor = useMemo(() => field.type === "GeometryEditor", [field.type]);
-
-  const useV2 = useMemo<boolean>(() => field.type === "Geometry", [field.type]);
-
-  const handleValidityChange = useCallback(
-    (valid: boolean) => (valid ? errorDelete(0) : errorAdd(0)),
-    [errorAdd, errorDelete],
-  );
 
   return (
     <Form.Item
@@ -54,47 +34,27 @@ const GeometryField: React.FC<FieldProps> = ({
         },
         {
           validator: async () => {
-            return errorSet.current.size ? Promise.reject() : Promise.resolve();
+            return invalid.current ? Promise.reject() : Promise.resolve();
           },
         },
       ]}
       name={itemGroupId ? [field.id, itemGroupId] : field.id}
       label={<FieldTitle title={field.title} isUnique={field.unique} isTitle={field.isTitle} />}>
-      {useV2 ? (
-        field.multiple ? (
-          <ResponsiveHeight itemHeights={itemHeights} onItemHeightChange={onItemHeightChange}>
-            <GeometryEditorV2
-              title={field.title}
-              multiple
-              disabled={disabled}
-              onValidityChange={handleValidityChange}
-            />
-          </ResponsiveHeight>
-        ) : (
+      {field.multiple ? (
+        <ResponsiveHeight itemHeights={itemHeights} onItemHeightChange={onItemHeightChange}>
           <GeometryEditorV2
             title={field.title}
-            multiple={false}
+            multiple
             disabled={disabled}
             onValidityChange={handleValidityChange}
           />
-        )
-      ) : field.multiple ? (
-        <ResponsiveHeight itemHeights={itemHeights} onItemHeightChange={onItemHeightChange}>
-          <MultiValueGeometry
-            supportedTypes={supportedTypes}
-            isEditor={isEditor}
-            disabled={disabled}
-            errorAdd={errorAdd}
-            errorDelete={errorDelete}
-          />
         </ResponsiveHeight>
       ) : (
-        <GeometryItem
-          supportedTypes={supportedTypes}
-          isEditor={isEditor}
+        <GeometryEditorV2
+          title={field.title}
+          multiple={false}
           disabled={disabled}
-          errorAdd={() => errorAdd(0)}
-          errorDelete={() => errorDelete(0)}
+          onValidityChange={handleValidityChange}
         />
       )}
     </Form.Item>

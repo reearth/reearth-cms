@@ -16,7 +16,7 @@ export type GeometryIssue = {
 };
 
 export type ValidateOptions = {
-  /** Kinds the field accepts; legacy Geometry Object fields may restrict these. */
+  /** Kinds the field accepts; omitted means every kind. */
   readonly allowedKinds?: readonly GeometryKind[];
 };
 

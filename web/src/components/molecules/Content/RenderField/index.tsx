@@ -65,9 +65,7 @@ export const renderField = (
     items.length > 1 ||
     field.type === "TextArea" ||
     field.type === "MarkdownText" ||
-    field.type === "Geometry" ||
-    field.type === "GeometryObject" ||
-    field.type === "GeometryEditor"
+    field.type === "Geometry"
   ) {
     const text = (
       <>
@@ -80,10 +78,7 @@ export const renderField = (
         })}
       </>
     );
-    const geometry =
-      field.type === "Geometry" ||
-      field.type === "GeometryObject" ||
-      field.type === "GeometryEditor";
+    const geometry = field.type === "Geometry";
     const content = geometry ? (
       <GeometryMiniMap
         value={value}

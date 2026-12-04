@@ -476,17 +476,6 @@ export class ContentPage extends BasePage {
     return this.locator(".ant-row").getByRole("button").nth(index);
   }
 
-  /**
-   * Empties the legacy geometry editor with its trash button. Clicked at full speed, the old
-   * editor can write its previous value straight back, so retry until it stays empty.
-   */
-  async clearLegacyGeometryEditor(): Promise<void> {
-    await expect(async () => {
-      await this.antRowButton(1).click({ timeout: 1_000 });
-      await expect(this.viewLinesEditor).toHaveText("", { timeout: 1_000 });
-    }).toPass();
-  }
-
   // Unique field label
   uniqueFieldLabel(fieldName: string): Locator {
     return this.getByText(`${fieldName}(unique)`);

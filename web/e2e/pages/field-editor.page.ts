@@ -1,5 +1,5 @@
 // e2e/pages/field-editor.page.ts
-import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
+import type { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { DATA_TEST_ID, Test } from "@reearth-cms/test/data";
 
@@ -77,10 +77,6 @@ export class FieldEditorPage extends BasePage {
   }
   get descriptionRequiredInput(): Locator {
     return this.getByLabel("Description");
-  }
-
-  get supportTypePointCheckbox(): Locator {
-    return this.getByLabel("Point", { exact: true });
   }
 
   // Default value specific
@@ -236,22 +232,8 @@ export class FieldEditorPage extends BasePage {
     return this.getByTestId(Test.getDataTestIdFromSchemaFieldType(fileType));
   }
 
-  get deprecatedFieldContinueButton(): Locator {
-    return this.getByTestId(DATA_TEST_ID.Schema__DeprecatedFieldPopConfirm__ContinueButton);
-  }
-
   async selectFieldType(fieldType: SchemaFieldType): Promise<void> {
     await this.fieldTypeButton(fieldType).click();
-
-    switch (fieldType) {
-      case SchemaFieldType.GeometryObject:
-      case SchemaFieldType.GeometryEditor:
-        await this.deprecatedFieldContinueButton.click();
-        break;
-
-      default:
-        break;
-    }
   }
 
   // Boolean field specific
@@ -395,11 +377,6 @@ export class FieldEditorPage extends BasePage {
   // Select date placeholder
   get selectDatePlaceholder(): Locator {
     return this.getByPlaceholder("Select date");
-  }
-
-  // Geometry field specific
-  get pointCheckbox(): Locator {
-    return this.getByLabel("Point", { exact: true });
   }
 
   // Code editor elements

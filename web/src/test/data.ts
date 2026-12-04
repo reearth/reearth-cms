@@ -208,10 +208,6 @@ export abstract class Test {
         return DATA_TEST_ID.FieldList__URL;
       case SchemaFieldType.Group:
         return DATA_TEST_ID.FieldList__Group;
-      case SchemaFieldType.GeometryObject:
-        return DATA_TEST_ID.FieldList__GeometryObject;
-      case SchemaFieldType.GeometryEditor:
-        return DATA_TEST_ID.FieldList__GeometryEditor;
       case SchemaFieldType.Geometry:
         return DATA_TEST_ID.FieldList__Geometry;
     }
@@ -241,8 +237,6 @@ export enum DATA_TEST_ID {
 
   // Schema
   Schema__ImportSchemaButton = "Schema__ImportSchemaButton",
-  Schema__DeprecatedFieldPopConfirm__UseReplacementButton = "Schema__DeprecatedFieldPopConfirm__UseReplacementButton",
-  Schema__DeprecatedFieldPopConfirm__ContinueButton = "Schema__DeprecatedFieldPopConfirm__ContinueButton",
 
   // ModelFieldList
   ModelFieldList__ImportSchemaButton = "ModelFieldList__ImportSchemaButton",
@@ -346,9 +340,7 @@ export enum DATA_TEST_ID {
   FieldList__Checkbox = "FieldList__Checkbox",
   FieldList__URL = "FieldList__URL",
   FieldList__Group = "FieldList__Group",
-  FieldList__GeometryObject = "FieldList__GeometryObject",
   FieldList__Geometry = "FieldList__Geometry",
-  FieldList__GeometryEditor = "FieldList__GeometryEditor",
 
   // GeometryEditorV2
   GeometryFieldPreview__AddButton = "GeometryFieldPreview__AddButton",

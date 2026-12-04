@@ -35,7 +35,7 @@ type ReplaceGuard = {
   readonly notifyReplaced: () => void;
 };
 
-/** Single-value fields replace their value; warn once, as the legacy field does. */
+/** Single-value fields replace their value; warn once. */
 export function useReplaceGuard(
   store: GeoStore,
   multiple: boolean,

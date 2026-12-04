@@ -61,8 +61,7 @@ func publicAPIStreamSeeder(ctx context.Context, r *repo.Container, _ *gateway.Co
 
 	// model with a geometry field and many published items
 	textField := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Name("title").Key(id.NewKey("title")).MustBuild()
-	gst := schema.GeometryObjectSupportedTypeList{schema.GeometryObjectSupportedTypePoint}
-	geoField := schema.NewField(schema.NewGeometryObject(gst).TypeProperty()).NewID().Name("location").Key(id.NewKey("location")).MustBuild()
+	geoField := schema.NewField(schema.NewGeometry().TypeProperty()).NewID().Name("location").Key(id.NewKey("location")).MustBuild()
 	s := schema.New().NewID().Project(p.ID()).Workspace(wid).Fields(schema.FieldList{textField, geoField}).MustBuild()
 	if err := r.Schema.Save(ctx, s); err != nil {
 		return err
@@ -78,7 +77,7 @@ func publicAPIStreamSeeder(ctx context.Context, r *repo.Container, _ *gateway.Co
 		it := item.New().NewID().Model(m.ID()).Schema(s.ID()).Project(p.ID()).Thread(id.NewThreadID().Ref()).User(uid).
 			Fields([]*item.Field{
 				item.NewField(textField.ID(), value.TypeText.Value(fmt.Sprintf("item %d", i)).AsMultiple(), nil),
-				item.NewField(geoField.ID(), value.TypeGeometryObject.Value(fmt.Sprintf(`{"type":"Point","coordinates":[%d,%d.5]}`, i%180, i%90)).AsMultiple(), nil),
+				item.NewField(geoField.ID(), value.TypeGeometry.Value(fmt.Sprintf(`{"type":"Point","coordinates":[%d,%d.5]}`, i%180, i%90)).AsMultiple(), nil),
 			}).MustBuild()
 		items = append(items, it)
 		pStreamItemIDs = append(pStreamItemIDs, it.ID().String())

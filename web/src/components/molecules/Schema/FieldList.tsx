@@ -3,10 +3,9 @@ import React, { useMemo } from "react";
 
 import Icon from "@reearth-cms/components/atoms/Icon";
 import List from "@reearth-cms/components/atoms/List";
-import PopConfirm from "@reearth-cms/components/atoms/PopConfirm";
 import Tag from "@reearth-cms/components/atoms/Tag";
 import { useT } from "@reearth-cms/i18n";
-import { DATA_TEST_ID, Test } from "@reearth-cms/test/utils";
+import { Test } from "@reearth-cms/test/utils";
 import { AntdColor, AntdToken } from "@reearth-cms/utils/style";
 
 import { fieldTypes } from "./fieldTypes";
@@ -69,7 +68,7 @@ const FieldList: React.FC<Props> = ({
   const geometry = useMemo<FieldListItem>(
     () => ({
       title: t("GeoJSON Geometry"),
-      fields: ["Geometry", "GeometryObject", "GeometryEditor"],
+      fields: ["Geometry"],
     }),
     [t],
   );
@@ -117,63 +116,27 @@ const FieldList: React.FC<Props> = ({
         renderItem={item => (
           <>
             <FieldCategoryTitle>{item.title}</FieldCategoryTitle>
-            {item.fields.map(field => {
-              const { replacedBy } = fieldTypes[field];
-              const listItem = (
-                <List.Item
-                  key={field}
-                  onClick={hasCreateRight && !replacedBy ? () => addField(field) : undefined}
-                  data-testid={Test.getDataTestIdFromSchemaFieldType(field)}>
-                  <Meta
-                    avatar={<Icon icon={fieldTypes[field].icon} color={fieldTypes[field].color} />}
-                    title={
-                      <>
-                        {t(fieldTypes[field].title)}
-                        {fieldTypes[field].isNew && (
-                          <FieldTag color="green" bordered={false}>
-                            {t("New", { context: "badge" })}
-                          </FieldTag>
-                        )}
-                        {replacedBy && (
-                          <FieldTag color="orange" bordered={false}>
-                            {t("Deprecated", { context: "badge" })}
-                          </FieldTag>
-                        )}
-                      </>
-                    }
-                    description={t(fieldTypes[field].description)}
-                  />
-                </List.Item>
-              );
-              if (!replacedBy) return listItem;
-
-              return (
-                <PopConfirm
-                  key={field}
-                  disabled={!hasCreateRight}
-                  title={t("{{field}} is deprecated", { field: t(fieldTypes[field].title) })}
-                  description={
-                    <PopConfirmDescription>
-                      {t(
-                        "Please use the new Geometry field instead. It supports drawing on a map, entering coordinates and GeoJSON in one place.",
+            {item.fields.map(field => (
+              <List.Item
+                key={field}
+                onClick={hasCreateRight ? () => addField(field) : undefined}
+                data-testid={Test.getDataTestIdFromSchemaFieldType(field)}>
+                <Meta
+                  avatar={<Icon icon={fieldTypes[field].icon} color={fieldTypes[field].color} />}
+                  title={
+                    <>
+                      {t(fieldTypes[field].title)}
+                      {fieldTypes[field].isNew && (
+                        <FieldTag color="green" bordered={false}>
+                          {t("New", { context: "badge" })}
+                        </FieldTag>
                       )}
-                    </PopConfirmDescription>
+                    </>
                   }
-                  okText={t("Use Geometry")}
-                  cancelText={t("Continue anyway")}
-                  okButtonProps={{
-                    "data-testid":
-                      DATA_TEST_ID.Schema__DeprecatedFieldPopConfirm__UseReplacementButton,
-                  }}
-                  cancelButtonProps={{
-                    "data-testid": DATA_TEST_ID.Schema__DeprecatedFieldPopConfirm__ContinueButton,
-                  }}
-                  onConfirm={() => addField(replacedBy)}
-                  onCancel={() => addField(field)}>
-                  {listItem}
-                </PopConfirm>
-              );
-            })}
+                  description={t(fieldTypes[field].description)}
+                />
+              </List.Item>
+            ))}
           </>
         )}
       />
@@ -185,10 +148,6 @@ const FieldTag = styled(Tag)`
   margin-left: ${AntdToken.SPACING.XS}px;
   font-size: 11px;
   line-height: 18px;
-`;
-
-const PopConfirmDescription = styled.div`
-  max-width: 280px;
 `;
 
 const StyledTitle = styled.h1`

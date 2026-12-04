@@ -216,12 +216,13 @@ test.describe("Model Export tests on Overview page", () => {
       await expect(projectPage.modelMenuItemByName("model name")).toBeVisible();
       await projectPage.modelMenuItemByName("model name").click();
 
-      // Add a Geometry Object field
-      await fieldEditorPage.selectFieldType(SchemaFieldType.GeometryObject);
-      await fieldEditorPage.displayNameInput.fill("location");
-      await fieldEditorPage.settingsDescriptionInput.fill("location field");
-      await fieldEditorPage.supportTypePointCheckbox.check();
-      await fieldEditorPage.clickAndExpectSuccess(fieldEditorPage.okButton);
+      // Add a Geometry field
+      await fieldEditorPage.createField(
+        SchemaFieldType.Geometry,
+        "location",
+        "location",
+        "location field",
+      );
 
       // Create a content item
       await contentPage.createItem();
@@ -256,19 +257,21 @@ test.describe("Model Export tests on Overview page", () => {
       await expect(projectPage.modelMenuItemByName("model name")).toBeVisible();
       await projectPage.modelMenuItemByName("model name").click();
 
-      // Add first Geometry Object field
-      await fieldEditorPage.selectFieldType(SchemaFieldType.GeometryObject);
-      await fieldEditorPage.displayNameInput.fill("location1");
-      await fieldEditorPage.settingsDescriptionInput.fill("first location field");
-      await fieldEditorPage.supportTypePointCheckbox.setChecked(true);
-      await fieldEditorPage.clickAndExpectSuccess(fieldEditorPage.okButton);
+      // Add first Geometry field
+      await fieldEditorPage.createField(
+        SchemaFieldType.Geometry,
+        "location1",
+        "location1",
+        "first location field",
+      );
 
-      // Add second Geometry Object field
-      await fieldEditorPage.selectFieldType(SchemaFieldType.GeometryObject);
-      await fieldEditorPage.displayNameInput.fill("location2");
-      await fieldEditorPage.settingsDescriptionInput.fill("second location field");
-      await fieldEditorPage.supportTypePointCheckbox.setChecked(true);
-      await fieldEditorPage.clickAndExpectSuccess(fieldEditorPage.okButton);
+      // Add second Geometry field
+      await fieldEditorPage.createField(
+        SchemaFieldType.Geometry,
+        "location2",
+        "location2",
+        "second location field",
+      );
       await page.waitForLoadState("networkidle");
     });
 

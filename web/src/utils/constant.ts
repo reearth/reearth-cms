@@ -7,7 +7,6 @@ const IGNORE_FIELD_TYPES_COMMON = new Set<SchemaFieldType>([
   SchemaFieldType.Asset,
   SchemaFieldType.Group,
   SchemaFieldType.Reference,
-  SchemaFieldType.GeometryEditor,
 ]);
 
 /* eslint-disable @typescript-eslint/no-extraneous-class */
@@ -33,12 +32,10 @@ export abstract class Constant {
     IGNORE_FIELD_TYPES_GEO_JSON: new Set<SchemaFieldType>([
       ...Array.from(IGNORE_FIELD_TYPES_COMMON),
       SchemaFieldType.Geometry,
-      SchemaFieldType.GeometryObject,
     ]),
     IGNORE_FIELD_TYPES_GEO_CSV: new Set<SchemaFieldType>([
       ...Array.from(IGNORE_FIELD_TYPES_COMMON),
       SchemaFieldType.Geometry,
-      SchemaFieldType.GeometryObject,
     ]),
 
     FIELD_TYPE_MAPPING: {
@@ -52,8 +49,7 @@ export abstract class Constant {
       [ExportSchemaFieldType.Integer]: SchemaFieldType.Integer,
       [ExportSchemaFieldType.Number]: SchemaFieldType.Number,
       [ExportSchemaFieldType.URL]: SchemaFieldType.URL,
-      [ExportSchemaFieldType.GeometryObject]: SchemaFieldType.GeometryObject,
-      [ExportSchemaFieldType.GeometryEditor]: SchemaFieldType.GeometryEditor,
+      [ExportSchemaFieldType.Geometry]: SchemaFieldType.Geometry,
     },
   };
 
@@ -65,7 +61,6 @@ export abstract class Constant {
   };
 
   public static readonly LOCAL_STORAGE_KEY = {
-    // Both geometry editors read it, so "Do not show this again" applies to either.
     DISABLE_GEOMETRY_WARNING: "disableGeometryWarning",
   };
 

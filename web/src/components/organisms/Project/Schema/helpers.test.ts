@@ -106,8 +106,7 @@ describe("convertImportSchemaData", () => {
       [ExportSchemaFieldType.Integer, "Integer"],
       [ExportSchemaFieldType.Number, "Number"],
       [ExportSchemaFieldType.URL, "URL"],
-      [ExportSchemaFieldType.GeometryObject, "GeometryObject"],
-      [ExportSchemaFieldType.GeometryEditor, "GeometryEditor"],
+      [ExportSchemaFieldType.Geometry, "Geometry"],
     ];
 
     for (const [exportType, expectedType] of typeMapping) {
@@ -245,53 +244,6 @@ describe("convertImportSchemaData", () => {
     });
   });
 
-  test("typeProperty for geometryObject with supportedTypes", () => {
-    const properties: ImportSchema["properties"] = {
-      field: {
-        title: "Title",
-        "x-fieldType": ExportSchemaFieldType.GeometryObject,
-        "x-geoSupportedTypes": ["POINT", "POLYGON"],
-      },
-    };
-
-    const result = SchemaHelpers.convertImportSchemaData(properties, undefined);
-
-    expect(result[0].typeProperty).toEqual({
-      geometryObject: { defaultValue: undefined, supportedTypes: ["POINT", "POLYGON"] },
-    });
-  });
-
-  test("typeProperty for geometryEditor with supportedType", () => {
-    const properties: ImportSchema["properties"] = {
-      field: {
-        title: "Title",
-        "x-fieldType": ExportSchemaFieldType.GeometryEditor,
-        "x-geoSupportedType": "POINT",
-      },
-    };
-
-    const result = SchemaHelpers.convertImportSchemaData(properties, undefined);
-
-    expect(result[0].typeProperty).toEqual({
-      geometryEditor: { defaultValue: undefined, supportedTypes: ["POINT"] },
-    });
-  });
-
-  test("typeProperty for geometryEditor without supportedType", () => {
-    const properties: ImportSchema["properties"] = {
-      field: {
-        title: "Title",
-        "x-fieldType": ExportSchemaFieldType.GeometryEditor,
-      } as ImportSchemaField,
-    };
-
-    const result = SchemaHelpers.convertImportSchemaData(properties, undefined);
-
-    expect(result[0].typeProperty).toEqual({
-      geometryEditor: { defaultValue: undefined, supportedTypes: [] },
-    });
-  });
-
   test("typeProperty for bool", () => {
     const properties: ImportSchema["properties"] = {
       field: {
@@ -321,6 +273,25 @@ describe("convertImportSchemaData", () => {
 
     expect(result[0].typeProperty).toEqual({
       url: { defaultValue: "https://example.com" },
+    });
+  });
+
+  test("typeProperty for geometry", () => {
+    const point = { type: "Point" as const, coordinates: [139.7, 35.6] };
+    const properties: ImportSchema["properties"] = {
+      field: {
+        title: "Title",
+        "x-fieldType": ExportSchemaFieldType.Geometry,
+        "x-multiple": true,
+        "x-defaultValue": [point],
+      },
+    };
+
+    const result = SchemaHelpers.convertImportSchemaData(properties, undefined);
+
+    expect(result[0].type).toBe("Geometry");
+    expect(result[0].typeProperty).toEqual({
+      geometry: { defaultValue: [point] },
     });
   });
 

@@ -24,7 +24,5 @@ export const FIELD_TYPE_COMPONENT_MAP = {
   Integer: NumberField,
   Number: NumberField,
   Select: SelectField,
-  GeometryObject: GeometryField,
-  GeometryEditor: GeometryField,
   Geometry: GeometryField,
 };
