@@ -102,9 +102,10 @@ test.describe("Test import schema", () => {
         .setInputFiles(IMPORT_SCHEMA_TEMPLATE_PATH);
       await expect(page.getByTestId(DATA_TEST_ID.SchemaPreviewStep__Wrapper)).toBeVisible();
 
-      await schemaPage.importSchemaModalImportButton.click();
+      // The success notification shows for 2s and the modal closes 1s after it, so watch for
+      // the notification from the click, not after the modal has closed.
+      await schemaPage.clickAndExpectSuccess(schemaPage.importSchemaModalImportButton);
       await expect(importModal).toBeHidden();
-      await schemaPage.closeNotification();
     });
 
     await test.step("Verify imported field is visible", async () => {
@@ -144,9 +145,9 @@ test.describe("Test import schema", () => {
     });
 
     await test.step("Import and verify unchecked field is skipped", async () => {
-      await schemaPage.importSchemaModalImportButton.click();
+      // As above: watch for the 2s notification from the click.
+      await schemaPage.clickAndExpectSuccess(schemaPage.importSchemaModalImportButton);
       await expect(schemaPage.importSchemaDialog).toBeHidden();
-      await schemaPage.closeNotification();
       await expect(schemaPage.getByText("#url-field-key", { exact: true })).toBeVisible();
       await expect(schemaPage.getByText("#text-field-key", { exact: true })).toHaveCount(0);
       await waitForGraphQLIdle(page);
