@@ -42,7 +42,7 @@ func (r *mutationResolver) CreateRequest(ctx context.Context, input gqlmodel.Cre
 		ProjectID:   pid,
 		Title:       input.Title,
 		Description: input.Description,
-		State:       toRequestState(input.State),
+		State:       gqlmodel.FromRequestState(input.State),
 		Reviewers:   reviewers,
 		Items:       items,
 	}
@@ -83,7 +83,7 @@ func (r *mutationResolver) UpdateRequest(ctx context.Context, input gqlmodel.Upd
 		RequestID:   rid,
 		Title:       input.Title,
 		Description: input.Description,
-		State:       toRequestState(input.State),
+		State:       gqlmodel.FromRequestState(input.State),
 		Reviewers:   reviewers,
 		Items:       items,
 	}
@@ -187,12 +187,3 @@ type (
 	requestResolver     struct{ *Resolver }
 	requestItemResolver struct{ *Resolver }
 )
-
-// toRequestState converts the optional GraphQL state to the domain state.
-// A missing state stays nil, so Create uses the default and Update keeps the current one.
-func toRequestState(s *gqlmodel.RequestState) *request.State {
-	if s == nil {
-		return nil
-	}
-	return new(request.StateFrom(s.String()))
-}
