@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 
 import { config, getAccessToken } from "../config/config";
 import type { Config } from "../config/config";
+import { E2EApi } from "@reearth-cms/e2e/helpers/api.helper";
+import { trackGraphQLRequests } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { AssetsPage } from "../pages/assets.page";
 import { ContentPage } from "../pages/content.page";
 import { FieldEditorPage } from "../pages/field-editor.page";
@@ -43,7 +45,7 @@ export type Reearth = {
   ) => Promise<T>;
 } & Config;
 
-type Fixtures = { reearth: Reearth; slowMarker: undefined } & PageObjects;
+type Fixtures = { reearth: Reearth; api: E2EApi; slowMarker: undefined } & PageObjects;
 
 export const test = base.extend<Fixtures>({
   reearth: async ({ page, request }, use) => {
@@ -78,6 +80,34 @@ export const test = base.extend<Fixtures>({
         return body;
       },
     });
+  },
+
+  // Counts in-flight GraphQL requests, for waitForGraphQLIdle.
+  page: async ({ page }, use) => {
+    // With a token from the environment, the app signs in with window.REEARTH_E2E_ACCESS_TOKEN.
+    // An init script sets it on every page load, so direct navigation (page.goto) keeps it too,
+    // not only reearth.goto.
+    const token = getAccessToken();
+    if (token) {
+      await page.addInitScript(t => {
+        (window as Window & { REEARTH_E2E_ACCESS_TOKEN?: string }).REEARTH_E2E_ACCESS_TOKEN = t;
+      }, token);
+    }
+    trackGraphQLRequests(page);
+    await use(page);
+  },
+
+  /**
+   * Creates test data through the GraphQL API and deletes it all after the test,
+   * whether the test passed or not.
+   */
+  api: async ({ page, baseURL, storageState }, use, testInfo) => {
+    const api = await E2EApi.create(page.request, baseURL ?? "", storageState);
+    await use(api);
+    // A failed delete leaves data in the shared test account, so it's shown in the report too.
+    for (const failure of await api.cleanup()) {
+      testInfo.annotations.push({ type: "cleanup failed", description: failure });
+    }
   },
 
   slowMarker: [
@@ -142,4 +172,11 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-export { chromium, expect, type Page, type Locator, type Response } from "@playwright/test";
+export {
+  chromium,
+  expect,
+  type Page,
+  type Locator,
+  type Request,
+  type Response,
+} from "@playwright/test";

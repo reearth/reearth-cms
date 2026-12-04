@@ -1,6 +1,8 @@
 // e2e/pages/project.page.ts
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import type { E2EProject } from "@reearth-cms/e2e/helpers/api.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -278,6 +280,15 @@ export class ProjectPage extends BasePage {
     await expect(projectName).toHaveText(name);
   }
 
+  /** Opens a project created through the API at one of its pages, and waits for it to load. */
+  async open(project: E2EProject, at: keyof E2EProject["paths"] = "overview"): Promise<void> {
+    await this.page.goto(project.paths[at], { waitUntil: "domcontentloaded" });
+    await expect(this.locator(".ant-layout-header p").nth(2)).toHaveText(project.projectName);
+    // The header shows before the page's own data (models, schema, items) has loaded, and a
+    // click made while that data arrives can be lost.
+    await waitForGraphQLIdle(this.page);
+  }
+
   private async purgeProjectData(): Promise<void> {
     const projectId = this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
     if (!projectId) throw new Error(`not on a project page: ${this.page.url()}`);
@@ -388,7 +399,7 @@ export class ProjectPage extends BasePage {
       } catch (error) {
         console.warn(`[E2E] deleteProject purge failed: ${error}`);
       }
-      await this.page.waitForLoadState("networkidle");
+      await waitForGraphQLIdle(this.page);
       await expect(this.getByText("Settings").first()).toBeVisible();
       await this.getByText("Settings").first().click();
       await this.deleteProjectButton.click();

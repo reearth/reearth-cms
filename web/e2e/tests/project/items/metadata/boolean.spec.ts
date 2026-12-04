@@ -1,16 +1,10 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("Boolean metadata creating and updating has succeeded", async ({
@@ -27,7 +21,7 @@ test("Boolean metadata creating and updating has succeeded", async ({
     await fieldEditorPage.fieldDescriptionInput.fill("boolean1 description");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(fieldEditorPage.fieldText("boolean1", "boolean1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify metadata field settings", async () => {
@@ -43,7 +37,7 @@ test("Boolean metadata creating and updating has succeeded", async ({
     await fieldEditorPage.defaultValueTab.click();
     await expect(fieldEditorPage.setDefaultValueSwitch).toHaveAttribute("aria-checked", "false");
     await fieldEditorPage.cancelButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create item with default boolean value", async () => {
@@ -54,28 +48,28 @@ test("Boolean metadata creating and updating has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.itemInformationHeading).toBeVisible();
     await expect(contentPage.fieldInput("boolean1")).toHaveAttribute("aria-checked", "false");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update boolean from table view to true", async () => {
     await contentPage.backButtonRole.click();
     await contentPage.clickAndExpectSuccess(contentPage.closeSwitch);
     await expect(contentPage.checkSwitch).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update boolean from edit view to false", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.fieldInput("boolean1")).toHaveAttribute("aria-checked", "true");
     await contentPage.clickAndExpectSuccess(contentPage.fieldInput("boolean1"));
     await expect(contentPage.fieldInput("boolean1")).toHaveAttribute("aria-checked", "false");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated boolean in table view", async () => {
     await contentPage.backButtonRole.click();
     await expect(contentPage.closeSwitch).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -94,7 +88,7 @@ test("Boolean metadata editing has succeeded", async ({
     await fieldEditorPage.defaultValueTab.click();
     await fieldEditorPage.setDefaultValueSwitch.click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field in content and create item with default value", async () => {
@@ -103,7 +97,7 @@ test("Boolean metadata editing has succeeded", async ({
     await contentPage.newItemButton.click();
     await expect(contentPage.fieldInput("boolean1")).toHaveAttribute("aria-checked", "true");
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update metadata with multiple values", async () => {
@@ -122,7 +116,7 @@ test("Boolean metadata editing has succeeded", async ({
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(schemaPage.getByText("new boolean1")).toBeVisible();
     await expect(schemaPage.getByText("#new-boolean1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated metadata in content and create new item", async () => {
@@ -137,7 +131,7 @@ test("Boolean metadata editing has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.switchByIndex(0)).toHaveAttribute("aria-checked", "true");
     await expect(contentPage.switchByIndex(1)).toHaveAttribute("aria-checked", "true");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update boolean from tooltip in table view", async () => {
@@ -146,18 +140,18 @@ test("Boolean metadata editing has succeeded", async ({
     await expect(contentPage.tooltipSwitchByIndex(0)).toHaveAttribute("aria-checked", "true");
     await expect(contentPage.tooltipSwitchByIndex(1)).toHaveAttribute("aria-checked", "true");
     await contentPage.clickAndExpectSuccess(contentPage.tooltipSwitchByIndex(0));
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add third value from edit view", async () => {
-    await contentPage.cellEditButtonByIndex(0).click();
+    await contentPage.openItem(contentPage.cellEditButtonByIndex(0));
     await expect(contentPage.switchByIndex(0)).toHaveAttribute("aria-checked", "false");
     await expect(contentPage.switchByIndex(1)).toHaveAttribute("aria-checked", "true");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.plusNewButton);
     await expect(contentPage.switchByIndex(0)).toHaveAttribute("aria-checked", "false");
     await expect(contentPage.switchByIndex(1)).toHaveAttribute("aria-checked", "true");
     await expect(contentPage.switchByIndex(2)).toHaveAttribute("aria-checked", "false");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify all three values in table view", async () => {
@@ -166,6 +160,6 @@ test("Boolean metadata editing has succeeded", async ({
     await expect(contentPage.tooltipSwitchByIndex(0)).toHaveAttribute("aria-checked", "false");
     await expect(contentPage.tooltipSwitchByIndex(1)).toHaveAttribute("aria-checked", "true");
     await expect(contentPage.tooltipSwitchByIndex(2)).toHaveAttribute("aria-checked", "false");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

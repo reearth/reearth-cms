@@ -1,6 +1,7 @@
 // e2e/pages/content.page.ts
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -621,6 +622,41 @@ export class ContentPage extends BasePage {
     return this.closeCircleLabel.locator("svg");
   }
 
+  /**
+   * Resolves when the item edit view has loaded its item from the server. Start it before the
+   * action that opens the view. The view first shows the cached item and then reloads it, and
+   * that reload resets the form: a value changed before it finishes is lost.
+   */
+  async waitForItemLoad(): Promise<void> {
+    // Called before the action, so the listener is in place before the request is sent. A
+    // response, not a new request: after a metadata edit in the table, the content list may
+    // already be loading the same item, and Apollo then reuses that request for the edit view
+    // instead of sending another. If this matches the list's response first, the idle wait
+    // below still covers the edit view's own request.
+    await this.page.waitForResponse(
+      resp =>
+        resp.url().includes("/graphql") &&
+        resp.request().method() === "POST" &&
+        (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+    );
+    // The view can load the item more than once (the deployed app reloads it again after the
+    // first response), so also wait until no GraphQL request is in flight.
+    await waitForGraphQLIdle(this.page);
+    // A response arrives before React has written it into the form. Two animation frames
+    // let the app render it and run the effect that resets the form.
+    await this.page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  }
+
+  /** Clicks an item's edit button and waits until the item has loaded (see waitForItemLoad). */
+  async openItem(editButton: Locator): Promise<void> {
+    await Promise.all([this.waitForItemLoad(), editButton.click()]);
+  }
+
   async createView(viewName: string): Promise<void> {
     await this.saveAsNewViewButton.click();
     await expect(this.viewNameInput).toBeVisible();
@@ -629,6 +665,22 @@ export class ContentPage extends BasePage {
       await expect(this.viewNameInput).toHaveValue(viewName);
     }).toPass({ timeout: 5_000 });
     await this.clickAndExpectSuccess(this.okButton);
+    // The app selects the new view a moment after the success toast and then
+    // applies its saved sort and filters, resetting any sort or filter set before.
+    await expect(this.getByRole("tab", { name: viewName })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  }
+
+  /**
+   * Waits until the content table shows `count` rows and is no longer loading.
+   * A table reload that lands after a click re-renders the header and the filter
+   * menu, and the click is lost.
+   */
+  async waitForTableRows(count: number): Promise<void> {
+    await expect(this.locator(".ant-table-row")).toHaveCount(count);
+    await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
   }
 
   async renameView(newName: string): Promise<void> {

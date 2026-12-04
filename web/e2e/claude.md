@@ -11,7 +11,9 @@ web/e2e/
 ├── fixtures/            # Playwright test fixtures
 │   └── test.ts          # Custom fixtures extending Playwright's test with page objects
 ├── helpers/             # Reusable helper utilities
+│   ├── api.helper.ts             # GraphQL test-data setup and cleanup (the `api` fixture)
 │   ├── format.helper.ts          # Format utilities (parseConfigBoolean, stateColors)
+│   ├── graphql.helper.ts         # GraphQL waits (waitForGraphQL, waitForGraphQLIdle)
 │   ├── mock.helper.ts            # Mock data generation (getId)
 │   ├── notification.helper.ts    # Notification handling utilities
 │   └── viewer.helper.ts          # Viewer utilities (Cesium ready checks)
@@ -265,22 +267,40 @@ export class LoginPage {
    await projectPage.createProject(projectName);
    ```
 
-5. **Follow beforeEach/afterEach Pattern for Setup/Teardown**
+5. **Create Test Data Through the API, Not the UI**
+
+   The `api` fixture creates data with GraphQL calls and deletes everything it created after
+   the test, pass or fail, so no `afterEach` is needed. By default each test gets its own
+   workspace, which keeps tests independent so they can run in parallel.
 
    ```typescript
-   test.beforeEach(async ({ projectPage }) => {
-       const projectName = getId();
+   test.beforeEach(async ({ api, projectPage }) => {
+     const project = await api.setupProject({ model: true });
+     await projectPage.open(project, "schema");
+   });
    ```
 
-await projectPage.createProject(projectName);
-await projectPage.gotoProject(projectName);
-});
+   Only click through the UI to create something when that is what the test is testing
+   (for example `project.spec.ts`).
 
-test.afterEach(async ({ projectPage }) => {
-await projectPage.deleteProject();
-});
+6. **Wait for the App, Never for Time**
 
-````
+   - After an action that saves or reloads data, wait with `waitForGraphQLIdle(page)` from
+     `helpers/graphql.helper.ts`. Don't use `waitForLoadState("networkidle")`; lint flags it.
+   - Open an item with `contentPage.openItem(editButton)`. The edit view shows the cached item
+     and then reloads it. A reload that brings different values resets the form, so an edit
+     made before it finishes is lost. (Before the `Content/Form` fix, any reload did, and CI
+     tests the deployed app, which may not have that fix yet.)
+   - Before sorting or filtering the content table, call `contentPage.waitForTableRows(n)`:
+     a click made while the table reloads is lost.
+
+7. **Specs That Change Account-Wide State**
+
+   Specs that change something every test sees (the account's language, the personal
+   workspace's project list, integrations, the login session) are listed in
+   `sharedStateSpecs` in `playwright.config.ts`. `yarn e2e` and `yarn e2e-smoke` (`e2e/run.mjs`)
+   run them one at a time, after the other tests; a plain `yarn playwright test` of the whole
+   suite would run both groups at once. Add a new spec there if it does the same.
 
 ## 🏗️ Adding New Tests
 
@@ -294,18 +314,18 @@ import { BasePage } from "./base.page";
 import { type Locator } from "@reearth-cms/e2e/fixtures/test";
 
 export class MyFeaturePage extends BasePage {
-// Locators
-get myButton(): Locator {
- return this.getByRole("button", { name: "My Button" });
-}
+  // Locators
+  get myButton(): Locator {
+    return this.getByRole("button", { name: "My Button" });
+  }
 
-// Actions
-async doSomething(): Promise<void> {
- await this.myButton.click();
- await this.closeNotification();
+  // Actions
+  async doSomething(): Promise<void> {
+    await this.myButton.click();
+    await this.closeNotification();
+  }
 }
-}
-````
+```
 
 ### 2. Register Page Object in Fixtures
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 let integrationName: string;
@@ -29,14 +30,14 @@ test("MyIntegration CRUD has succeeded", async ({ integrationsPage, page }) => {
     await integrationsPage.descriptionInput.click();
     await integrationsPage.descriptionInput.fill(newDescription);
     await integrationsPage.clickAndExpectSuccess(integrationsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated integration details", async () => {
     await expect(integrationsPage.rootElement).toContainText(newIntegrationName);
     await integrationsPage.backButton.click();
     await expect(integrationsPage.mainElement).toContainText(newDescription);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete integration", async () => {
@@ -45,9 +46,9 @@ test("MyIntegration CRUD has succeeded", async ({ integrationsPage, page }) => {
     await integrationsPage.clickAndExpectSuccess(integrationsPage.okButton);
     // Wait for navigation back to the list and ensure the deleted item is no longer visible
     await page.waitForLoadState("domcontentloaded");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.integrationLinkByText(newDescription)).toBeHidden();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -55,7 +56,7 @@ test("Webhook CRUD has succeeded", async ({ integrationsPage, page }) => {
   await test.step("Create webhook with basic configuration", async () => {
     await expect(integrationsPage.webhookTab).toBeVisible();
     await integrationsPage.webhookTab.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.newWebhookButton).toBeVisible();
     await integrationsPage.newWebhookButton.click();
     await expect(integrationsPage.webhookNameInput).toBeVisible();
@@ -69,22 +70,22 @@ test("Webhook CRUD has succeeded", async ({ integrationsPage, page }) => {
     await integrationsPage.secretInput.fill("secret");
     await expect(integrationsPage.saveButton).toBeVisible();
     await integrationsPage.clickAndExpectSuccess(integrationsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify webhook created with correct details", async () => {
     await expect(integrationsPage.arrowLeftButton).toBeVisible();
     await integrationsPage.arrowLeftButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.tabPanel).toContainText("webhook name");
     await expect(integrationsPage.tabPanel).toContainText("http://test.com");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update webhook settings and enable triggers", async () => {
     await expect(integrationsPage.settingButton).toBeVisible();
     await integrationsPage.settingButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.tabpanelNameInput).toBeVisible();
     await integrationsPage.tabpanelNameInput.click();
     await integrationsPage.tabpanelNameInput.fill("new webhook name");
@@ -102,56 +103,56 @@ test("Webhook CRUD has succeeded", async ({ integrationsPage, page }) => {
     await expect(integrationsPage.uploadCheckbox).toBeChecked();
     await expect(integrationsPage.saveButton).toBeVisible();
     await integrationsPage.clickAndExpectSuccess(integrationsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify webhook updated correctly", async () => {
     await expect(integrationsPage.arrowLeftButton).toBeVisible();
     await integrationsPage.arrowLeftButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.tabPanel).toContainText("new webhook name");
     await expect(integrationsPage.tabPanel).toContainText("http://new.com");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify webhook settings persisted", async () => {
     await expect(integrationsPage.settingButton).toBeVisible();
     await integrationsPage.settingButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.secretInput).toHaveValue("new secret");
     await expect(integrationsPage.createCheckbox).toBeChecked();
     await expect(integrationsPage.uploadCheckbox).toBeChecked();
     await expect(integrationsPage.arrowLeftButton).toBeVisible();
     await integrationsPage.arrowLeftButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Enable webhook and verify status", async () => {
     await expect(integrationsPage.webhookSwitch).toBeVisible();
     await integrationsPage.webhookSwitch.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.webhookSwitchElement).toContainText("ON");
     await integrationsPage.closeNotification();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete webhook", async () => {
     await expect(integrationsPage.deleteWebhookButton).toBeVisible();
     await integrationsPage.deleteWebhookButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await integrationsPage.closeNotification();
     await expect(integrationsPage.webhookLabel).not.toContainText("new webhook name");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Clean up: remove integration", async () => {
     await expect(integrationsPage.generalTab).toBeVisible();
     await integrationsPage.generalTab.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(integrationsPage.removeIntegrationButton).toBeVisible();
     await integrationsPage.removeIntegrationButton.click();
     await expect(integrationsPage.okButton).toBeVisible();
     await integrationsPage.clickAndExpectSuccess(integrationsPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

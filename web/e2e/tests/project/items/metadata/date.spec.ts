@@ -1,16 +1,10 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("Date metadata creating and updating has succeeded", async ({
@@ -26,7 +20,7 @@ test("Date metadata creating and updating has succeeded", async ({
     await fieldEditorPage.descriptionRequiredInput.fill("date1 description");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(fieldEditorPage.fieldText("date1", "date1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field settings and validations", async () => {
@@ -44,7 +38,7 @@ test("Date metadata creating and updating has succeeded", async ({
     await fieldEditorPage.defaultValueTab.click();
     await expect(fieldEditorPage.selectDatePlaceholder).toBeEmpty();
     await fieldEditorPage.cancelButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create new item with date value", async () => {
@@ -58,7 +52,7 @@ test("Date metadata creating and updating has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.itemInformationHeading).toBeVisible();
     await expect(contentPage.fieldInput("date1")).toHaveValue("2024-01-01");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update date value inline in list view", async () => {
@@ -69,24 +63,24 @@ test("Date metadata creating and updating has succeeded", async ({
     await contentPage.textBoxes.press("Enter");
     await contentPage.closeNotification();
     await expect(contentPage.textBoxes).toHaveValue("2024-01-02");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update date value in item edit view", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.fieldInput("date1")).toHaveValue("2024-01-02");
 
     await contentPage.fieldInput("date1").fill("2024-01-03");
     await contentPage.fieldInput("date1").press("Enter");
     await contentPage.closeNotification();
     await expect(contentPage.fieldInput("date1")).toHaveValue("2024-01-03");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify final date value in list view", async () => {
     await contentPage.backButtonRole.click();
     await expect(contentPage.textBoxes).toHaveValue("2024-01-03");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -101,7 +95,7 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
     await fieldEditorPage.setDefaultValueInput.fill("2024-01-01");
     await fieldEditorPage.selectDatePlaceholder.press("Enter");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field created and create item with default value", async () => {
@@ -112,7 +106,7 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
     await expect(contentPage.fieldInput("date1")).toHaveValue("2024-01-01");
 
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Edit field: rename, enable multiple values and validations", async () => {
@@ -128,7 +122,7 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
     await fieldEditorPage.uniqueFieldCheckbox.check();
     await fieldEditorPage.defaultValueTab.click();
     await expect(fieldEditorPage.firstTextbox).toHaveValue("2024-01-01");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add second default date value", async () => {
@@ -137,7 +131,7 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
     await fieldEditorPage.textboxByIndex(1).press("Enter");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(fieldEditorPage.uniqueFieldText("new date1", "new-date1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify existing item and create new item with multiple defaults", async () => {
@@ -154,7 +148,7 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.textBoxByIndex(0)).toHaveValue("2024-01-01");
     await expect(contentPage.textBoxByIndex(1)).toHaveValue("2024-01-02");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update second date value inline in list view tooltip", async () => {
@@ -166,18 +160,18 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
     await fieldEditorPage.tooltipTextbox(1).fill("2024-01-03");
     await fieldEditorPage.tooltipTextbox(1).press("Enter");
     await contentPage.closeNotification();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add third date value in item edit view", async () => {
-    await contentPage.cellEditButtonByIndex(0).click();
+    await contentPage.openItem(contentPage.cellEditButtonByIndex(0));
     await expect(contentPage.textBoxByIndex(0)).toHaveValue("2024-01-01");
     await expect(contentPage.textBoxByIndex(1)).toHaveValue("2024-01-03");
     await fieldEditorPage.plusNewButton.click();
     await fieldEditorPage.lastTextbox.fill("2024-01-02");
     await fieldEditorPage.lastTextbox.press("Enter");
     await contentPage.closeNotification();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify all three date values in list view tooltip", async () => {
@@ -187,6 +181,6 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
     await expect(fieldEditorPage.tooltipTextbox(0)).toHaveValue("2024-01-01");
     await expect(fieldEditorPage.tooltipTextbox(1)).toHaveValue("2024-01-03");
     await expect(fieldEditorPage.tooltipTextbox(2)).toHaveValue("2024-01-02");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

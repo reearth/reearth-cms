@@ -21,6 +21,8 @@ const playwrightConfig = {
     },
   },
   rules: {
+    // Keep the plugin's recommended rules: setting `rules` here replaces them otherwise.
+    ...playwright.configs["flat/recommended"].rules,
     "react-hooks/rules-of-hooks": "off",
   },
 };
