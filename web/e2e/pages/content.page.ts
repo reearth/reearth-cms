@@ -628,16 +628,17 @@ export class ContentPage extends BasePage {
    * that reload resets the form: a value changed before it finishes is lost.
    */
   async waitForItemLoad(): Promise<void> {
-    // Called before the action, so the listener is in place before the request is sent. Waiting
-    // for a new request, then its response, ignores a GetItem the content list already had in
-    // flight (it loads items to update metadata from the table).
-    const request = await this.page.waitForRequest(
-      req =>
-        req.url().includes("/graphql") &&
-        req.method() === "POST" &&
-        (req.postData() ?? "").includes('"operationName":"GetItem"'),
+    // Called before the action, so the listener is in place before the request is sent. A
+    // response, not a new request: after a metadata edit in the table, the content list may
+    // already be loading the same item, and Apollo then reuses that request for the edit view
+    // instead of sending another. If this matches the list's response first, the idle wait
+    // below still covers the edit view's own request.
+    await this.page.waitForResponse(
+      resp =>
+        resp.url().includes("/graphql") &&
+        resp.request().method() === "POST" &&
+        (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
     );
-    await request.response();
     // The view can load the item more than once (the deployed app reloads it again after the
     // first response), so also wait until no GraphQL request is in flight.
     await waitForGraphQLIdle(this.page);

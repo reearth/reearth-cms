@@ -288,8 +288,9 @@ export class LoginPage {
    - After an action that saves or reloads data, wait with `waitForGraphQLIdle(page)` from
      `helpers/graphql.helper.ts`. Don't use `waitForLoadState("networkidle")`; lint flags it.
    - Open an item with `contentPage.openItem(editButton)`. The edit view shows the cached item
-     and then reloads it, and that reload resets the form, so an edit made before it finishes
-     is lost.
+     and then reloads it. A reload that brings different values resets the form, so an edit
+     made before it finishes is lost. (Before the `Content/Form` fix, any reload did, and CI
+     tests the deployed app, which may not have that fix yet.)
    - Before sorting or filtering the content table, call `contentPage.waitForTableRows(n)`:
      a click made while the table reloads is lost.
 
