@@ -1,5 +1,5 @@
 // e2e/pages/field-editor.page.ts
-import type { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
+import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { DATA_TEST_ID, Test } from "@reearth-cms/test/data";
 
@@ -236,6 +236,24 @@ export class FieldEditorPage extends BasePage {
     return this.getByTestId(Test.getDataTestIdFromSchemaFieldType(fileType));
   }
 
+  get deprecatedFieldContinueButton(): Locator {
+    return this.getByTestId(DATA_TEST_ID.Schema__DeprecatedFieldPopConfirm__ContinueButton);
+  }
+
+  async selectFieldType(fieldType: SchemaFieldType): Promise<void> {
+    await this.fieldTypeButton(fieldType).click();
+
+    switch (fieldType) {
+      case SchemaFieldType.GeometryObject:
+      case SchemaFieldType.GeometryEditor:
+        await this.deprecatedFieldContinueButton.click();
+        break;
+
+      default:
+        break;
+    }
+  }
+
   // Boolean field specific
   get setDefaultValueSwitch(): Locator {
     return this.getByLabel("Set default value");
@@ -469,7 +487,9 @@ export class FieldEditorPage extends BasePage {
   }
 
   clearReferenceButton(): Locator {
-    return this.getByRole("button").nth(3);
+    return this.getByRole("button", { name: "Replace item" })
+      .locator("xpath=preceding-sibling::*[1]")
+      .getByRole("button");
   }
 
   async createField(
@@ -480,7 +500,7 @@ export class FieldEditorPage extends BasePage {
     required?: boolean,
     unique?: boolean,
   ): Promise<void> {
-    await this.fieldTypeButton(fieldType).click();
+    await this.selectFieldType(fieldType);
     await this.displayNameInput.fill(displayName);
     await this.settingsKeyInput.fill(key || displayName);
 
