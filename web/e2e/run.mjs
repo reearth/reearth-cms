@@ -31,6 +31,12 @@ const run = (projectArgs, env = {}) => {
   return result.status ?? 1;
 };
 
+// A project chosen by the caller would be added to each pass's own, so both passes would run it.
+// Run a single pass with the caller's arguments as given instead.
+if (args.some(arg => arg === "--project" || arg.startsWith("--project="))) {
+  process.exit(run([]));
+}
+
 const start = Date.now();
 const parallel = run(["--project=chromium"]);
 // Runs whether or not the first pass failed. The first pass's login is reused when it logged in;

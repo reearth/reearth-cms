@@ -58,6 +58,7 @@ function readAccessToken(storageState: unknown): string {
       ? JSON.parse(fs.readFileSync(storageState, "utf8"))
       : ((storageState as SavedStorageState | undefined) ?? {});
 
+  let expiredAt: Date | undefined;
   for (const origin of state.origins ?? []) {
     for (const entry of origin.localStorage) {
       if (!entry.name.startsWith("@@auth0spajs@@") || entry.name.endsWith("@@user@@")) continue;
@@ -69,15 +70,20 @@ function readAccessToken(storageState: unknown): string {
       }
       const token = parsed?.body?.access_token;
       if (typeof token !== "string" || !token) continue;
-      // expiresAt is in seconds. The login runs at the start of every run, so an expired token
-      // means the saved login is stale or the run took longer than the token lives.
+      // expiresAt is in seconds. Another entry may still hold a valid token, so keep looking.
       if (typeof parsed?.expiresAt === "number" && parsed.expiresAt * 1000 < Date.now()) {
-        throw new Error(
-          `The saved access token expired at ${new Date(parsed.expiresAt * 1000).toISOString()}. Run the \`setup\` project again.`,
-        );
+        expiredAt = new Date(parsed.expiresAt * 1000);
+        continue;
       }
       return token;
     }
+  }
+  // The login runs at the start of every run, so an expired token means the saved login is
+  // stale or the run took longer than the token lives.
+  if (expiredAt) {
+    throw new Error(
+      `The saved access token expired at ${expiredAt.toISOString()}. Run the \`setup\` project again.`,
+    );
   }
   throw new Error(
     "No access token in the saved login state. The `setup` project must run before the tests.",
@@ -187,10 +193,12 @@ export class E2EApi {
 
   async createProject(workspaceId: string, name = getId()): Promise<string> {
     // The UI fills the alias with the name; a longer one avoids clashes with leftovers.
-    const alias = `e2e-${name}-${getId()}`
+    // The name part is shortened, never the random suffix, so long names stay unique too.
+    const slug = name
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "-")
-      .slice(0, 32);
+      .slice(0, 20);
+    const alias = `e2e-${slug}-${getId()}`.slice(0, 32);
     const { createProject } = await this.gql<{ createProject: { project: { id: string } } }>(
       `mutation E2ECreateProject($workspaceId: ID!, $name: String!, $alias: String!) {
         createProject(input: {

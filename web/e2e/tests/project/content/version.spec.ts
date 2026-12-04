@@ -25,9 +25,10 @@ test.beforeEach(async ({ api, fieldEditorPage, projectPage, contentPage, schemaP
   await contentPage.newItemButton.click();
   await contentPage.fieldInput(fieldName).fill("1");
   // Saving opens the new item's edit view, which the tests edit straight away.
-  const itemLoaded = contentPage.waitForItemLoad();
-  await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-  await itemLoaded;
+  await Promise.all([
+    contentPage.waitForItemLoad(),
+    contentPage.clickAndExpectSuccess(contentPage.saveButton),
+  ]);
 
   await contentPage.versionHistoryTab.click();
 });
