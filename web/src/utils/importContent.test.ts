@@ -892,19 +892,9 @@ describe("Content import test", () => {
             message: "A GeometryCollection can't contain another GeometryCollection",
           },
           {
-            name: "an unclosed polygon ring",
-            value: {
-              type: "Polygon",
-              coordinates: [
-                [
-                  [139.69, 35.68],
-                  [139.7, 35.68],
-                  [139.7, 35.69],
-                  [139.69, 35.69],
-                ],
-              ],
-            },
-            message: "A polygon ring must end where it starts",
+            name: "an empty geometry",
+            value: { type: "MultiPoint", coordinates: [] },
+            message: "A geometry can't be empty",
           },
           {
             name: "a value over the size limit",
@@ -938,6 +928,45 @@ describe("Content import test", () => {
               zodIssues: expect.arrayContaining([
                 expect.objectContaining({ message: expect.stringContaining(message) }),
               ]),
+            },
+          });
+        });
+
+        test("Geometry field reports a shape error once, without the server-rule check", async () => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple: false,
+            },
+          ];
+          const unclosedRing = {
+            type: "Polygon",
+            coordinates: [
+              [
+                [139.69, 35.68],
+                [139.7, 35.68],
+                [139.7, 35.69],
+                [139.69, 35.69],
+              ],
+            ],
+          };
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": unclosedRing }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+
+          expect(contentValidation).toMatchObject({
+            isValid: false,
+            error: {
+              zodIssues: [
+                expect.objectContaining({ message: expect.stringContaining("Invalid polygon") }),
+              ],
             },
           });
         });

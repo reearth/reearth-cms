@@ -575,8 +575,8 @@ export abstract class ImportSchemaUtils {
       "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
       "x-multiple": z.literal(false).default(false).optional(),
       // zod-geojson only checks the shape; these are the rules the server enforces.
-      "x-defaultValue": GeoJSONGeometrySchema.superRefine(
-        GeometryValidation.zodRefinement(false),
+      "x-defaultValue": GeoJSONGeometrySchema.pipe(
+        GeometryValidation.zodSchema<GeoJSONGeometry>(false),
       ).optional(),
     })
     .and(this.FIELD_BASE_VALIDATOR);
@@ -586,7 +586,7 @@ export abstract class ImportSchemaUtils {
       "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
       "x-multiple": z.literal(true).default(true).optional(),
       "x-defaultValue": GeoJSONGeometrySchema.array()
-        .superRefine(GeometryValidation.zodRefinement(true))
+        .pipe(GeometryValidation.zodSchema<GeoJSONGeometry[]>(true))
         .optional(),
     })
     .and(this.FIELD_BASE_VALIDATOR);
