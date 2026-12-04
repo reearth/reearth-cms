@@ -1,6 +1,7 @@
 // e2e/pages/content.page.ts
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -634,7 +635,10 @@ export class ContentPage extends BasePage {
         resp.request().method() === "POST" &&
         (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
     );
-    // The response arrives before React has written it into the form. Two animation frames
+    // The view can load the item more than once (the deployed app reloads it again after the
+    // first response), so also wait until no GraphQL request is in flight.
+    await waitForGraphQLIdle(this.page);
+    // A response arrives before React has written it into the form. Two animation frames
     // let the app render it and run the effect that resets the form.
     await this.page.evaluate(
       () =>

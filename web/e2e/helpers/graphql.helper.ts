@@ -50,7 +50,8 @@ export function trackGraphQLRequests(page: Page): void {
  */
 export async function waitForGraphQLIdle(
   page: Page,
-  { quietMs = 250, timeout = 30_000 }: { quietMs?: number; timeout?: number } = {},
+  // 60s, the limit the replaced waitForLoadState("networkidle") calls had.
+  { quietMs = 250, timeout = 60_000 }: { quietMs?: number; timeout?: number } = {},
 ): Promise<void> {
   const pending = pendingGraphQL.get(page);
   if (!pending) throw new Error("GraphQL requests are not tracked on this page");
