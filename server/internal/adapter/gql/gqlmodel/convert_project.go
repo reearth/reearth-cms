@@ -146,4 +146,3 @@ func FromPostingSettings(p *UpdatePostingSettingsInput) *interfaces.PostingSetti
 	}
 	return &interfaces.PostingSettingsParam{AllowedOrigins: origins}
 }
-

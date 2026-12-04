@@ -62,23 +62,34 @@ jobs:
         uses: google-github-actions/setup-gcloud@v3.0.1
       - name: Configure docker
         run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      # Secrets go through env, not ${{ }} in the script, so their values are
+      # never spliced into shell code.
       - name: docker push
+        env:
+          IMAGE: ${{ secrets.SERVER_IMAGE }}
+          IMAGE_GC: ${{ secrets.SERVER_IMAGE_GC }}
         run: |
-          docker pull ${{ secrets.SERVER_IMAGE }}
-          docker tag ${{ secrets.SERVER_IMAGE }} ${{ secrets.SERVER_IMAGE_GC }}
-          docker push ${{ secrets.SERVER_IMAGE_GC }}
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" "$IMAGE_GC"
+          docker push "$IMAGE_GC"
       - name: Deploy to Cloud Run
+        env:
+          IMAGE_GC: ${{ secrets.SERVER_IMAGE_GC }}
+          REGION: ${{ secrets.GC_REGION }}
         run: |
           gcloud run deploy reearth-cms-api \
-            --image ${{ secrets.SERVER_IMAGE_GC }} \
-            --region ${{ secrets.GC_REGION }} \
+            --image "$IMAGE_GC" \
+            --region "$REGION" \
             --platform managed \
             --quiet
       - name: Deploy to Internal API Cloud Run
+        env:
+          IMAGE_GC: ${{ secrets.SERVER_IMAGE_GC }}
+          REGION: ${{ secrets.GC_REGION }}
         run: |
           gcloud run deploy reearth-cms-internal-api \
-            --image ${{ secrets.SERVER_IMAGE_GC }} \
-            --region ${{ secrets.GC_REGION }} \
+            --image "$IMAGE_GC" \
+            --region "$REGION" \
             --platform managed \
             --quiet
 
@@ -104,10 +115,13 @@ jobs:
       - name: Configure docker
         run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
       - name: docker push
+        env:
+          IMAGE: ${{ secrets.WEB_IMAGE }}
+          IMAGE_GC: ${{ secrets.WEB_IMAGE_GC }}
         run: |
-          docker pull ${{ secrets.WEB_IMAGE }}
-          docker tag ${{ secrets.WEB_IMAGE }} ${{ secrets.WEB_IMAGE_GC }}
-          docker push ${{ secrets.WEB_IMAGE_GC }}
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" "$IMAGE_GC"
+          docker push "$IMAGE_GC"
       - name: Deploy to Cloud Run
         uses: google-github-actions/deploy-cloudrun@v3.0.1
         with:
@@ -139,15 +153,21 @@ jobs:
       - name: Configure docker
         run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
       - name: docker push
+        env:
+          IMAGE: ${{ secrets.WORKER_IMAGE }}
+          IMAGE_GC: ${{ secrets.WORKER_IMAGE_GC }}
         run: |
-          docker pull ${{ secrets.WORKER_IMAGE }}
-          docker tag ${{ secrets.WORKER_IMAGE }} ${{ secrets.WORKER_IMAGE_GC }}
-          docker push ${{ secrets.WORKER_IMAGE_GC }}
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" "$IMAGE_GC"
+          docker push "$IMAGE_GC"
       - name: Deploy to Cloud Run
+        env:
+          IMAGE_GC: ${{ secrets.WORKER_IMAGE_GC }}
+          REGION: ${{ secrets.GC_REGION }}
         run: |
           gcloud run deploy reearth-cms-worker \
-            --image ${{ secrets.WORKER_IMAGE_GC }} \
-            --region ${{ secrets.GC_REGION }} \
+            --image "$IMAGE_GC" \
+            --region "$REGION" \
             --platform managed \
             --quiet
 
