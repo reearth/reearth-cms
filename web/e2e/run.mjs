@@ -9,11 +9,11 @@ import process from "node:process";
 
 const args = process.argv.slice(2);
 
-const run = projectArgs => {
+const run = (projectArgs, env = {}) => {
   const result = spawnSync(
     "playwright",
     ["test", ...projectArgs, "--pass-with-no-tests", ...args],
-    { stdio: "inherit", shell: process.platform === "win32" },
+    { stdio: "inherit", shell: process.platform === "win32", env: { ...process.env, ...env } },
   );
   if (result.error) throw result.error;
   return result.status ?? 1;
@@ -21,6 +21,15 @@ const run = projectArgs => {
 
 const parallel = run(["--project=chromium"]);
 // Runs whether or not the first pass failed. The login from the first pass is reused.
-const shared = run(["--project=chromium-shared-state", "--no-deps"]);
+// Each pass clears its output folders when it starts, so the second pass gets its own;
+// otherwise it would delete the first pass's screenshots, videos and reports. (Allure doesn't
+// clear its results, so its report covers both passes.)
+const shared = run(
+  ["--project=chromium-shared-state", "--no-deps", "--output=test-results/shared-state"],
+  {
+    PLAYWRIGHT_HTML_OUTPUT_DIR: "playwright-report/shared-state",
+    PLAYWRIGHT_BLOB_OUTPUT_DIR: "blob-report/shared-state",
+  },
+);
 
 process.exit(parallel || shared);

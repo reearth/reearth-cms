@@ -40,6 +40,21 @@ export function trackGraphQLRequests(page: Page): void {
   });
   page.on("requestfinished", request => pending.delete(request));
   page.on("requestfailed", request => pending.delete(request));
+  // When the page loads a new document, the old document's requests are dropped, but
+  // Playwright doesn't always report them as finished or failed. Forget them once the new
+  // document's response arrives, before the new document can send requests of its own.
+  page.on("response", response => {
+    const request = response.request();
+    if (request.isNavigationRequest() && isMainFrame(page, request)) pending.clear();
+  });
+}
+
+function isMainFrame(page: Page, request: Request): boolean {
+  try {
+    return request.frame() === page.mainFrame();
+  } catch {
+    return false; // Service worker requests have no frame.
+  }
 }
 
 /**
