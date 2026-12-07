@@ -147,3 +147,9 @@ func TestFromRole(t *testing.T) {
 		})
 	}
 }
+
+func TestFromRoles(t *testing.T) {
+	assert.Nil(t, FromRoles(nil))
+	assert.Equal(t, []workspace.Role{}, FromRoles([]Role{}))
+	assert.Equal(t, []workspace.Role{workspace.RoleOwner, workspace.RoleWriter}, FromRoles([]Role{RoleOwner, RoleWriter}))
+}

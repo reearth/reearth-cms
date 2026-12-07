@@ -69,7 +69,7 @@ func (r *mutationResolver) UpdateProject(ctx context.Context, input gqlmodel.Upd
 		Readme:        input.Readme,
 		Alias:         input.Alias,
 		Accessibility: pub,
-		RequestRoles:  lo.Map(input.RequestRoles, func(r gqlmodel.Role, _ int) workspace.Role { return gqlmodel.FromRole(r) }),
+		RequestRoles:  gqlmodel.FromRoles(input.RequestRoles),
 	}, getOperator(ctx))
 	if err != nil {
 		return nil, err

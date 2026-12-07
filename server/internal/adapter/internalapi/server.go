@@ -108,7 +108,6 @@ func (s server) UpdateProject(ctx context.Context, req *pb.UpdateProjectRequest)
 			}
 			return &req.Topics.Values
 		}(),
-		RequestRoles:  []workspace.Role{},
 		Accessibility: internalapimodel.ProjectAccessibilityFromPB(req.Visibility),
 	}, op)
 	if err != nil {
