@@ -14,7 +14,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/task"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 )
@@ -110,7 +109,7 @@ func TestItem_MemorySpecific_Copy(t *testing.T) {
 	s2 := id.NewSchemaID()
 	m2 := id.NewModelID()
 	timestamp := time.Now()
-	uid := accountdomain.NewUserID().Ref().StringRef()
+	uid := id.NewUserID().Ref().StringRef()
 	params := repo.CopyParams{
 		OldSchema:   s1,
 		NewSchema:   s2,

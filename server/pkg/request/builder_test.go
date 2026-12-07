@@ -6,7 +6,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,7 +13,7 @@ func TestBuilder_Build(t *testing.T) {
 	i1, _ := NewItem(id.NewItemID(), new(version.New().String()))
 	req := &Request{
 		id:        NewID(),
-		workspace: accountdomain.NewWorkspaceID(),
+		workspace: id.NewWorkspaceID(),
 		project:   NewProjectID(),
 		items: ItemList{{
 			item:    NewItemID(),
@@ -88,7 +87,7 @@ func TestBuilder_Build(t *testing.T) {
 				r: &Request{
 					id:        NewID(),
 					project:   NewProjectID(),
-					workspace: accountdomain.NewWorkspaceID(),
+					workspace: id.NewWorkspaceID(),
 				},
 			},
 			wantErr: ErrInvalidID,
@@ -99,7 +98,7 @@ func TestBuilder_Build(t *testing.T) {
 				r: &Request{
 					id:        NewID(),
 					project:   NewProjectID(),
-					workspace: accountdomain.NewWorkspaceID(),
+					workspace: id.NewWorkspaceID(),
 					thread:    NewThreadID().Ref(),
 				},
 			},
@@ -111,7 +110,7 @@ func TestBuilder_Build(t *testing.T) {
 				r: &Request{
 					id:        NewID(),
 					project:   NewProjectID(),
-					workspace: accountdomain.NewWorkspaceID(),
+					workspace: id.NewWorkspaceID(),
 					thread:    NewThreadID().Ref(),
 					createdBy: NewUserID(),
 				},
@@ -124,7 +123,7 @@ func TestBuilder_Build(t *testing.T) {
 				r: &Request{
 					id:        NewID(),
 					project:   NewProjectID(),
-					workspace: accountdomain.NewWorkspaceID(),
+					workspace: id.NewWorkspaceID(),
 					thread:    NewThreadID().Ref(),
 					createdBy: NewUserID(),
 					items:     ItemList{i1, i1},
@@ -138,7 +137,7 @@ func TestBuilder_Build(t *testing.T) {
 				r: &Request{
 					id:        NewID(),
 					project:   NewProjectID(),
-					workspace: accountdomain.NewWorkspaceID(),
+					workspace: id.NewWorkspaceID(),
 					thread:    NewThreadID().Ref(),
 					createdBy: NewUserID(),
 					items: ItemList{{
@@ -266,7 +265,7 @@ func TestBuilder_UpdatedAt(t *testing.T) {
 
 func TestBuilder_Workspace(t *testing.T) {
 	b := &Builder{r: &Request{}}
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	b.Workspace(wid)
 	assert.Equal(t, wid, b.r.Workspace())
 }

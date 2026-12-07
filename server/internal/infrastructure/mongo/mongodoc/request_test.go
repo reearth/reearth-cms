@@ -5,13 +5,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
 	"github.com/reearth/reearthx/idx"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -20,7 +20,7 @@ import (
 func TestNewRequest(t *testing.T) {
 	ver := version.New().String()
 	now := time.Now()
-	rId, pId, uId, wId, tId := request.NewID(), project.NewID(), user.NewID(), user.NewWorkspaceID(), thread.NewID()
+	rId, pId, uId, wId, tId := request.NewID(), project.NewID(), user.NewID(), id.NewWorkspaceID(), thread.NewID()
 	itm, _ := request.NewItem(item.NewID(), new(ver))
 	tests := []struct {
 		name   string
@@ -74,7 +74,7 @@ func TestNewRequestConsumer(t *testing.T) {
 func TestNewRequests(t *testing.T) {
 	now := time.Now()
 	ver := version.New().String()
-	rId, pId, uId, wId, tId := request.NewID(), project.NewID(), user.NewID(), user.NewWorkspaceID(), thread.NewID()
+	rId, pId, uId, wId, tId := request.NewID(), project.NewID(), user.NewID(), id.NewWorkspaceID(), thread.NewID()
 	itm, _ := request.NewItem(item.NewID(), new(ver))
 	tests := []struct {
 		name     string
@@ -127,7 +127,7 @@ func TestNewRequests(t *testing.T) {
 func TestRequestDocument_Model(t *testing.T) {
 	now := time.Now()
 	ver := version.New().String()
-	rId, pId, uId, wId, tId := request.NewID(), project.NewID(), user.NewID(), user.NewWorkspaceID(), thread.NewID()
+	rId, pId, uId, wId, tId := request.NewID(), project.NewID(), user.NewID(), id.NewWorkspaceID(), thread.NewID()
 	itm, _ := request.NewItem(item.NewID(), new(ver))
 	uuId := uuid.New()
 	tests := []struct {
@@ -158,7 +158,7 @@ func TestRequestDocument_Model(t *testing.T) {
 			},
 			want: request.New().ID(rId).Project(pId).Workspace(wId).Thread(tId.Ref()).CreatedBy(uId).
 				Title("ab").Description("abc").
-				UpdatedAt(now).State(request.StateDraft).Reviewers([]idx.ID[accountdomain.User]{}).
+				UpdatedAt(now).State(request.StateDraft).Reviewers([]idx.ID[id.User]{}).
 				Items([]*request.Item{itm}).
 				MustBuild(),
 			wantErr: false,
@@ -186,7 +186,7 @@ func TestRequestDocument_Model(t *testing.T) {
 			},
 			want: request.New().ID(rId).Project(pId).Workspace(wId).Thread(tId.Ref()).CreatedBy(uId).
 				Title("ab").Description("abc").
-				UpdatedAt(now).State(request.StateDraft).Reviewers([]idx.ID[accountdomain.User]{}).
+				UpdatedAt(now).State(request.StateDraft).Reviewers([]idx.ID[id.User]{}).
 				Items([]*request.Item{lo.Must(request.NewItemWithVersion(itm.Item(), version.Version(uuId).OrRef()))}).
 				MustBuild(),
 			wantErr: false,

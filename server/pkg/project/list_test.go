@@ -3,7 +3,7 @@ package project
 import (
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -57,15 +57,15 @@ func TestList_IDs(t *testing.T) {
 }
 
 func TestList_Workspaces(t *testing.T) {
-	w1 := accountdomain.NewWorkspaceID()
-	w2 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
+	w2 := id.NewWorkspaceID()
 
-	assert.Equal(t, accountdomain.WorkspaceIDList{w1, w2}, List{
+	assert.Equal(t, id.WorkspaceIDList{w1, w2}, List{
 		&Project{workspaceID: w1},
 		&Project{workspaceID: w2},
 	}.Workspaces())
-	assert.Equal(t, accountdomain.WorkspaceIDList{}, List{}.Workspaces())
-	assert.Equal(t, accountdomain.WorkspaceIDList(nil), List(nil).Workspaces())
+	assert.Equal(t, id.WorkspaceIDList{}, List{}.Workspaces())
+	assert.Equal(t, id.WorkspaceIDList(nil), List(nil).Workspaces())
 }
 
 func TestList_SortByID(t *testing.T) {

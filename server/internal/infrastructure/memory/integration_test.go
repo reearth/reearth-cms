@@ -9,7 +9,6 @@ import (
 	repotest "github.com/reearth/reearth-cms/server/internal/usecase/repo/test"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integration"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -22,7 +21,7 @@ func TestIntegrationRepo(t *testing.T) {
 func TestIntegration_MemorySpecific_Errors(t *testing.T) {
 	ctx := context.Background()
 	wantErr := errors.New("test")
-	i := integration.New().NewID().Developer(accountdomain.NewUserID()).Token("token").MustBuild()
+	i := integration.New().NewID().Developer(id.NewUserID()).Token("token").MustBuild()
 
 	r := NewIntegration()
 	assert.NoError(t, r.Save(ctx, i))

@@ -7,8 +7,8 @@ import (
 
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	repotest "github.com/reearth/reearth-cms/server/internal/usecase/repo/test"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -32,7 +32,7 @@ func TestWorkspaceSettings_MemorySpecific_Errors(t *testing.T) {
 	err := func(rets ...any) error { return rets[len(rets)-1].(error) }
 
 	assert.Same(t, wantErr, err(r.FindByID(ctx, ws.ID())))
-	assert.Same(t, wantErr, err(r.FindByIDs(ctx, accountdomain.WorkspaceIDList{ws.ID()})))
+	assert.Same(t, wantErr, err(r.FindByIDs(ctx, id.WorkspaceIDList{ws.ID()})))
 	assert.Same(t, wantErr, err(r.Save(ctx, ws)))
 	assert.Same(t, wantErr, err(r.Remove(ctx, ws.ID())))
 }

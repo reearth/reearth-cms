@@ -3,13 +3,13 @@ package asset
 import (
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestMap_List(t *testing.T) {
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	a := New().NewID().Project(pid).CreatedByUser(uid).Size(1000).Thread(NewThreadID().Ref()).NewUUID().MustBuild()
 
@@ -19,7 +19,7 @@ func TestMap_List(t *testing.T) {
 
 func TestMap_ListFrom(t *testing.T) {
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	a := New().NewID().Project(pid).CreatedByUser(uid).Size(1000).Thread(NewThreadID().Ref()).NewUUID().MustBuild()
 

@@ -10,8 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/job"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,7 +34,7 @@ func newJobScopeFixture(t *testing.T) (interfaces.Job, *job.Job, map[string]*use
 	t.Helper()
 
 	ctx := context.Background()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	pid := id.NewProjectID()
 	j := job.New().NewID().Type(job.TypeImport).Project(pid).User(uid).MustBuild()
 
@@ -44,9 +42,9 @@ func newJobScopeFixture(t *testing.T) (interfaces.Job, *job.Job, map[string]*use
 	require.NoError(t, repos.Job.Save(ctx, j))
 
 	ops := map[string]*usecase.Operator{
-		"outsider": {AcOperator: &accountusecase.Operator{User: &uid}, ReadableProjects: id.ProjectIDList{id.NewProjectID()}},
-		"reader":   {AcOperator: &accountusecase.Operator{User: &uid}, ReadableProjects: id.ProjectIDList{pid}},
-		"writer":   {AcOperator: &accountusecase.Operator{User: &uid}, WritableProjects: id.ProjectIDList{pid}},
+		"outsider": {AcOperator: &usecase.AccountOperator{User: &uid}, ReadableProjects: id.ProjectIDList{id.NewProjectID()}},
+		"reader":   {AcOperator: &usecase.AccountOperator{User: &uid}, ReadableProjects: id.ProjectIDList{pid}},
+		"writer":   {AcOperator: &usecase.AccountOperator{User: &uid}, WritableProjects: id.ProjectIDList{pid}},
 	}
 	return NewJob(repos, &gateway.Container{JobPubSub: memory.NewJobPubSub()}), j, ops
 }

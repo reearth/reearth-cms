@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -31,7 +30,7 @@ func TestList_SortByID(t *testing.T) {
 
 func TestList_Clone(t *testing.T) {
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	a := New().NewID().Project(pid).CreatedByUser(uid).Size(1000).Thread(NewThreadID().Ref()).NewUUID().MustBuild()
 
@@ -43,7 +42,7 @@ func TestList_Clone(t *testing.T) {
 
 func TestList_Map(t *testing.T) {
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	a := New().NewID().Project(pid).CreatedByUser(uid).Size(1000).Thread(NewThreadID().Ref()).NewUUID().MustBuild()
 
@@ -55,7 +54,7 @@ func TestList_Map(t *testing.T) {
 
 func TestList_IDs(t *testing.T) {
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	a1 := New().NewID().Project(pid).CreatedByUser(uid).Size(1000).Thread(NewThreadID().Ref()).NewUUID().MustBuild()
 	a2 := New().NewID().Project(pid).CreatedByUser(uid).Size(1000).Thread(NewThreadID().Ref()).NewUUID().MustBuild()
 	al := List{a1, a2}
@@ -63,7 +62,7 @@ func TestList_IDs(t *testing.T) {
 }
 
 func TestList_Projects(t *testing.T) {
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	pid1 := NewProjectID()
 	pid2 := NewProjectID()
 	newAsset := func(pid ProjectID) *Asset {
@@ -116,7 +115,7 @@ func TestList_Projects(t *testing.T) {
 func TestList_Threads(t *testing.T) {
 	t.Parallel()
 
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	pid := NewProjectID()
 	th1 := NewThreadID()
 	th2 := NewThreadID()

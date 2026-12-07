@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/util"
 )
 
@@ -12,10 +11,10 @@ type Asset struct {
 	id                      ID
 	project                 ProjectID
 	createdAt               time.Time
-	user                    *accountdomain.UserID
+	user                    *id.UserID
 	integration             *IntegrationID
 	updatedAt               time.Time
-	updatedByUser           *accountdomain.UserID
+	updatedByUser           *id.UserID
 	updatedByIntegration    *IntegrationID
 	fileName                string
 	size                    uint64
@@ -52,7 +51,7 @@ func (a *Asset) CreatedAt() time.Time {
 	return a.createdAt
 }
 
-func (a *Asset) User() *accountdomain.UserID {
+func (a *Asset) User() *id.UserID {
 	return a.user
 }
 
@@ -77,7 +76,7 @@ func (a *Asset) UpdatedAtRaw() time.Time {
 	return a.updatedAt
 }
 
-func (a *Asset) UpdatedByUser() *accountdomain.UserID {
+func (a *Asset) UpdatedByUser() *id.UserID {
 	return a.updatedByUser
 }
 
@@ -137,7 +136,7 @@ func (a *Asset) AccessInfo() AccessInfo {
 
 // setters
 
-func (a *Asset) SetUpdatedByUser(u accountdomain.UserID) {
+func (a *Asset) SetUpdatedByUser(u id.UserID) {
 	a.updatedByUser = &u
 	a.updatedByIntegration = nil
 	a.updatedAt = util.Now()

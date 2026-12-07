@@ -14,12 +14,12 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/asset"
 	"github.com/reearth/reearth-cms/server/pkg/exporters"
 	"github.com/reearth/reearth-cms/server/pkg/file"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/model"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 	"google.golang.org/grpc/codes"
@@ -42,7 +42,7 @@ func NewServer(webHost, serverHost string) pb.ReEarthCMSServer {
 func (s server) CreateProject(ctx context.Context, req *pb.CreateProjectRequest) (*pb.ProjectResponse, error) {
 	op, uc := adapter.Operator(ctx), adapter.Usecases(ctx)
 
-	wId, err := accountdomain.WorkspaceIDFrom(req.WorkspaceId)
+	wId, err := id.WorkspaceIDFrom(req.WorkspaceId)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +157,7 @@ func (s server) CheckAliasAvailability(ctx context.Context, req *pb.AliasAvailab
 		return nil, status.Error(codes.InvalidArgument, "alias is required")
 	}
 
-	wId, err := accountdomain.WorkspaceIDFrom(req.WorkspaceId)
+	wId, err := id.WorkspaceIDFrom(req.WorkspaceId)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +175,7 @@ func (s server) CheckAliasAvailability(ctx context.Context, req *pb.AliasAvailab
 func (s server) GetProject(ctx context.Context, req *pb.ProjectRequest) (*pb.ProjectResponse, error) {
 	op, uc := adapter.Operator(ctx), adapter.Usecases(ctx)
 
-	p, err := uc.Project.FindByIDOrAlias(ctx, accountdomain.WorkspaceIDOrAlias(req.WorkspaceIdOrAlias), project.IDOrAlias(req.ProjectIdOrAlias), op)
+	p, err := uc.Project.FindByIDOrAlias(ctx, id.WorkspaceIDOrAlias(req.WorkspaceIdOrAlias), project.IDOrAlias(req.ProjectIdOrAlias), op)
 	if err != nil {
 		return nil, err
 	}
@@ -198,10 +198,10 @@ func (s server) ListProjects(ctx context.Context, req *pb.ListProjectsRequest) (
 		Sort:       internalapimodel.SortFromPB(req.SortInfo),
 		Pagination: internalapimodel.PaginationFromPB(req.PageInfo),
 	}
-	wIds := lo.FilterMap(req.WorkspaceIds, func(wid string, _ int) (accountdomain.WorkspaceID, bool) {
-		wId, err := accountdomain.WorkspaceIDFrom(wid)
+	wIds := lo.FilterMap(req.WorkspaceIds, func(wid string, _ int) (id.WorkspaceID, bool) {
+		wId, err := id.WorkspaceIDFrom(wid)
 		if err != nil {
-			return accountdomain.WorkspaceID{}, false
+			return id.WorkspaceID{}, false
 		}
 		return wId, true
 	})
@@ -221,7 +221,7 @@ func (s server) ListProjects(ctx context.Context, req *pb.ListProjectsRequest) (
 	}
 
 	if len(wIds) > 0 {
-		f.WorkspaceIds = new(accountdomain.WorkspaceIDList(wIds))
+		f.WorkspaceIds = new(id.WorkspaceIDList(wIds))
 	}
 	p, pi, err := uc.Project.Search(ctx, f, op)
 	if err != nil {
@@ -323,9 +323,9 @@ func (s server) ListAssets(ctx context.Context, req *pb.ListAssetsRequest) (*pb.
 }
 
 func (s server) GetModel(ctx context.Context, req *pb.ModelRequest) (*pb.ModelResponse, error) {
-	op, uc, ar := adapter.Operator(ctx), adapter.Usecases(ctx), adapter.AcRepos(ctx)
+	op, uc := adapter.Operator(ctx), adapter.Usecases(ctx)
 
-	p, err := uc.Project.FindByIDOrAlias(ctx, accountdomain.WorkspaceIDOrAlias(req.WorkspaceIdOrAlias), project.IDOrAlias(req.ProjectIdOrAlias), op)
+	p, err := uc.Project.FindByIDOrAlias(ctx, id.WorkspaceIDOrAlias(req.WorkspaceIdOrAlias), project.IDOrAlias(req.ProjectIdOrAlias), op)
 	if err != nil {
 		return nil, err
 	}
@@ -347,7 +347,7 @@ func (s server) GetModel(ctx context.Context, req *pb.ModelRequest) (*pb.ModelRe
 		return nil, err
 	}
 
-	w, err := ar.Workspace.FindByIDOrAlias(ctx, accountdomain.WorkspaceIDOrAlias(p.Workspace().String()))
+	w, err := uc.Workspace.FindByIDOrAlias(ctx, id.WorkspaceIDOrAlias(p.Workspace().String()))
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +364,7 @@ func (s server) GetModel(ctx context.Context, req *pb.ModelRequest) (*pb.ModelRe
 }
 
 func (s server) ListModels(ctx context.Context, req *pb.ListModelsRequest) (*pb.ListModelsResponse, error) {
-	op, uc, ar := adapter.Operator(ctx), adapter.Usecases(ctx), adapter.AcRepos(ctx)
+	op, uc := adapter.Operator(ctx), adapter.Usecases(ctx)
 	// Validate required fields
 	if req.ProjectId == "" {
 		return nil, status.Error(codes.InvalidArgument, "project_id is required")
@@ -392,7 +392,7 @@ func (s server) ListModels(ctx context.Context, req *pb.ListModelsRequest) (*pb.
 		return nil, err
 	}
 
-	w, err := ar.Workspace.FindByIDOrAlias(ctx, accountdomain.WorkspaceIDOrAlias(p.Workspace().String()))
+	w, err := uc.Workspace.FindByIDOrAlias(ctx, id.WorkspaceIDOrAlias(p.Workspace().String()))
 	if err != nil {
 		return nil, err
 	}
@@ -607,7 +607,7 @@ func (s server) StarProject(ctx context.Context, req *pb.StarRequest) (*pb.StarR
 		return nil, status.Error(codes.InvalidArgument, "project_alias is required")
 	}
 
-	p, err := uc.Project.StarProject(ctx, accountdomain.WorkspaceIDOrAlias(req.WorkspaceAlias), project.IDOrAlias(req.ProjectAlias), op)
+	p, err := uc.Project.StarProject(ctx, id.WorkspaceIDOrAlias(req.WorkspaceAlias), project.IDOrAlias(req.ProjectAlias), op)
 	if err != nil {
 		return nil, err
 	}

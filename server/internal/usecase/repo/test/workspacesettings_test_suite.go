@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -26,7 +26,7 @@ func TestWorkspaceSettingsRepo(t *testing.T, newRepo workspaceSettingsFactory) {
 	t.Run("Remove", func(t *testing.T) { testWorkspaceSettingsRemove(t, newRepo) })
 }
 
-func newWorkspaceSettings(wid accountdomain.WorkspaceID, tiles, terrains *workspacesettings.ResourceList) *workspacesettings.WorkspaceSettings {
+func newWorkspaceSettings(wid id.WorkspaceID, tiles, terrains *workspacesettings.ResourceList) *workspacesettings.WorkspaceSettings {
 	return workspacesettings.New().ID(wid).Tiles(tiles).Terrains(terrains).MustBuild()
 }
 
@@ -42,7 +42,7 @@ func newWorkspaceSettingsTerrain(tt workspacesettings.TerrainType, name string) 
 	return workspacesettings.NewResource(workspacesettings.ResourceTypeTerrain, nil, terrain)
 }
 
-func newWorkspaceSettingsFull(wid accountdomain.WorkspaceID) *workspacesettings.WorkspaceSettings {
+func newWorkspaceSettingsFull(wid id.WorkspaceID) *workspacesettings.WorkspaceSettings {
 	tile := newWorkspaceSettingsTile(workspacesettings.TileTypeURL, "tile")
 	terrain := newWorkspaceSettingsTerrain(workspacesettings.TerrainTypeCesiumIon, "terrain")
 	return newWorkspaceSettings(wid,
@@ -58,7 +58,7 @@ func saveWorkspaceSettings(t *testing.T, r repo.WorkspaceSettings, seeds workspa
 	}
 }
 
-func storedWorkspaceSettings(t *testing.T, r repo.WorkspaceSettings, ids accountdomain.WorkspaceIDList) workspacesettings.List {
+func storedWorkspaceSettings(t *testing.T, r repo.WorkspaceSettings, ids id.WorkspaceIDList) workspacesettings.List {
 	t.Helper()
 	var res workspacesettings.List
 	for _, wid := range ids {
@@ -74,25 +74,25 @@ func storedWorkspaceSettings(t *testing.T, r repo.WorkspaceSettings, ids account
 
 func testWorkspaceSettingsFiltered(t *testing.T, newRepo workspaceSettingsFactory) {
 	ctx := context.Background()
-	w1, w2, w3 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2, w3 := id.NewWorkspaceID(), id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s := newWorkspaceSettingsFull(w1)
 	w2s := newWorkspaceSettingsFull(w2)
 	w3s := newWorkspaceSettingsFull(w3)
 	seeds := workspacesettings.List{w1s, w2s, w3s}
-	all := accountdomain.WorkspaceIDList{w1, w2, w3}
+	all := id.WorkspaceIDList{w1, w2, w3}
 
 	tests := []struct {
 		name      string
 		filter    func(r repo.WorkspaceSettings) repo.WorkspaceSettings
 		wantRead  workspacesettings.List
-		wantWrite accountdomain.WorkspaceIDList // workspaces Save must accept
-		wantDeny  accountdomain.WorkspaceIDList // workspaces Save must reject
+		wantWrite id.WorkspaceIDList // workspaces Save must accept
+		wantDeny  id.WorkspaceIDList // workspaces Save must reject
 	}{
 		{
 			name: "must merge readable workspaces of chained filters",
 			filter: func(r repo.WorkspaceSettings) repo.WorkspaceSettings {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w2}, nil))
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, nil)).
+					Filtered(wsFilter(id.WorkspaceIDList{w2}, nil))
 			},
 			wantRead: workspacesettings.List{w1s, w2s},
 			wantDeny: all,
@@ -100,31 +100,31 @@ func testWorkspaceSettingsFiltered(t *testing.T, newRepo workspaceSettingsFactor
 		{
 			name: "must merge writable workspaces of chained filters",
 			filter: func(r repo.WorkspaceSettings) repo.WorkspaceSettings {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, accountdomain.WorkspaceIDList{w1})).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w2}, accountdomain.WorkspaceIDList{w2}))
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, id.WorkspaceIDList{w1})).
+					Filtered(wsFilter(id.WorkspaceIDList{w2}, id.WorkspaceIDList{w2}))
 			},
 			wantRead:  workspacesettings.List{w1s, w2s},
-			wantWrite: accountdomain.WorkspaceIDList{w1, w2},
-			wantDeny:  accountdomain.WorkspaceIDList{w3},
+			wantWrite: id.WorkspaceIDList{w1, w2},
+			wantDeny:  id.WorkspaceIDList{w3},
 		},
 		{
 			name: "must read writable-only workspaces",
 			filter: func(r repo.WorkspaceSettings) repo.WorkspaceSettings {
-				return r.Filtered(wsFilter(nil, accountdomain.WorkspaceIDList{w3}))
+				return r.Filtered(wsFilter(nil, id.WorkspaceIDList{w3}))
 			},
 			wantRead:  workspacesettings.List{w3s},
-			wantWrite: accountdomain.WorkspaceIDList{w3},
-			wantDeny:  accountdomain.WorkspaceIDList{w1, w2},
+			wantWrite: id.WorkspaceIDList{w3},
+			wantDeny:  id.WorkspaceIDList{w1, w2},
 		},
 		{
 			name: "must keep restrictions when chained with an empty filter",
 			filter: func(r repo.WorkspaceSettings) repo.WorkspaceSettings {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, accountdomain.WorkspaceIDList{w1})).
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, id.WorkspaceIDList{w1})).
 					Filtered(repo.WorkspaceFilter{})
 			},
 			wantRead:  workspacesettings.List{w1s},
-			wantWrite: accountdomain.WorkspaceIDList{w1},
-			wantDeny:  accountdomain.WorkspaceIDList{w2, w3},
+			wantWrite: id.WorkspaceIDList{w1},
+			wantDeny:  id.WorkspaceIDList{w2, w3},
 		},
 		{
 			name: "must keep an unrestricted repository unrestricted with empty filters",
@@ -157,7 +157,7 @@ func testWorkspaceSettingsFiltered(t *testing.T, newRepo workspaceSettingsFactor
 
 func testWorkspaceSettingsFindByID(t *testing.T, newRepo workspaceSettingsFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s := newWorkspaceSettingsFull(w1)
 	w2s := newWorkspaceSettings(w2, nil, nil)
 	seeds := workspacesettings.List{w1s, w2s}
@@ -166,7 +166,7 @@ func testWorkspaceSettingsFindByID(t *testing.T, newRepo workspaceSettingsFactor
 		name    string
 		seeds   workspacesettings.List
 		filter  *repo.WorkspaceFilter
-		args    accountdomain.WorkspaceID
+		args    id.WorkspaceID
 		want    *workspacesettings.WorkspaceSettings
 		wantErr error
 	}{
@@ -185,7 +185,7 @@ func testWorkspaceSettingsFindByID(t *testing.T, newRepo workspaceSettingsFactor
 		{
 			name:   "must find settings of a readable workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(accountdomain.WorkspaceIDList{w2}, nil)),
+			filter: new(wsFilter(id.WorkspaceIDList{w2}, nil)),
 			args:   w2,
 			want:   w2s,
 		},
@@ -193,14 +193,14 @@ func testWorkspaceSettingsFindByID(t *testing.T, newRepo workspaceSettingsFactor
 			// WorkspaceFilter.CanRead treats writable workspaces as readable
 			name:   "must find settings of a writable-only workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:   w1,
 			want:   w1s,
 		},
 		{
 			name:    "must not find settings of an unknown workspace",
 			seeds:   seeds,
-			args:    accountdomain.NewWorkspaceID(),
+			args:    id.NewWorkspaceID(),
 			wantErr: rerror.ErrNotFound,
 		},
 		{
@@ -211,15 +211,15 @@ func testWorkspaceSettingsFindByID(t *testing.T, newRepo workspaceSettingsFactor
 		{
 			name:    "must deny settings of an unreadable workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w2}, accountdomain.WorkspaceIDList{w2})),
+			filter:  new(wsFilter(id.WorkspaceIDList{w2}, id.WorkspaceIDList{w2})),
 			args:    w1,
 			wantErr: repo.ErrOperationDenied,
 		},
 		{
 			name:    "must deny an unknown unreadable workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w2}, nil)),
-			args:    accountdomain.NewWorkspaceID(),
+			filter:  new(wsFilter(id.WorkspaceIDList{w2}, nil)),
+			args:    id.NewWorkspaceID(),
 			wantErr: repo.ErrOperationDenied,
 		},
 	}
@@ -243,25 +243,25 @@ func testWorkspaceSettingsFindByID(t *testing.T, newRepo workspaceSettingsFactor
 
 func testWorkspaceSettingsFindByIDs(t *testing.T, newRepo workspaceSettingsFactory) {
 	ctx := context.Background()
-	w1, w2, w3 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2, w3 := id.NewWorkspaceID(), id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s := newWorkspaceSettingsFull(w1)
 	w2s := newWorkspaceSettings(w2, nil, nil)
 	w3s := newWorkspaceSettingsFull(w3)
 	seeds := workspacesettings.List{w1s, w2s, w3s}
-	unknown := accountdomain.NewWorkspaceID()
+	unknown := id.NewWorkspaceID()
 
 	tests := []struct {
 		name    string
 		seeds   workspacesettings.List
 		filter  *repo.WorkspaceFilter
-		args    accountdomain.WorkspaceIDList
+		args    id.WorkspaceIDList
 		want    workspacesettings.List
 		wantErr error
 	}{
 		{
 			name:  "must find nothing for an empty list",
 			seeds: seeds,
-			args:  accountdomain.WorkspaceIDList{},
+			args:  id.WorkspaceIDList{},
 		},
 		{
 			name:  "must find nothing for a nil list",
@@ -270,64 +270,64 @@ func testWorkspaceSettingsFindByIDs(t *testing.T, newRepo workspaceSettingsFacto
 		{
 			name:  "must find settings of several workspaces",
 			seeds: seeds,
-			args:  accountdomain.WorkspaceIDList{w1, w2, w3},
+			args:  id.WorkspaceIDList{w1, w2, w3},
 			want:  workspacesettings.List{w1s, w2s, w3s},
 		},
 		{
 			name:  "must keep the order of the given IDs",
 			seeds: seeds,
-			args:  accountdomain.WorkspaceIDList{w3, w1, w2},
+			args:  id.WorkspaceIDList{w3, w1, w2},
 			want:  workspacesettings.List{w3s, w1s, w2s},
 		},
 		{
 			name:  "must skip unknown workspaces",
 			seeds: seeds,
-			args:  accountdomain.WorkspaceIDList{unknown, w2, accountdomain.NewWorkspaceID(), w1},
+			args:  id.WorkspaceIDList{unknown, w2, id.NewWorkspaceID(), w1},
 			want:  workspacesettings.List{w2s, w1s},
 		},
 		{
 			name:  "must return an empty list when no workspace is known",
 			seeds: seeds,
-			args:  accountdomain.WorkspaceIDList{unknown},
+			args:  id.WorkspaceIDList{unknown},
 			want:  workspacesettings.List{},
 		},
 		{
 			name: "must return an empty list from an empty repository",
-			args: accountdomain.WorkspaceIDList{w1, w2},
+			args: id.WorkspaceIDList{w1, w2},
 			want: workspacesettings.List{},
 		},
 		{
 			name:   "must find settings of readable workspaces",
 			seeds:  seeds,
-			filter: new(wsFilter(accountdomain.WorkspaceIDList{w1, w3}, nil)),
-			args:   accountdomain.WorkspaceIDList{w3, w1},
+			filter: new(wsFilter(id.WorkspaceIDList{w1, w3}, nil)),
+			args:   id.WorkspaceIDList{w3, w1},
 			want:   workspacesettings.List{w3s, w1s},
 		},
 		{
 			name:   "must find settings of writable-only workspaces",
 			seeds:  seeds,
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w2})),
-			args:   accountdomain.WorkspaceIDList{w2},
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w2})),
+			args:   id.WorkspaceIDList{w2},
 			want:   workspacesettings.List{w2s},
 		},
 		{
 			name:   "must find nothing for an empty list with a restricted filter",
 			seeds:  seeds,
-			filter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
-			args:   accountdomain.WorkspaceIDList{},
+			filter: new(wsFilter(id.WorkspaceIDList{w1}, nil)),
+			args:   id.WorkspaceIDList{},
 		},
 		{
 			name:    "must deny the whole call when any workspace is unreadable",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
-			args:    accountdomain.WorkspaceIDList{w1, w2},
+			filter:  new(wsFilter(id.WorkspaceIDList{w1}, nil)),
+			args:    id.WorkspaceIDList{w1, w2},
 			wantErr: repo.ErrOperationDenied,
 		},
 		{
 			name:    "must deny an unknown unreadable workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
-			args:    accountdomain.WorkspaceIDList{unknown},
+			filter:  new(wsFilter(id.WorkspaceIDList{w1}, nil)),
+			args:    id.WorkspaceIDList{unknown},
 			wantErr: repo.ErrOperationDenied,
 		},
 	}
@@ -467,7 +467,7 @@ func testWorkspaceSettingsRoundTrip(t *testing.T, newRepo workspaceSettingsFacto
 			t.Parallel()
 
 			r := newRepo(t)
-			ws := newWorkspaceSettings(accountdomain.NewWorkspaceID(), tc.tiles, tc.terrains)
+			ws := newWorkspaceSettings(id.NewWorkspaceID(), tc.tiles, tc.terrains)
 			require.NoError(t, r.Save(ctx, ws))
 
 			got, err := r.FindByID(ctx, ws.ID())
@@ -516,7 +516,7 @@ func testWorkspaceSettingsIsolation(t *testing.T, newRepo workspaceSettingsFacto
 			t.Parallel()
 
 			r := newRepo(t)
-			saved := newWorkspaceSettingsFull(accountdomain.NewWorkspaceID())
+			saved := newWorkspaceSettingsFull(id.NewWorkspaceID())
 			want := saved.Clone()
 			require.NoError(t, r.Save(ctx, saved))
 			found, err := r.FindByID(ctx, saved.ID())
@@ -535,7 +535,7 @@ func testWorkspaceSettingsIsolation(t *testing.T, newRepo workspaceSettingsFacto
 
 func testWorkspaceSettingsSave(t *testing.T, newRepo workspaceSettingsFactory) {
 	ctx := context.Background()
-	w1 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
 	w1s := newWorkspaceSettingsFull(w1)
 	w1sUpdated := newWorkspaceSettings(w1,
 		workspacesettings.NewResourceList([]*workspacesettings.Resource{newWorkspaceSettingsTile(workspacesettings.TileTypeOpenStreetMap, "osm")}, nil, new(false)),
@@ -563,20 +563,20 @@ func testWorkspaceSettingsSave(t *testing.T, newRepo workspaceSettingsFactory) {
 		},
 		{
 			name:   "must save settings of a writable workspace",
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:   w1s,
 			want:   w1s,
 		},
 		{
 			name:    "must not save settings of a readable-only workspace",
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			filter:  new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			args:    w1s,
 			wantErr: repo.ErrOperationDenied,
 		},
 		{
 			name:    "must not overwrite settings outside writable workspaces",
 			seeds:   workspacesettings.List{w1s},
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()})),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{id.NewWorkspaceID()})),
 			args:    w1sUpdated,
 			want:    w1s, // unchanged
 			wantErr: repo.ErrOperationDenied,
@@ -617,17 +617,17 @@ func testWorkspaceSettingsSave(t *testing.T, newRepo workspaceSettingsFactory) {
 
 func testWorkspaceSettingsRemove(t *testing.T, newRepo workspaceSettingsFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s := newWorkspaceSettingsFull(w1)
 	w2s := newWorkspaceSettings(w2, nil, nil)
 	seeds := workspacesettings.List{w1s, w2s}
-	all := accountdomain.WorkspaceIDList{w1, w2}
+	all := id.WorkspaceIDList{w1, w2}
 
 	tests := []struct {
 		name    string
 		seeds   workspacesettings.List
 		filter  *repo.WorkspaceFilter
-		args    accountdomain.WorkspaceID
+		args    id.WorkspaceID
 		want    workspacesettings.List // settings that must remain after the call
 		wantErr error
 	}{
@@ -640,7 +640,7 @@ func testWorkspaceSettingsRemove(t *testing.T, newRepo workspaceSettingsFactory)
 		{
 			name:    "must not remove settings of an unknown workspace",
 			seeds:   seeds,
-			args:    accountdomain.NewWorkspaceID(),
+			args:    id.NewWorkspaceID(),
 			want:    seeds,
 			wantErr: rerror.ErrNotFound,
 		},
@@ -652,14 +652,14 @@ func testWorkspaceSettingsRemove(t *testing.T, newRepo workspaceSettingsFactory)
 		{
 			name:   "must remove settings of a writable workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w2})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w2})),
 			args:   w2,
 			want:   workspacesettings.List{w1s},
 		},
 		{
 			name:    "must not remove settings of a readable-only workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w1, w2}, nil)),
+			filter:  new(wsFilter(id.WorkspaceIDList{w1, w2}, nil)),
 			args:    w1,
 			want:    seeds,
 			wantErr: repo.ErrOperationDenied,
@@ -667,8 +667,8 @@ func testWorkspaceSettingsRemove(t *testing.T, newRepo workspaceSettingsFactory)
 		{
 			name:    "must deny removing an unknown workspace outside writable workspaces",
 			seeds:   seeds,
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
-			args:    accountdomain.NewWorkspaceID(),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{w1})),
+			args:    id.NewWorkspaceID(),
 			want:    seeds,
 			wantErr: repo.ErrOperationDenied,
 		},

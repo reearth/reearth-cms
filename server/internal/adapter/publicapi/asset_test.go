@@ -5,7 +5,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/asset"
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,7 +15,7 @@ func TestController_GetAsset(t *testing.T) {
 
 	f := setupPublicReadTest(t)
 	saveAsset := func(pid id.ProjectID) *asset.Asset {
-		a := asset.New().NewID().Project(pid).CreatedByUser(accountdomain.NewUserID()).
+		a := asset.New().NewID().Project(pid).CreatedByUser(id.NewUserID()).
 			Thread(id.NewThreadID().Ref()).Size(1).NewUUID().MustBuild()
 		require.NoError(t, f.db.Asset.Save(f.ctx, a))
 		require.NoError(t, f.db.AssetFile.Save(f.ctx, a.ID(), asset.NewFile().Name("a.txt").Path("a.txt").Size(1).Build()))

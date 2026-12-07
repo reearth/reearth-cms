@@ -5,8 +5,8 @@ import (
 
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
@@ -20,7 +20,7 @@ func NewWorkspaceSettingsLoader(usecase interfaces.WorkspaceSettings) *Workspace
 }
 
 func (c *WorkspaceSettingsLoader) Fetch(ctx context.Context, ids []gqlmodel.ID) ([]*gqlmodel.WorkspaceSettings, []error) {
-	wsIDs, err := util.TryMap(ids, gqlmodel.ToID[accountdomain.Workspace])
+	wsIDs, err := util.TryMap(ids, gqlmodel.ToID[id.Workspace])
 	if err != nil {
 		return nil, []error{err}
 	}

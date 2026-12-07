@@ -2,22 +2,21 @@ package workspacesettings
 
 import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 )
 
-type ID = accountdomain.WorkspaceID
+type ID = id.WorkspaceID
 type ResourceID = id.ResourceID
 
-var NewID = accountdomain.NewWorkspaceID
+var NewID = id.NewWorkspaceID
 var NewResourceID = id.NewResourceID
 
-var MustID = accountdomain.MustWorkspaceID
+var MustID = id.MustWorkspaceID
 var MustResourceID = id.MustResourceID
 
-var IDFrom = accountdomain.WorkspaceIDFrom
+var IDFrom = id.WorkspaceIDFrom
 var ResourceIDFrom = id.ResourceIDFrom
 
-var IDFromRef = accountdomain.WorkspaceIDFromRef
+var IDFromRef = id.WorkspaceIDFromRef
 var ResourceIDFromRef = id.ResourceIDFromRef
 
 var ErrInvalidID = id.ErrInvalidID

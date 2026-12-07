@@ -4,35 +4,35 @@ import (
 	"context"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase/accountinterfaces"
+	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
 
 type WorkspaceLoader struct {
-	usecase accountinterfaces.Workspace
+	usecase interfaces.Workspace
 }
 
-func NewWorkspaceLoader(usecase accountinterfaces.Workspace) *WorkspaceLoader {
+func NewWorkspaceLoader(usecase interfaces.Workspace) *WorkspaceLoader {
 	return &WorkspaceLoader{usecase: usecase}
 }
 
 func (c *WorkspaceLoader) Fetch(ctx context.Context, ids []gqlmodel.ID) ([]*gqlmodel.Workspace, []error) {
-	wIDs, err := util.TryMap(ids, gqlmodel.ToID[accountdomain.Workspace])
+	wIDs, err := util.TryMap(ids, gqlmodel.ToID[id.Workspace])
 	if err != nil {
 		return nil, []error{err}
 	}
 
-	res, err := c.usecase.Fetch(ctx, wIDs, getAcOperator(ctx))
+	res, err := c.usecase.Fetch(ctx, wIDs, getOperator(ctx))
 	if err != nil {
 		return nil, []error{err}
 	}
 
-	return lo.Map(wIDs, func(id accountdomain.WorkspaceID, _ int) *gqlmodel.Workspace {
+	return lo.Map(wIDs, func(wid id.WorkspaceID, _ int) *gqlmodel.Workspace {
 		w, ok := lo.Find(res, func(w *workspace.Workspace) bool {
-			return w != nil && w.ID() == id
+			return w != nil && w.ID() == wid
 		})
 		if !ok {
 			return nil
@@ -42,12 +42,12 @@ func (c *WorkspaceLoader) Fetch(ctx context.Context, ids []gqlmodel.ID) ([]*gqlm
 }
 
 func (c *WorkspaceLoader) FindByUser(ctx context.Context, uid gqlmodel.ID) ([]*gqlmodel.Workspace, error) {
-	userid, err := gqlmodel.ToID[accountdomain.User](uid)
+	userid, err := gqlmodel.ToID[id.User](uid)
 	if err != nil {
 		return nil, err
 	}
 
-	res, err := c.usecase.FindByUser(ctx, userid, getAcOperator(ctx))
+	res, err := c.usecase.FindByUser(ctx, userid, getOperator(ctx))
 	if err != nil {
 		return nil, err
 	}

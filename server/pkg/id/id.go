@@ -1,7 +1,6 @@
 package id
 
 import (
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/idx"
 )
 
@@ -40,13 +39,29 @@ var UserIDFromRef = idx.FromRef[User]
 var AssetIDFromRef = idx.FromRef[Asset]
 var EventIDFromRef = idx.FromRef[Event]
 
-type WorkspaceIDList = idx.List[accountdomain.Workspace]
-type UserIDList = idx.List[accountdomain.User]
+type WorkspaceIDList = idx.List[Workspace]
+type UserIDList = idx.List[User]
 type AssetIDList = idx.List[Asset]
 
-var WorkspaceIDListFrom = idx.ListFrom[accountdomain.Workspace]
-var UserIDListFrom = idx.ListFrom[accountdomain.User]
+var WorkspaceIDListFrom = idx.ListFrom[Workspace]
+var UserIDListFrom = idx.ListFrom[User]
 var AssetIDListFrom = idx.ListFrom[Asset]
+
+// WorkspaceIDOrAlias is a workspace ID or a workspace alias.
+type WorkspaceIDOrAlias string
+
+// ID returns the ID when the value parses as one.
+func (i WorkspaceIDOrAlias) ID() *WorkspaceID {
+	return WorkspaceIDFromRef(new(string(i)))
+}
+
+// Alias returns the value when it is not an ID.
+func (i WorkspaceIDOrAlias) Alias() *string {
+	if i != "" && i.ID() == nil {
+		return new(string(i))
+	}
+	return nil
+}
 
 type WorkspaceIDSet = idx.Set[Workspace]
 type UserIDSet = idx.Set[User]

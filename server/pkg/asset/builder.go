@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 )
 
 type Builder struct {
@@ -67,7 +67,7 @@ func (b *Builder) CreatedAt(createdAt time.Time) *Builder {
 	return b
 }
 
-func (b *Builder) CreatedByUser(createdBy accountdomain.UserID) *Builder {
+func (b *Builder) CreatedByUser(createdBy id.UserID) *Builder {
 	b.a.user = &createdBy
 	b.a.integration = nil
 	return b
@@ -84,7 +84,7 @@ func (b *Builder) UpdatedAt(t time.Time) *Builder {
 	return b
 }
 
-func (b *Builder) UpdatedByUser(u *accountdomain.UserID) *Builder {
+func (b *Builder) UpdatedByUser(u *id.UserID) *Builder {
 	b.a.updatedByUser = u
 	b.a.updatedByIntegration = nil
 	return b

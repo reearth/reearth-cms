@@ -17,10 +17,8 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/model"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -71,8 +69,8 @@ func (m *mockPolicyChecker) CheckPolicy(ctx context.Context, req gateway.PolicyC
 }
 
 func TestProject_Fetch(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	pid1 := id.NewProjectID()
 	p1 := project.New().ID(pid1).Workspace(wid1).MustBuild()
@@ -82,9 +80,9 @@ func TestProject_Fetch(t *testing.T) {
 
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid1).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1, wid2},
+			ReadableWorkspaces: []id.WorkspaceID{wid1, wid2},
 		},
 	}
 
@@ -149,7 +147,7 @@ func TestProject_Fetch(t *testing.T) {
 			args: args{
 				ids: []id.ProjectID{pid1},
 				operator: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{
+					AcOperator: &usecase.AccountOperator{
 						User: new(u.ID()),
 					},
 				},
@@ -207,7 +205,7 @@ func TestProject_Fetch(t *testing.T) {
 			},
 			want: project.List{p1, p2},
 			setupAuth: func(mock *gatewaymock.MockAuthorization) {
-				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, accountdomain.WorkspaceIDList{wid1, wid2}).Return(true, nil)
+				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, id.WorkspaceIDList{wid1, wid2}).Return(true, nil)
 			},
 		},
 		{
@@ -219,7 +217,7 @@ func TestProject_Fetch(t *testing.T) {
 			},
 			wantErr: interfaces.ErrOperationDenied,
 			setupAuth: func(mock *gatewaymock.MockAuthorization) {
-				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, accountdomain.WorkspaceIDList{wid1, wid2}).Return(false, nil)
+				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, id.WorkspaceIDList{wid1, wid2}).Return(false, nil)
 			},
 		},
 	}
@@ -245,7 +243,7 @@ func TestProject_Fetch(t *testing.T) {
 				tc.setupAuth(mockAuth)
 				gw = &gateway.Container{Authorization: mockAuth}
 			}
-			projectUC := NewProject(db, gw)
+			projectUC := NewProject(db, withAccounts(gw))
 
 			got, err := projectUC.Fetch(ctx, tc.args.ids, tc.args.operator)
 			if tc.wantErr != nil {
@@ -259,8 +257,8 @@ func TestProject_Fetch(t *testing.T) {
 }
 
 func TestProject_FindByWorkspace(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	pid1 := id.NewProjectID()
 	p1 := project.New().ID(pid1).Workspace(wid1).MustBuild()
@@ -274,14 +272,14 @@ func TestProject_FindByWorkspace(t *testing.T) {
 
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid1).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1, wid2},
+			ReadableWorkspaces: []id.WorkspaceID{wid1, wid2},
 		},
 	}
 
 	type args struct {
-		workspace accountdomain.WorkspaceID
+		workspace id.WorkspaceID
 		filter    *interfaces.ProjectFilter
 		operator  *usecase.Operator
 	}
@@ -344,7 +342,7 @@ func TestProject_FindByWorkspace(t *testing.T) {
 			seeds: project.List{p1, p2},
 			args: args{
 				workspace: wid1,
-				filter:    &interfaces.ProjectFilter{WorkspaceIds: new(accountdomain.WorkspaceIDList{wid2})},
+				filter:    &interfaces.ProjectFilter{WorkspaceIds: new(id.WorkspaceIDList{wid2})},
 				operator:  op,
 			},
 			want: project.List{p1, p2},
@@ -394,7 +392,7 @@ func TestProject_FindByWorkspace(t *testing.T) {
 				tc.setupAuth(mockAuth)
 				gw = &gateway.Container{Authorization: mockAuth}
 			}
-			projectUC := NewProject(db, gw)
+			projectUC := NewProject(db, withAccounts(gw))
 
 			got, _, err := projectUC.FindByWorkspace(ctx, tc.args.workspace, tc.args.filter, tc.args.operator)
 			if tc.wantErr != nil {
@@ -410,8 +408,8 @@ func TestProject_FindByWorkspace(t *testing.T) {
 func TestProject_Search(t *testing.T) {
 	t.Parallel()
 
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	p1 := project.New().NewID().Workspace(wid1).
 		Accessibility(project.NewAccessibility(project.VisibilityPrivate, nil, nil, nil)).
@@ -425,9 +423,9 @@ func TestProject_Search(t *testing.T) {
 
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid1).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1, wid2},
+			ReadableWorkspaces: []id.WorkspaceID{wid1, wid2},
 		},
 	}
 
@@ -443,7 +441,7 @@ func TestProject_Search(t *testing.T) {
 		{
 			name:     "empty workspace IDs returns only public projects, no permission check",
 			seeds:    project.List{p1, p2, p3},
-			filter:   interfaces.ProjectFilter{WorkspaceIds: new(accountdomain.WorkspaceIDList{})},
+			filter:   interfaces.ProjectFilter{WorkspaceIds: new(id.WorkspaceIDList{})},
 			operator: op,
 			wantLen:  1, // only p3 is public
 		},
@@ -457,31 +455,31 @@ func TestProject_Search(t *testing.T) {
 		{
 			name:     "workspace IDs with permission allowed checks all result workspaces",
 			seeds:    project.List{p1, p2},
-			filter:   interfaces.ProjectFilter{WorkspaceIds: new(accountdomain.WorkspaceIDList{wid1, wid2})},
+			filter:   interfaces.ProjectFilter{WorkspaceIds: new(id.WorkspaceIDList{wid1, wid2})},
 			operator: op,
 			wantLen:  2,
 			setupAuth: func(mock *gatewaymock.MockAuthorization) {
-				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, accountdomain.WorkspaceIDList{wid1, wid2}).Return(true, nil)
+				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, id.WorkspaceIDList{wid1, wid2}).Return(true, nil)
 			},
 		},
 		{
 			name:     "permission denied for one result workspace returns error",
 			seeds:    project.List{p1, p2},
-			filter:   interfaces.ProjectFilter{WorkspaceIds: new(accountdomain.WorkspaceIDList{wid1, wid2})},
+			filter:   interfaces.ProjectFilter{WorkspaceIds: new(id.WorkspaceIDList{wid1, wid2})},
 			operator: op,
 			wantErr:  interfaces.ErrOperationDenied,
 			setupAuth: func(mock *gatewaymock.MockAuthorization) {
-				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, accountdomain.WorkspaceIDList{wid1, wid2}).Return(false, nil)
+				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, id.WorkspaceIDList{wid1, wid2}).Return(false, nil)
 			},
 		},
 		{
 			name:     "no results skips permission check entirely",
 			seeds:    project.List{},
-			filter:   interfaces.ProjectFilter{WorkspaceIds: new(accountdomain.WorkspaceIDList{wid1})},
+			filter:   interfaces.ProjectFilter{WorkspaceIds: new(id.WorkspaceIDList{wid1})},
 			operator: op,
 			wantLen:  0,
 			setupAuth: func(mock *gatewaymock.MockAuthorization) {
-				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, accountdomain.WorkspaceIDList{}).Return(true, nil)
+				mock.EXPECT().CheckPermission(gomock.Any(), rbac.ResourceProject, rbac.ActionList, id.WorkspaceIDList{}).Return(true, nil)
 			},
 		},
 	}
@@ -503,7 +501,7 @@ func TestProject_Search(t *testing.T) {
 				tc.setupAuth(mockAuth)
 				gw = &gateway.Container{Authorization: mockAuth}
 			}
-			projectUC := NewProject(db, gw).(*Project)
+			projectUC := NewProject(db, withAccounts(gw)).(*Project)
 
 			got, _, err := projectUC.Search(ctx, tc.filter, tc.operator)
 			if tc.wantErr != nil {
@@ -517,15 +515,15 @@ func TestProject_Search(t *testing.T) {
 }
 
 func TestProject_Create(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	r := []workspace.Role{workspace.RoleOwner, workspace.RoleMaintainer}
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
 			ReadableWorkspaces: nil,
 			WritableWorkspaces: nil,
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid},
+			OwningWorkspaces:   []id.WorkspaceID{wid},
 		},
 	}
 
@@ -577,7 +575,7 @@ func TestProject_Create(t *testing.T) {
 					RequestRoles: r,
 				},
 				operator: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{
+					AcOperator: &usecase.AccountOperator{
 						User: new(u.ID()),
 					},
 				},
@@ -719,7 +717,7 @@ func TestProject_Create(t *testing.T) {
 				tc.setupAuth(mockAuth)
 				gateways.Authorization = mockAuth
 			}
-			projectUC := NewProject(db, gateways)
+			projectUC := NewProject(db, withAccounts(gateways))
 
 			got, err := projectUC.Create(ctx, tc.args.cpp, tc.args.operator)
 			if tc.wantErr != nil {
@@ -748,9 +746,9 @@ func TestProject_Update(t *testing.T) {
 	now := util.Now()
 	defer util.MockNow(now)()
 
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
-	wid3 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
+	wid3 := id.NewWorkspaceID()
 	r1 := []workspace.Role{workspace.RoleOwner}
 	r2 := []workspace.Role{workspace.RoleOwner, workspace.RoleMaintainer}
 
@@ -771,10 +769,10 @@ func TestProject_Update(t *testing.T) {
 
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid1).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1, wid2, wid3},
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid1, wid2},
+			ReadableWorkspaces: []id.WorkspaceID{wid1, wid2, wid3},
+			OwningWorkspaces:   []id.WorkspaceID{wid1, wid2},
 		},
 	}
 
@@ -1072,7 +1070,7 @@ func TestProject_Update(t *testing.T) {
 				tc.setupAuth(mockAuth)
 				gateways.Authorization = mockAuth
 			}
-			projectUC := NewProject(db, gateways)
+			projectUC := NewProject(db, withAccounts(gateways))
 
 			got, err := projectUC.Update(ctx, tc.args.upp, tc.args.operator)
 			if tc.wantErr != nil {
@@ -1088,10 +1086,10 @@ func TestProject_Update(t *testing.T) {
 func TestProject_UpdatePostingSettings_RoleEnforcement(t *testing.T) {
 	t.Parallel()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	p := project.New().ID(pid).Workspace(wid).MustBuild()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	postingParam := &interfaces.AccessibilityParam{
 		Posting: &interfaces.PostingSettingsParam{
@@ -1099,9 +1097,9 @@ func TestProject_UpdatePostingSettings_RoleEnforcement(t *testing.T) {
 		},
 	}
 
-	makeOp := func(readable, writable, maintainable, owning []accountdomain.WorkspaceID) *usecase.Operator {
+	makeOp := func(readable, writable, maintainable, owning []id.WorkspaceID) *usecase.Operator {
 		return &usecase.Operator{
-			AcOperator: &accountusecase.Operator{
+			AcOperator: &usecase.AccountOperator{
 				User:                   new(uid),
 				ReadableWorkspaces:     readable,
 				WritableWorkspaces:     writable,
@@ -1118,24 +1116,24 @@ func TestProject_UpdatePostingSettings_RoleEnforcement(t *testing.T) {
 	}{
 		{
 			name:    "Owner can update posting settings",
-			op:      makeOp(nil, nil, nil, []accountdomain.WorkspaceID{wid}),
+			op:      makeOp(nil, nil, nil, []id.WorkspaceID{wid}),
 			wantErr: nil,
 		},
 		{
 			name:    "Maintainer can update posting settings",
-			op:      makeOp(nil, nil, []accountdomain.WorkspaceID{wid}, nil),
+			op:      makeOp(nil, nil, []id.WorkspaceID{wid}, nil),
 			wantErr: nil,
 		},
 		{
 			// Writer corresponds to the Editor role in the UI — can write items but cannot change accessibility
 			name:    "Editor (Writer) is rejected",
-			op:      makeOp([]accountdomain.WorkspaceID{wid}, []accountdomain.WorkspaceID{wid}, nil, nil),
+			op:      makeOp([]id.WorkspaceID{wid}, []id.WorkspaceID{wid}, nil, nil),
 			wantErr: interfaces.ErrOperationDenied,
 		},
 		{
 			// Reader has no write access at all; rejected by the outer WithWritableWorkspaces guard
 			name:    "Reader is rejected",
-			op:      makeOp([]accountdomain.WorkspaceID{wid}, nil, nil, nil),
+			op:      makeOp([]id.WorkspaceID{wid}, nil, nil, nil),
 			wantErr: interfaces.ErrOperationDenied,
 		},
 		{
@@ -1154,7 +1152,7 @@ func TestProject_UpdatePostingSettings_RoleEnforcement(t *testing.T) {
 			db := memory.New()
 			assert.NoError(t, db.Project.Save(ctx, p.Clone()))
 
-			projectUC := NewProject(db, nil)
+			projectUC := NewProject(db, withAccounts(nil))
 			_, err := projectUC.Update(ctx, interfaces.UpdateProjectParam{
 				ID:            pid,
 				Accessibility: postingParam,
@@ -1170,8 +1168,8 @@ func TestProject_UpdatePostingSettings_RoleEnforcement(t *testing.T) {
 }
 
 func TestProject_CheckAlias(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	pid1 := id.NewProjectID()
 	p1 := project.New().ID(pid1).Workspace(wid1).Alias("test123").MustBuild()
@@ -1181,9 +1179,9 @@ func TestProject_CheckAlias(t *testing.T) {
 
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid1).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1, wid2},
+			ReadableWorkspaces: []id.WorkspaceID{wid1, wid2},
 		},
 	}
 
@@ -1243,7 +1241,7 @@ func TestProject_CheckAlias(t *testing.T) {
 				err := db.Project.Save(ctx, p.Clone())
 				assert.NoError(t, err)
 			}
-			projectUC := NewProject(db, nil)
+			projectUC := NewProject(db, withAccounts(nil))
 
 			got, err := projectUC.CheckAlias(ctx, tc.args.workspace, tc.args.alias)
 			if tc.wantErr != nil {
@@ -1257,8 +1255,8 @@ func TestProject_CheckAlias(t *testing.T) {
 }
 
 func TestProject_Delete(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	pid1 := id.NewProjectID()
 	p1 := project.New().ID(pid1).Workspace(wid1).MustBuild()
@@ -1278,19 +1276,19 @@ func TestProject_Delete(t *testing.T) {
 
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid1).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1, wid2},
-			WritableWorkspaces: []accountdomain.WorkspaceID{wid1},
+			ReadableWorkspaces: []id.WorkspaceID{wid1, wid2},
+			WritableWorkspaces: []id.WorkspaceID{wid1},
 		},
 	}
 
 	opOwner := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1, wid2},
-			WritableWorkspaces: []accountdomain.WorkspaceID{wid1},
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid1},
+			ReadableWorkspaces: []id.WorkspaceID{wid1, wid2},
+			WritableWorkspaces: []id.WorkspaceID{wid1},
+			OwningWorkspaces:   []id.WorkspaceID{wid1},
 		},
 	}
 
@@ -1503,7 +1501,7 @@ func TestProject_Delete(t *testing.T) {
 				tc.setupAuth(mockAuth)
 				gateways.Authorization = mockAuth
 			}
-			projectUC := NewProject(db, gateways)
+			projectUC := NewProject(db, withAccounts(gateways))
 
 			err := projectUC.Delete(ctx, tc.args.id, tc.args.operator)
 			if tc.wantErr != nil {
@@ -1558,35 +1556,35 @@ func (c *conditionalPolicyChecker) CheckPolicy(ctx context.Context, req gateway.
 }
 
 func TestProject_CheckProjectLimits(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	u := user.New().Name("test").NewID().Email("test@test.com").Workspace(wid1).MustBuild()
 
 	// Valid operator with access to wid1
 	validOp := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1},
+			ReadableWorkspaces: []id.WorkspaceID{wid1},
 		},
 	}
 
 	// Invalid operator (no user)
 	invalidOp := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{},
+		AcOperator: &usecase.AccountOperator{},
 	}
 
 	// Operator without workspace access
 	noAccessOp := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid2}, // different workspace
+			ReadableWorkspaces: []id.WorkspaceID{wid2}, // different workspace
 		},
 	}
 
 	tests := []struct {
 		name          string
-		workspaceID   accountdomain.WorkspaceID
+		workspaceID   id.WorkspaceID
 		operator      *usecase.Operator
 		policyChecker gateway.PolicyChecker
 		want          *interfaces.ProjectLimitsResult
@@ -1721,7 +1719,7 @@ func TestProject_CheckProjectLimits(t *testing.T) {
 				}
 			}
 
-			projectUC := NewProject(db, gateways)
+			projectUC := NewProject(db, withAccounts(gateways))
 
 			got, err := projectUC.CheckProjectLimits(ctx, tc.workspaceID, tc.operator)
 
@@ -1742,9 +1740,9 @@ func TestProject_StarProject(t *testing.T) {
 	now := util.Now()
 	defer util.MockNow(now)()
 
-	wid1 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
 	w1 := workspace.New().ID(wid1).MustBuild()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 	w2 := workspace.New().ID(wid2).MustBuild()
 
 	u1 := user.New().Name("user1").NewID().Email("user1@test.com").Workspace(wid1).MustBuild()
@@ -1760,23 +1758,23 @@ func TestProject_StarProject(t *testing.T) {
 	p2 := project.New().ID(pid2).Workspace(wid2).UpdatedAt(now.Add(-time.Hour)).MustBuild()
 
 	u1Op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u1ID),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid1},
-			WritableWorkspaces: []accountdomain.WorkspaceID{wid1},
+			ReadableWorkspaces: []id.WorkspaceID{wid1},
+			WritableWorkspaces: []id.WorkspaceID{wid1},
 		},
 	}
 
 	u2Op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u2ID),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid2},
-			WritableWorkspaces: []accountdomain.WorkspaceID{wid2},
+			ReadableWorkspaces: []id.WorkspaceID{wid2},
+			WritableWorkspaces: []id.WorkspaceID{wid2},
 		},
 	}
 
 	invalidOp := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{},
+		AcOperator: &usecase.AccountOperator{},
 	}
 
 	type args struct {
@@ -1871,7 +1869,7 @@ func TestProject_StarProject(t *testing.T) {
 			name:  "workspace not found",
 			seeds: project.List{p1.Clone()},
 			args: args{
-				wIdOrAlias: workspace.IDOrAlias(accountdomain.NewWorkspaceID().String()),
+				wIdOrAlias: workspace.IDOrAlias(id.NewWorkspaceID().String()),
 				pIdOrAlias: project.IDOrAlias(pid1.String()),
 				operator:   u1Op,
 			},
@@ -1953,13 +1951,14 @@ func TestProject_StarProject(t *testing.T) {
 			if tc.mockProjectErr {
 				memory.SetProjectError(db.Project, tc.wantErr)
 			}
-			require.NoError(t, db.Workspace.SaveAll(ctx, workspace.List{w1, w2}))
+			accountsGW := withAccounts(nil)
+			require.NoError(t, accounts(accountsGW).SaveWorkspaces(ctx, w1, w2))
 
 			for _, p := range tc.seeds {
 				require.NoError(t, db.Project.Save(ctx, p))
 			}
 
-			projectUC := NewProject(db, nil)
+			projectUC := NewProject(db, accountsGW)
 
 			got, err := projectUC.StarProject(ctx, tc.args.wIdOrAlias, tc.args.pIdOrAlias, tc.args.operator)
 			if tc.wantErr != nil {
@@ -1991,8 +1990,8 @@ func TestProject_StarProject(t *testing.T) {
 func TestProject_FindByWorkspace_Visibility(t *testing.T) {
 	t.Parallel()
 
-	w1Id := accountdomain.NewWorkspaceID()
-	w2Id := accountdomain.NewWorkspaceID()
+	w1Id := id.NewWorkspaceID()
+	w2Id := id.NewWorkspaceID()
 	w1 := workspace.New().ID(w1Id).MustBuild()
 
 	privateAcc := project.NewPrivateAccessibility(project.PublicationSettings{}, nil)
@@ -2008,36 +2007,36 @@ func TestProject_FindByWorkspace_Visibility(t *testing.T) {
 
 	opWithAccess := &usecase.Operator{
 		ReadableProjects: project.IDList{w1p2IdPrv},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               u.ID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{w1Id},
+			ReadableWorkspaces: []id.WorkspaceID{w1Id},
 		},
 	}
 
 	opOther := &usecase.Operator{
 		ReadableProjects: project.IDList{},
 		WritableProjects: project.IDList{},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               user.NewID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{w2Id},
-			WritableWorkspaces: []accountdomain.WorkspaceID{w2Id},
+			ReadableWorkspaces: []id.WorkspaceID{w2Id},
+			WritableWorkspaces: []id.WorkspaceID{w2Id},
 		},
 	}
 
 	opNoAccess := &usecase.Operator{
 		ReadableProjects: project.IDList{},
 		WritableProjects: project.IDList{},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               u.ID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{},
-			WritableWorkspaces: []accountdomain.WorkspaceID{},
+			ReadableWorkspaces: []id.WorkspaceID{},
+			WritableWorkspaces: []id.WorkspaceID{},
 		},
 	}
 
 	machineOp := &usecase.Operator{
 		Machine: true,
-		AcOperator: &accountusecase.Operator{
-			ReadableWorkspaces: []accountdomain.WorkspaceID{w1Id},
+		AcOperator: &usecase.AccountOperator{
+			ReadableWorkspaces: []id.WorkspaceID{w1Id},
 		},
 	}
 
@@ -2045,7 +2044,7 @@ func TestProject_FindByWorkspace_Visibility(t *testing.T) {
 		name         string
 		op           *usecase.Operator
 		attachPublic bool
-		workspace    accountdomain.WorkspaceID
+		workspace    id.WorkspaceID
 		wantIDs      []id.ProjectID
 		wantNIDs     []id.ProjectID
 	}{
@@ -2113,12 +2112,13 @@ func TestProject_FindByWorkspace_Visibility(t *testing.T) {
 
 			ctx := context.Background()
 			db := memory.New()
-			require.NoError(t, db.Workspace.SaveAll(ctx, workspace.List{w1}))
+			accountsGW := withAccounts(nil)
+			require.NoError(t, accounts(accountsGW).SaveWorkspaces(ctx, w1))
 			require.NoError(t, db.Project.Save(ctx, w1p1Pub.Clone()))
 			require.NoError(t, db.Project.Save(ctx, w1p2Prv.Clone()))
 
 			filteredDB := db.Filtered(repo.WorkspaceFilterFromOperator(tc.op), repo.ProjectFilterFromOperator(tc.op, tc.attachPublic))
-			projectUC := NewProject(filteredDB, nil)
+			projectUC := NewProject(filteredDB, accountsGW)
 			got, _, err := projectUC.FindByWorkspace(ctx, tc.workspace, nil, tc.op)
 			assert.NoError(t, err)
 
@@ -2135,8 +2135,8 @@ func TestProject_FindByWorkspace_Visibility(t *testing.T) {
 func TestProject_FindByIDOrAlias_Visibility(t *testing.T) {
 	t.Parallel()
 
-	w1Id := accountdomain.NewWorkspaceID()
-	w2Id := accountdomain.NewWorkspaceID()
+	w1Id := id.NewWorkspaceID()
+	w2Id := id.NewWorkspaceID()
 	w1 := workspace.New().ID(w1Id).MustBuild()
 
 	privateAcc := project.NewPrivateAccessibility(project.PublicationSettings{}, nil)
@@ -2152,36 +2152,36 @@ func TestProject_FindByIDOrAlias_Visibility(t *testing.T) {
 
 	opWithAccess := &usecase.Operator{
 		ReadableProjects: project.IDList{w1p2IdPrv},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               u.ID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{w1Id},
+			ReadableWorkspaces: []id.WorkspaceID{w1Id},
 		},
 	}
 
 	opOther := &usecase.Operator{
 		ReadableProjects: project.IDList{},
 		WritableProjects: project.IDList{},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               user.NewID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{w2Id},
-			WritableWorkspaces: []accountdomain.WorkspaceID{w2Id},
+			ReadableWorkspaces: []id.WorkspaceID{w2Id},
+			WritableWorkspaces: []id.WorkspaceID{w2Id},
 		},
 	}
 
 	opNoAccess := &usecase.Operator{
 		ReadableProjects: project.IDList{},
 		WritableProjects: project.IDList{},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               u.ID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{},
-			WritableWorkspaces: []accountdomain.WorkspaceID{},
+			ReadableWorkspaces: []id.WorkspaceID{},
+			WritableWorkspaces: []id.WorkspaceID{},
 		},
 	}
 
 	machineOp := &usecase.Operator{
 		Machine: true,
-		AcOperator: &accountusecase.Operator{
-			ReadableWorkspaces: []accountdomain.WorkspaceID{w1Id},
+		AcOperator: &usecase.AccountOperator{
+			ReadableWorkspaces: []id.WorkspaceID{w1Id},
 		},
 	}
 
@@ -2304,12 +2304,13 @@ func TestProject_FindByIDOrAlias_Visibility(t *testing.T) {
 
 			ctx := context.Background()
 			db := memory.New()
-			require.NoError(t, db.Workspace.SaveAll(ctx, workspace.List{w1}))
+			accountsGW := withAccounts(nil)
+			require.NoError(t, accounts(accountsGW).SaveWorkspaces(ctx, w1))
 			require.NoError(t, db.Project.Save(ctx, w1p1Pub.Clone()))
 			require.NoError(t, db.Project.Save(ctx, w1p2Prv.Clone()))
 
 			filteredDB := db.Filtered(repo.WorkspaceFilterFromOperator(tc.op), repo.ProjectFilterFromOperator(tc.op, tc.attachPublic))
-			projectUC := NewProject(filteredDB, nil)
+			projectUC := NewProject(filteredDB, accountsGW)
 			got, err := projectUC.FindByIDOrAlias(ctx, workspace.IDOrAlias(tc.workspace), project.IDOrAlias(tc.project), tc.op)
 			if tc.wantErr {
 				assert.Error(t, err)

@@ -4,16 +4,16 @@ import (
 	"context"
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/text/language"
 )
 
 func TestLang(t *testing.T) {
 	ctx := context.Background()
-	wId := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wId := workspace.NewID()
+	uId := user.NewID()
 
 	tests := []struct {
 		name         string
@@ -34,14 +34,12 @@ func TestLang(t *testing.T) {
 		{
 			name: "parameter lang is root, falls back to user metadata",
 			setupCtx: func() context.Context {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.French)
 				u := user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.French).
 					MustBuild()
 				return AttachUser(ctx, u)
 			},
@@ -52,14 +50,12 @@ func TestLang(t *testing.T) {
 		{
 			name: "no parameter lang, uses user metadata",
 			setupCtx: func() context.Context {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.Japanese)
 				u := user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.Japanese).
 					MustBuild()
 				return AttachUser(ctx, u)
 			},
@@ -70,14 +66,12 @@ func TestLang(t *testing.T) {
 		{
 			name: "user metadata lang is root, returns default",
 			setupCtx: func() context.Context {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.Und)
 				u := user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.Und).
 					MustBuild()
 				return AttachUser(ctx, u)
 			},
@@ -86,7 +80,7 @@ func TestLang(t *testing.T) {
 			description:  "When user metadata lang is root/undefined, should return default 'en'",
 		},
 		{
-			name: "user has no metadata, returns default",
+			name: "user has no language, returns default",
 			setupCtx: func() context.Context {
 				u := user.New().
 					ID(uId).
@@ -98,7 +92,7 @@ func TestLang(t *testing.T) {
 			},
 			inputLang:    nil,
 			expectedLang: "en",
-			description:  "When user has no metadata, should return default 'en'",
+			description:  "When the user has no language, should return default 'en'",
 		},
 		{
 			name: "no user in context, returns default",
@@ -110,32 +104,14 @@ func TestLang(t *testing.T) {
 			description:  "When no user in context, should return default 'en'",
 		},
 		{
-			name: "user metadata is nil, returns default",
-			setupCtx: func() context.Context {
-				u := user.New().
-					ID(uId).
-					Name("test").
-					Email("test@example.com").
-					Workspace(wId).
-					Metadata(nil).
-					MustBuild()
-				return AttachUser(ctx, u)
-			},
-			inputLang:    nil,
-			expectedLang: "en",
-			description:  "When user metadata is explicitly nil, should return default 'en' without panic",
-		},
-		{
 			name: "user with German language",
 			setupCtx: func() context.Context {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.German)
 				u := user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.German).
 					MustBuild()
 				return AttachUser(ctx, u)
 			},
@@ -146,14 +122,12 @@ func TestLang(t *testing.T) {
 		{
 			name: "user with language region variant",
 			setupCtx: func() context.Context {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.MustParse("en-GB"))
 				u := user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.MustParse("en-GB")).
 					MustBuild()
 				return AttachUser(ctx, u)
 			},
@@ -164,14 +138,12 @@ func TestLang(t *testing.T) {
 		{
 			name: "parameter lang overrides user metadata",
 			setupCtx: func() context.Context {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.Japanese)
 				u := user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.Japanese).
 					MustBuild()
 				return AttachUser(ctx, u)
 			},
@@ -192,29 +164,6 @@ func TestLang(t *testing.T) {
 }
 
 func TestLang_NoPanic(t *testing.T) {
-	t.Run("should not panic with nil metadata", func(t *testing.T) {
-		t.Parallel()
-		ctx := context.Background()
-		wId := accountdomain.NewWorkspaceID()
-		uId := accountdomain.NewUserID()
-
-		u := user.New().
-			ID(uId).
-			Name("test").
-			Email("test@example.com").
-			Workspace(wId).
-			Metadata(nil).
-			MustBuild()
-
-		ctx = AttachUser(ctx, u)
-
-		// This should not panic
-		assert.NotPanics(t, func() {
-			result := Lang(ctx, nil)
-			assert.Equal(t, "en", result)
-		})
-	})
-
 	t.Run("should not panic with no user", func(t *testing.T) {
 		t.Parallel()
 		ctx := context.Background()

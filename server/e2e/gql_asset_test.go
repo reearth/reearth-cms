@@ -10,12 +10,11 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
 // Reference to the user ID defined in gql_workspace_test.go
-var _ = accountdomain.UserID{}
+var _ = id.UserID{}
 
 func TestSearchAsset(t *testing.T) {
 

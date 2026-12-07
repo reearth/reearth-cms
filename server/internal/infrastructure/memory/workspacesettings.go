@@ -4,22 +4,22 @@ import (
 	"context"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
 
 type WorkspaceSettingsRepo struct {
-	data *util.SyncMap[accountdomain.WorkspaceID, *workspacesettings.WorkspaceSettings]
+	data *util.SyncMap[id.WorkspaceID, *workspacesettings.WorkspaceSettings]
 	f    repo.WorkspaceFilter
 	err  error
 }
 
 func NewWorkspaceSettings() repo.WorkspaceSettings {
 	return &WorkspaceSettingsRepo{
-		data: &util.SyncMap[accountdomain.WorkspaceID, *workspacesettings.WorkspaceSettings]{},
+		data: &util.SyncMap[id.WorkspaceID, *workspacesettings.WorkspaceSettings]{},
 	}
 }
 
@@ -31,7 +31,7 @@ func (r *WorkspaceSettingsRepo) Filtered(f repo.WorkspaceFilter) repo.WorkspaceS
 	}
 }
 
-func (r *WorkspaceSettingsRepo) FindByID(_ context.Context, wid accountdomain.WorkspaceID) (*workspacesettings.WorkspaceSettings, error) {
+func (r *WorkspaceSettingsRepo) FindByID(_ context.Context, wid id.WorkspaceID) (*workspacesettings.WorkspaceSettings, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -46,7 +46,7 @@ func (r *WorkspaceSettingsRepo) FindByID(_ context.Context, wid accountdomain.Wo
 	return nil, rerror.ErrNotFound
 }
 
-func (r *WorkspaceSettingsRepo) FindByIDs(_ context.Context, ids accountdomain.WorkspaceIDList) (workspacesettings.List, error) {
+func (r *WorkspaceSettingsRepo) FindByIDs(_ context.Context, ids id.WorkspaceIDList) (workspacesettings.List, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -84,7 +84,7 @@ func (r *WorkspaceSettingsRepo) Save(_ context.Context, ws *workspacesettings.Wo
 	return nil
 }
 
-func (r *WorkspaceSettingsRepo) Remove(_ context.Context, wid accountdomain.WorkspaceID) error {
+func (r *WorkspaceSettingsRepo) Remove(_ context.Context, wid id.WorkspaceID) error {
 	if r.err != nil {
 		return r.err
 	}

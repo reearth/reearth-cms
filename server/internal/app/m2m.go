@@ -10,7 +10,6 @@ import (
 	rhttp "github.com/reearth/reearth-cms/server/internal/adapter/http"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/pkg/asset"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/appx"
 	"github.com/reearth/reearthx/log"
 	"github.com/samber/lo"
@@ -121,7 +120,7 @@ func m2MGenerateOperatorMiddleware(email string) echo.MiddlewareFunc {
 
 func generateMachineOperator() (*usecase.Operator, error) {
 	return &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: nil,
 		},
 		Integration: nil,

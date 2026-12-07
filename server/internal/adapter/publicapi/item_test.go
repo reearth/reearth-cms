@@ -9,6 +9,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
+
 	"github.com/labstack/echo/v5"
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/fs"
@@ -24,11 +27,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountinfrastructure/accountmemory"
-	"github.com/reearth/reearthx/account/accountusecase"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 	"github.com/spf13/afero"
@@ -40,15 +39,14 @@ func setupPostingTest(t *testing.T, projectPostingEnabled *bool, allowedOrigins 
 	t.Helper()
 	ctx = context.Background()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	wAlias = wid.String()
 	pid := id.NewProjectID()
 	pAlias = pid.String()
 
 	ws := workspace.New().
-		ID(accountdomain.WorkspaceID(wid)).
+		ID(wid).
 		Name("test-ws").
-		Members(map[accountdomain.UserID]workspace.Member{}).
 		MustBuild()
 
 	pEnabled := true
@@ -74,7 +72,7 @@ func setupPostingTest(t *testing.T, projectPostingEnabled *bool, allowedOrigins 
 	sid := id.NewSchemaID()
 	s := schema.New().
 		ID(sid).
-		Workspace(accountdomain.WorkspaceID(wid)).
+		Workspace(wid).
 		Project(pid).
 		Fields(schemaFields).
 		MustBuild()
@@ -94,20 +92,19 @@ func setupPostingTest(t *testing.T, projectPostingEnabled *bool, allowedOrigins 
 		MustBuild()
 
 	db := memory.New()
-	wsRepo := accountmemory.NewWorkspace()
-	require.NoError(t, wsRepo.Save(ctx, ws))
+	accounts := accounttest.NewMemory(account.ReearthxConfig{})
+	require.NoError(t, accounts.SaveWorkspaces(ctx, ws))
 	require.NoError(t, db.Project.Save(ctx, p))
 	require.NoError(t, db.Schema.Save(ctx, s))
 	require.NoError(t, db.Model.Save(ctx, m))
 
-	ar := &accountrepo.Container{Workspace: wsRepo}
-	uc := interactor.New(db, nil, ar, nil, interactor.ContainerConfig{})
+	uc := interactor.New(db, &gateway.Container{Accounts: accounts})
 
-	op := &usecase.Operator{AcOperator: &accountusecase.Operator{}, Anonymous: true}
+	op := &usecase.Operator{AcOperator: &usecase.AccountOperator{}, Anonymous: true}
 	ctx = adapter.AttachOperator(ctx, op)
 	ctx = adapter.AttachUsecases(ctx, &uc)
 
-	ctrl = NewController(wsRepo, db.Project, &uc)
+	ctrl = NewController(db.Project, &uc)
 	return ctrl, wAlias, pAlias, mKey, ctx
 }
 
@@ -550,7 +547,7 @@ func TestFieldsFromBody(t *testing.T) {
 		NewID().Key(id.NewKey("count")).MustBuild()
 
 	s := schema.New().NewID().
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Project(id.NewProjectID()).
 		Fields([]*schema.Field{textField, numberField}).
 		MustBuild()
@@ -611,9 +608,9 @@ func setupPublicReadTest(t *testing.T) publicReadFixture {
 	t.Helper()
 	ctx := context.Background()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
-	ws := workspace.New().ID(wid).Name("test-ws").Members(map[accountdomain.UserID]workspace.Member{}).MustBuild()
+	ws := workspace.New().ID(wid).Name("test-ws").MustBuild()
 
 	newModel := func(fields ...*schema.Field) (*model.Model, *schema.Schema) {
 		s := schema.New().NewID().Workspace(wid).Project(pid).Fields(fields).MustBuild()
@@ -638,8 +635,8 @@ func setupPublicReadTest(t *testing.T) publicReadFixture {
 		MustBuild()
 
 	db := memory.New()
-	wsRepo := accountmemory.NewWorkspace()
-	require.NoError(t, wsRepo.Save(ctx, ws))
+	accounts := accounttest.NewMemory(account.ReearthxConfig{})
+	require.NoError(t, accounts.SaveWorkspaces(ctx, ws))
 	require.NoError(t, db.Project.Save(ctx, p))
 	for _, s := range []*schema.Schema{s, publicRefSchema, privateRefSchema} {
 		require.NoError(t, db.Schema.Save(ctx, s))
@@ -650,12 +647,15 @@ func setupPublicReadTest(t *testing.T) publicReadFixture {
 
 	file, err := fs.NewFile(afero.NewMemMapFs(), "https://example.com", false)
 	require.NoError(t, err)
-	uc := interactor.New(db, &gateway.Container{File: file}, &accountrepo.Container{Workspace: wsRepo}, nil, interactor.ContainerConfig{})
-	ctx = adapter.AttachOperator(ctx, &usecase.Operator{AcOperator: &accountusecase.Operator{}, Anonymous: true})
+	uc := interactor.New(db, &gateway.Container{
+		File:     file,
+		Accounts: accounts,
+	})
+	ctx = adapter.AttachOperator(ctx, &usecase.Operator{AcOperator: &usecase.AccountOperator{}, Anonymous: true})
 	ctx = adapter.AttachUsecases(ctx, &uc)
 
 	return publicReadFixture{
-		ctrl:            NewController(wsRepo, db.Project, &uc),
+		ctrl:            NewController(db.Project, &uc),
 		ctx:             ctx,
 		db:              db,
 		wAlias:          wid.String(),
