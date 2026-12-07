@@ -26,15 +26,11 @@ const binDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../node_
 const PATH = [binDir, process.env.PATH].filter(Boolean).join(path.delimiter);
 
 const run = (projectArgs, env = {}) => {
-  const result = spawnSync(
-    "playwright",
-    ["test", ...projectArgs, "--pass-with-no-tests", ...args],
-    {
-      stdio: "inherit",
-      shell: process.platform === "win32",
-      env: { ...process.env, PATH, ...env },
-    },
-  );
+  const result = spawnSync("playwright", ["test", ...projectArgs, ...args], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env: { ...process.env, PATH, ...env },
+  });
   if (result.error) throw result.error;
   return result.status ?? 1;
 };
@@ -45,8 +41,22 @@ if (args.some(arg => arg === "--project" || arg.startsWith("--project="))) {
   process.exit(run([]));
 }
 
+// Each pass allows finding no tests, since a filter often matches only one of them. A filter
+// that matches nothing at all is a mistake, though (a mistyped tag, a renamed spec), so fail
+// before running, as plain `playwright test` does.
+const listed = spawnSync(
+  "playwright",
+  ["test", "--list", "--project=chromium", "--project=chromium-shared-state", ...args],
+  { encoding: "utf8", shell: process.platform === "win32", env: { ...process.env, PATH } },
+);
+if (listed.error) throw listed.error;
+if (/^Total: 0 tests/m.test(listed.stdout ?? "")) {
+  console.error("No tests found for the given filter.");
+  process.exit(1);
+}
+
 const start = Date.now();
-const parallel = run(["--project=chromium"]);
+const parallel = run(["--project=chromium", "--pass-with-no-tests"]);
 // Runs whether or not the first pass failed. The first pass's login is reused when it logged in;
 // it doesn't when a filter matches none of its tests, so the second pass then logs in itself.
 // Each pass clears its output folders when it starts, so the second pass gets its own;
@@ -55,6 +65,7 @@ const parallel = run(["--project=chromium"]);
 const shared = run(
   [
     "--project=chromium-shared-state",
+    "--pass-with-no-tests",
     ...(loggedInSince(start) ? ["--no-deps"] : []),
     "--output=test-results/shared-state",
   ],
