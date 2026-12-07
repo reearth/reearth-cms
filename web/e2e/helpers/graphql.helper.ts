@@ -25,12 +25,10 @@ function isTrackedGraphQL(request: Request): boolean {
   return (
     request.url().includes("/graphql") &&
     request.method() === "POST" &&
-    // Subscriptions stream over a request that stays open; it never finishes.
     !(request.headers()["accept"] ?? "").includes("text/event-stream")
   );
 }
 
-/** Starts counting the page's in-flight GraphQL requests. The `page` fixture calls it. */
 export function trackGraphQLRequests(page: Page): void {
   if (pendingGraphQL.has(page)) return;
   const pending = new Set<Request>();
@@ -40,9 +38,6 @@ export function trackGraphQLRequests(page: Page): void {
   });
   page.on("requestfinished", request => pending.delete(request));
   page.on("requestfailed", request => pending.delete(request));
-  // When the page loads a new document, the old document's requests are dropped, but
-  // Playwright doesn't always report them as finished or failed. Forget them once the new
-  // document's response arrives, before the new document can send requests of its own.
   page.on("response", response => {
     const request = response.request();
     if (request.isNavigationRequest() && isMainFrame(page, request)) pending.clear();
@@ -57,15 +52,8 @@ function isMainFrame(page: Page, request: Request): boolean {
   }
 }
 
-/**
- * Waits until the page has had no GraphQL request in flight for `quietMs`, so saves and the
- * reloads they trigger have finished before the test moves on. Unlike
- * waitForLoadState("networkidle"), it ignores map tiles and other assets, and the quiet period
- * is shorter.
- */
 export async function waitForGraphQLIdle(
   page: Page,
-  // 60s, the limit the replaced waitForLoadState("networkidle") calls had.
   { quietMs = 250, timeout = 60_000 }: { quietMs?: number; timeout?: number } = {},
 ): Promise<void> {
   const pending = pendingGraphQL.get(page);

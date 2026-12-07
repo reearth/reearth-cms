@@ -630,37 +630,22 @@ export class ContentPage extends BasePage {
       await expect(this.viewNameInput).toHaveValue(viewName);
     }).toPass({ timeout: 5_000 });
     await this.clickAndExpectSuccess(this.okButton);
-    // The app selects the new view a moment after the success toast and then
-    // applies its saved sort and filters, resetting any sort or filter set before.
     await expect(this.getByRole("tab", { name: viewName })).toHaveAttribute(
       "aria-selected",
       "true",
     );
   }
 
-  /**
-   * Waits until the content table shows `count` rows and is no longer loading.
-   * A table reload that lands after a click re-renders the header and the filter
-   * menu, and the click is lost.
-   */
   async waitForTableRows(count: number): Promise<void> {
-    // The reload can start a moment after the action that caused it, and the row count may
-    // already match, so first wait until no GraphQL request has been in flight for 500ms.
     await waitForGraphQLIdle(this.page, { quietMs: 500 });
     await expect(this.locator(".ant-table-row")).toHaveCount(count);
     await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
   }
 
-  /**
-   * Opens an item's edit view and waits until it has finished loading. The view shows the
-   * cached item and then reloads it from the server, and the reload resets the form: a value
-   * changed before it finishes is lost.
-   */
   async openItem(editButton: Locator): Promise<void> {
     await Promise.all([this.waitForItemLoad(), editButton.click()]);
   }
 
-  /** Waits for the edit view's item reload. Start it before the action that opens the view. */
   async waitForItemLoad(): Promise<void> {
     await this.page.waitForResponse(
       resp =>
@@ -669,12 +654,7 @@ export class ContentPage extends BasePage {
         (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
       { timeout: 30_000 },
     );
-    // The view can load the item more than once, and the response above may be an earlier
-    // request's, so also wait until no GraphQL request is in flight. (waitForLoadState
-    // ("networkidle") returns at once here: the page reached that state on its first load.)
     await waitForGraphQLIdle(this.page);
-    // A response arrives before React has written it into the form. Two animation frames
-    // let the app render it and run the effect that resets the form.
     await this.page.evaluate(
       () =>
         new Promise<void>(resolve =>

@@ -48,7 +48,6 @@ export type Reearth = {
 type Fixtures = { reearth: Reearth; slowMarker: undefined } & PageObjects;
 
 export const test = base.extend<Fixtures>({
-  // Tracks in-flight GraphQL requests for waitForGraphQLIdle.
   page: async ({ page }, use) => {
     trackGraphQLRequests(page);
     await use(page);

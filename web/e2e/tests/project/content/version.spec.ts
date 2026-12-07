@@ -27,7 +27,6 @@ test.beforeEach(async ({ reearth, fieldEditorPage, projectPage, contentPage, sch
   await projectPage.contentMenuItem.click();
   await contentPage.newItemButton.click();
   await contentPage.fieldInput(fieldName).fill("1");
-  // Saving opens the new item's edit view, which the tests edit straight away.
   await Promise.all([
     contentPage.waitForItemLoad(),
     contentPage.clickAndExpectSuccess(contentPage.saveButton),

@@ -368,15 +368,15 @@ const ContentForm: React.FC<Props> = ({
     }
   }, [form, handleFormValidate, metaForm]);
 
-  // The values last written into each form, so the same values are not written twice.
   const appliedFormValues = useRef<string | undefined>(undefined);
   const appliedMetaFormValues = useRef<string | undefined>(undefined);
 
+  const validate = (target: FormInstance) =>
+    target.validateFields().catch((e: ValidateErrorEntity) => {
+      if (e.errorFields.length > 0) throw e;
+    });
+
   useEffect(() => {
-    // The item query uses cache-and-network: it shows the cached item, then returns the same
-    // values again from the server. Writing them a second time would overwrite whatever the
-    // user typed in between, and the metadata autosave would then save the old value. So only
-    // write values that changed (or a different item).
     const serialize = (values: Record<string, unknown>) => {
       try {
         return `${itemId ?? ""}:${JSON.stringify(values)}`;
@@ -395,9 +395,12 @@ const ContentForm: React.FC<Props> = ({
       appliedMetaFormValues.current = metaFormValues;
     }
     if (!itemId) {
-      allFormsValidate();
+      validate(form)
+        .then(() => validate(metaForm))
+        .then(() => setIsDisabled(false))
+        .catch(() => setIsDisabled(true));
     }
-  }, [allFormsValidate, form, initialFormValues, initialMetaFormValues, itemId, metaForm]);
+  }, [form, initialFormValues, initialMetaFormValues, itemId, metaForm]);
 
   const unpublishedItems = useMemo(
     () => referencedItems?.filter(item => item.status !== "PUBLIC") ?? [],

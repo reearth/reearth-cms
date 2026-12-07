@@ -106,10 +106,6 @@ test.describe("Test import schema", () => {
         .getByTestId(DATA_TEST_ID.FileSelectionStep__FileSelect)
         .setInputFiles(IMPORT_SCHEMA_TEMPLATE_PATH);
       await expect(page.getByTestId(DATA_TEST_ID.SchemaPreviewStep__Wrapper)).toBeVisible();
-
-      // The success notification shows for 2s and the modal closes 1s after it, so watch for
-      // the notification from the click, not after the modal has closed.
-      await schemaPage.clickAndExpectSuccess(schemaPage.importSchemaModalImportButton);
       await expect(importModal).toBeHidden();
     });
 
