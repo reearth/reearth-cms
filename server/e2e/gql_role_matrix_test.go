@@ -421,15 +421,13 @@ var rmActions = []rmAction{
 		usecase: "comment", name: "edit someone else's comment",
 		query:   `mutation($t: ID!, $c: ID!) { updateComment(input: {threadId: $t, commentId: $c, content: "edited"}) { comment { id } } }`,
 		vars:    func(f rmFixture) map[string]any { return map[string]any{"t": f.threadID, "c": f.commentID} },
-		allowed: rmWriterUp,
-		note:    "conflict: the UI limits Writers to their own comments",
+		allowed: rmMaintainerUp,
 	},
 	{
 		usecase: "comment", name: "delete someone else's comment",
 		query:   `mutation($t: ID!, $c: ID!) { deleteComment(input: {threadId: $t, commentId: $c}) { thread { id } } }`,
 		vars:    func(f rmFixture) map[string]any { return map[string]any{"t": f.threadID, "c": f.commentID} },
-		allowed: rmWriterUp,
-		note:    "conflict: the UI limits Writers to their own comments",
+		allowed: rmMaintainerUp,
 	},
 
 	// ---- Workspace settings ----
