@@ -361,10 +361,12 @@ test("Update view settings", async ({
     await contentPage.waitForTableRows(2);
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortUpIcon).toHaveClass(/active/);
-    await expect(contentPage.tableRow(0)).toContainText("sample1", { timeout: 15_000 });
+    // sample1 may be first before the sort too, so check the order once the reload is done.
     await contentPage.waitForTableRows(2);
+    await expect(contentPage.tableRow(0)).toContainText("sample1", { timeout: 15_000 });
     await contentPage.textColumnHeader.click();
     await expect(contentPage.sortDownIcon).toHaveClass(/active/);
+    await contentPage.waitForTableRows(2);
     await expect(contentPage.tableRow(0)).toContainText("text1", { timeout: 15_000 });
   });
 
