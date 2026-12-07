@@ -109,7 +109,7 @@ test("@smoke Text field editing has succeeded", async ({
   });
 
   await test.step("Test validation and field manipulation", async () => {
-    await contentPage.cellByIndex(1).click();
+    await contentPage.openItem(contentPage.cellByIndex(1));
     await expect(fieldEditorPage.uniqueFieldLabel("new text1")).toBeVisible();
     await fieldEditorPage.deleteButton.first().click();
     await expect(contentPage.pleaseInputFieldText).toBeVisible();
