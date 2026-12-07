@@ -647,6 +647,35 @@ export class ContentPage extends BasePage {
     await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
   }
 
+  /**
+   * Opens an item's edit view and waits until it has finished loading. The view shows the
+   * cached item and then reloads it from the server, and the reload resets the form: a value
+   * changed before it finishes is lost.
+   */
+  async openItem(editButton: Locator): Promise<void> {
+    await Promise.all([this.waitForItemLoad(), editButton.click()]);
+  }
+
+  /** Waits for the edit view's item reload. Start it before the action that opens the view. */
+  async waitForItemLoad(): Promise<void> {
+    await this.page.waitForResponse(
+      resp =>
+        resp.url().includes("/graphql") &&
+        resp.request().method() === "POST" &&
+        (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+    );
+    // The view can load the item more than once, so also wait until the network is quiet.
+    await this.page.waitForLoadState("networkidle");
+    // A response arrives before React has written it into the form. Two animation frames
+    // let the app render it and run the effect that resets the form.
+    await this.page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  }
+
   async renameView(newName: string): Promise<void> {
     await this.moreButton.click();
     await this.renameViewButton.click();

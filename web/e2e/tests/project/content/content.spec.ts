@@ -74,7 +74,7 @@ test("@smoke Item CRUD and searching has succeeded", async ({
   });
 
   await test.step("Edit item with new text value", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await contentPage.fieldInput("text").click();
     await expect(contentPage.fieldInput("text")).toHaveValue("text");
     await contentPage.fieldInput("text").click();
@@ -120,7 +120,7 @@ test("@smoke Publishing and Unpublishing item from edit page has succeeded", asy
   await test.step("Verify published status persists", async () => {
     await contentPage.backButtonLabel.click();
     await expect(contentPage.publishedStatus).toBeVisible();
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.publishedStatus).toBeVisible();
     await page.waitForLoadState("networkidle");
   });
@@ -178,7 +178,7 @@ test("Publishing and Unpublishing item from table has succeeded", async ({
   });
 
   await test.step("Verify draft status in edit page", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.draftStatus).toBeVisible();
     await page.waitForLoadState("networkidle");
   });
@@ -217,7 +217,7 @@ test("Showing item title has succeeded", async ({
 
   await test.step("Verify title shows field value", async () => {
     await contentPage.contentText.click();
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.titleByText(`e2e model name / text`, true)).toBeVisible();
     await contentPage.backButtonLabel.click();
     await page.waitForLoadState("networkidle");
@@ -331,10 +331,12 @@ test.describe("Import content", () => {
 
       await test.step("Verify import job is created and modal closes", async () => {
         await expect(contentPage.importContentModal).toBeHidden();
+        // The import runs as a job on the server; on the shared test environment it has taken
+        // over 30s.
         await expect(async () => {
           await contentPage.tableReloadIcon.click();
           await expect(contentPage.cellByText("text111")).toBeVisible();
-        }).toPass({ timeout: 30_000 });
+        }).toPass({ timeout: 60_000 });
       });
     });
   });
