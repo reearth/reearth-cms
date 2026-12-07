@@ -629,6 +629,22 @@ export class ContentPage extends BasePage {
       await expect(this.viewNameInput).toHaveValue(viewName);
     }).toPass({ timeout: 5_000 });
     await this.clickAndExpectSuccess(this.okButton);
+    // The app selects the new view a moment after the success toast and then
+    // applies its saved sort and filters, resetting any sort or filter set before.
+    await expect(this.getByRole("tab", { name: viewName })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  }
+
+  /**
+   * Waits until the content table shows `count` rows and is no longer loading.
+   * A table reload that lands after a click re-renders the header and the filter
+   * menu, and the click is lost.
+   */
+  async waitForTableRows(count: number): Promise<void> {
+    await expect(this.locator(".ant-table-row")).toHaveCount(count);
+    await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
   }
 
   async renameView(newName: string): Promise<void> {
