@@ -57,3 +57,10 @@ func TestToRequestState(t *testing.T) {
 	assert.Equal(t, RequestStateDraft, ToRequestState(request.StateDraft))
 	assert.Equal(t, RequestState(""), ToRequestState("xxx"))
 }
+
+func TestFromRequestState(t *testing.T) {
+	assert.Nil(t, FromRequestState(nil))
+
+	s := RequestStateWaiting
+	assert.Equal(t, new(request.StateWaiting), FromRequestState(&s))
+}

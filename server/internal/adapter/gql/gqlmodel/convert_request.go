@@ -61,3 +61,12 @@ func ToRequestState(s request.State) RequestState {
 		return ""
 	}
 }
+
+// FromRequestState converts the optional GraphQL state to the domain state.
+// A missing state stays nil, so create uses the default and update keeps the current one.
+func FromRequestState(s *RequestState) *request.State {
+	if s == nil {
+		return nil
+	}
+	return new(request.StateFrom(s.String()))
+}
