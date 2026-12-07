@@ -3,7 +3,6 @@ package exporters
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 
 	"github.com/reearth/reearth-cms/server/pkg/asset"
@@ -126,29 +125,7 @@ func (e *JSONExporter) EndExport(ctx context.Context, extra map[string]any) erro
 }
 
 func (e *JSONExporter) appendProps(props map[string]any) error {
-	i := 0
-	for key, value := range props {
-		// Marshal the value
-		valueBytes, err := json.Marshal(value)
-		if err != nil {
-			return err
-		}
-
-		// Write key-value pair
-		if i > 0 {
-			if _, err := e.writer.Write([]byte(",")); err != nil {
-				return err
-			}
-		}
-
-		entry := fmt.Sprintf(`"%s":%s`, key, valueBytes)
-		if _, err := e.writer.Write([]byte(entry)); err != nil {
-			return err
-		}
-		i++
-	}
-
-	return nil
+	return WriteProps(e.writer, props)
 }
 
 func (e *JSONExporter) exportItems(encoder *json.Encoder, items item.List, sp *schema.Package, assets asset.List) error {

@@ -33,6 +33,7 @@ import (
 	"github.com/samber/lo"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAsset_FindByID(t *testing.T) {
@@ -1803,5 +1804,42 @@ func Test_detectPreviewType(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.want, detectPreviewType(tt.files))
 		})
+	}
+}
+
+func TestAsset_Export_PropsOrder(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	g := gateway.Container{
+		File: lo.Must(fs.NewFile(afero.NewMemMapFs(), "", false)),
+	}
+	db := memory.New()
+	pid := id.NewProjectID()
+	for range 3 {
+		a := asset.New().NewID().Project(pid).CreatedByUser(accountdomain.NewUserID()).
+			Size(1).Thread(id.NewThreadID().Ref()).NewUUID().MustBuild()
+		require.NoError(t, db.Asset.Save(ctx, a))
+	}
+	assetUC := NewAsset(db, &g)
+
+	params := interfaces.ExportAssetsParams{
+		ProjectID: pid,
+		Filter: interfaces.AssetFilter{
+			Pagination: usecasex.OffsetPagination{Offset: 0, Limit: 2}.Wrap(),
+		},
+	}
+
+	var first string
+	for i := range 50 {
+		var buf bytes.Buffer
+		require.NoError(t, assetUC.Export(ctx, params, &buf, &usecase.Operator{}))
+		trailer := buf.String()[strings.LastIndex(buf.String(), "]"):]
+		if i == 0 {
+			first = trailer
+			assert.Equal(t, `],"totalCount":3,"hasMore":true,"page":1,"offset":0,"limit":2}`, first)
+			continue
+		}
+		assert.Equal(t, first, trailer, "the trailer must not depend on map iteration order")
 	}
 }
