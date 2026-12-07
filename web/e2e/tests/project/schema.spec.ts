@@ -106,6 +106,7 @@ test.describe("Test import schema", () => {
         .getByTestId(DATA_TEST_ID.FileSelectionStep__FileSelect)
         .setInputFiles(IMPORT_SCHEMA_TEMPLATE_PATH);
       await expect(page.getByTestId(DATA_TEST_ID.SchemaPreviewStep__Wrapper)).toBeVisible();
+      await schemaPage.clickAndExpectSuccess(schemaPage.importSchemaModalImportButton);
       await expect(importModal).toBeHidden();
     });
 
