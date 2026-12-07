@@ -573,11 +573,14 @@ const ContentForm: React.FC<Props> = ({
     try {
       const metaFields = await metaFieldsGet();
       await onMetaItemUpdate({ metaItemId, metaFields });
-      setIsDisabled(changedKeys.current.size === 0);
+      setIsDisabled(
+        changedKeys.current.size === 0 ||
+          form.getFieldsError().some(({ errors }) => errors.length > 0),
+      );
     } catch (info) {
       console.error(info);
     }
-  }, [metaFieldsGet, onMetaItemUpdate, metaItemId]);
+  }, [metaFieldsGet, onMetaItemUpdate, metaItemId, form]);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
