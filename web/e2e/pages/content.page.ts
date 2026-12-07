@@ -1,6 +1,7 @@
 // e2e/pages/content.page.ts
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -643,6 +644,9 @@ export class ContentPage extends BasePage {
    * menu, and the click is lost.
    */
   async waitForTableRows(count: number): Promise<void> {
+    // The reload can start a moment after the action that caused it, and the row count may
+    // already match, so first wait until no GraphQL request has been in flight for 500ms.
+    await waitForGraphQLIdle(this.page, { quietMs: 500 });
     await expect(this.locator(".ant-table-row")).toHaveCount(count);
     await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
   }
@@ -663,9 +667,12 @@ export class ContentPage extends BasePage {
         resp.url().includes("/graphql") &&
         resp.request().method() === "POST" &&
         (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+      { timeout: 30_000 },
     );
-    // The view can load the item more than once, so also wait until the network is quiet.
-    await this.page.waitForLoadState("networkidle");
+    // The view can load the item more than once, and the response above may be an earlier
+    // request's, so also wait until no GraphQL request is in flight. (waitForLoadState
+    // ("networkidle") returns at once here: the page reached that state on its first load.)
+    await waitForGraphQLIdle(this.page);
     // A response arrives before React has written it into the form. Two animation frames
     // let the app render it and run the effect that resets the form.
     await this.page.evaluate(
