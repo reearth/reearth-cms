@@ -19,7 +19,9 @@ export async function waitForGraphQL(
   return response;
 }
 
-const pendingGraphQL = new WeakMap<Page, Set<Request>>();
+type GraphQLTracker = { pending: Set<Request>; lastActivity: number };
+
+const graphQLTrackers = new WeakMap<Page, GraphQLTracker>();
 
 function isTrackedGraphQL(request: Request): boolean {
   return (
@@ -30,14 +32,22 @@ function isTrackedGraphQL(request: Request): boolean {
 }
 
 export function trackGraphQLRequests(page: Page): void {
-  if (pendingGraphQL.has(page)) return;
-  const pending = new Set<Request>();
-  pendingGraphQL.set(page, pending);
+  if (graphQLTrackers.has(page)) return;
+  const tracker: GraphQLTracker = { pending: new Set<Request>(), lastActivity: Date.now() };
+  graphQLTrackers.set(page, tracker);
+  const { pending } = tracker;
+  // Record every start and end, so a request that starts and ends between two polls still
+  // restarts the quiet period.
+  const settle = (request: Request) => {
+    if (pending.delete(request)) tracker.lastActivity = Date.now();
+  };
   page.on("request", request => {
-    if (isTrackedGraphQL(request)) pending.add(request);
+    if (!isTrackedGraphQL(request)) return;
+    pending.add(request);
+    tracker.lastActivity = Date.now();
   });
-  page.on("requestfinished", request => pending.delete(request));
-  page.on("requestfailed", request => pending.delete(request));
+  page.on("requestfinished", settle);
+  page.on("requestfailed", settle);
   page.on("response", response => {
     const request = response.request();
     if (request.isNavigationRequest() && isMainFrame(page, request)) pending.clear();
@@ -56,13 +66,14 @@ export async function waitForGraphQLIdle(
   page: Page,
   { quietMs = 250, timeout = 60_000 }: { quietMs?: number; timeout?: number } = {},
 ): Promise<void> {
-  const pending = pendingGraphQL.get(page);
-  if (!pending) throw new Error("GraphQL requests are not tracked on this page");
+  const tracker = graphQLTrackers.get(page);
+  if (!tracker) throw new Error("GraphQL requests are not tracked on this page");
+  const { pending } = tracker;
   const deadline = Date.now() + timeout;
-  let quietSince = Date.now();
+  const start = Date.now();
   for (;;) {
-    if (pending.size > 0) quietSince = Date.now();
-    else if (Date.now() - quietSince >= quietMs) return;
+    const quietSince = Math.max(start, tracker.lastActivity);
+    if (pending.size === 0 && Date.now() - quietSince >= quietMs) return;
     if (Date.now() > deadline) {
       const names = [...pending].map(
         r => r.postData()?.match(/"operationName":"(\w+)"/)?.[1] ?? `${r.method()} ${r.url()}`,

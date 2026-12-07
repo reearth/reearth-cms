@@ -567,18 +567,17 @@ const ContentForm: React.FC<Props> = ({
     onItemCreate,
   ]);
 
+  const metaItemId = item?.metadata?.id;
+
   const handleMetaUpdate = useCallback(async () => {
     try {
       const metaFields = await metaFieldsGet();
-      await onMetaItemUpdate({
-        metaItemId: item?.metadata?.id,
-        metaFields,
-      });
-      setIsDisabled(true);
+      await onMetaItemUpdate({ metaItemId, metaFields });
+      setIsDisabled(changedKeys.current.size === 0);
     } catch (info) {
       console.error(info);
     }
-  }, [metaFieldsGet, onMetaItemUpdate, item?.metadata?.id]);
+  }, [metaFieldsGet, onMetaItemUpdate, metaItemId]);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
