@@ -326,7 +326,13 @@ func TestItems_Streaming(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, http.StatusOK, rec.Code)
 			assert.Equal(t, tt.contentType, rec.Header().Get(echo.HeaderContentType))
-			assert.Equal(t, want.String(), rec.Body.String(), "streamed output must be identical to the buffered output")
+			if p != nil && tt.ext != "csv" && tt.ext != "geojson" {
+				// with pagination the JSON exporter appends several props from a map
+				// (hasMore, page, offset, ...), so their order differs between runs
+				assert.JSONEq(t, want.String(), rec.Body.String())
+			} else {
+				assert.Equal(t, want.String(), rec.Body.String(), "streamed output must be identical to the buffered output")
+			}
 
 			if p == nil {
 				// the body was sent in pieces, never as one big buffer

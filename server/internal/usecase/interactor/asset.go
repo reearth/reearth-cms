@@ -18,7 +18,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/asset"
 	"github.com/reearth/reearth-cms/server/pkg/event"
-	"github.com/reearth/reearth-cms/server/pkg/exporters"
 	"github.com/reearth/reearth-cms/server/pkg/file"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
@@ -275,8 +274,26 @@ func (i *Asset) Export(ctx context.Context, params interfaces.ExportAssetsParams
 		}
 	}
 
-	if err := exporters.WriteProps(w, props); err != nil {
-		return err
+	ii := 0
+	for key, value := range props {
+		// Marshal the value
+		valueBytes, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+
+		// Write key-value pair
+		if ii > 0 {
+			if _, err := w.Write([]byte(",")); err != nil {
+				return err
+			}
+		}
+
+		entry := fmt.Sprintf(`"%s":%s`, key, valueBytes)
+		if _, err := w.Write([]byte(entry)); err != nil {
+			return err
+		}
+		ii++
 	}
 
 	_, err = w.Write([]byte(`}`))
