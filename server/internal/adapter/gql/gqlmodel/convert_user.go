@@ -156,6 +156,15 @@ func FromRole(r Role) workspace.Role {
 	return workspace.Role("")
 }
 
+// FromRoles keeps nil as nil: a nil list means the field was not sent, and an
+// empty list would clear the roles it is assigned to.
+func FromRoles(rs []Role) []workspace.Role {
+	if rs == nil {
+		return nil
+	}
+	return lo.Map(rs, func(r Role, _ int) workspace.Role { return FromRole(r) })
+}
+
 func ToRole(r workspace.Role) Role {
 	switch r {
 	case workspace.RoleReader:
