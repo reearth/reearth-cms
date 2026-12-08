@@ -30,9 +30,8 @@ const envWorkers = (): number | string | undefined =>
 /**
  * Specs that change state shared by every test (the account's language and name, the
  * personal workspace's project list, the user's integrations, the login session). They run
- * one at a time, after the other tests, so tests running in parallel never see that state.
- * `yarn e2e` (e2e/run.mjs) runs the two projects in that order; a plain `playwright test`
- * would run them at the same time.
+ * one at a time, in their own project. That project still runs at the same time as
+ * "chromium", so with more than one worker, other tests can see the state they change.
  */
 const sharedStateSpecs = [
   "**/auth/auth.spec.ts",
@@ -100,7 +99,7 @@ const config: PlaywrightTestConfig = {
       dependencies: ["setup"],
     },
     {
-      // One test at a time (see sharedStateSpecs). e2e/run.mjs runs it after "chromium".
+      // One test at a time (see sharedStateSpecs).
       name: "chromium-shared-state",
       testMatch: sharedStateSpecs,
       workers: 1,

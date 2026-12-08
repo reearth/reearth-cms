@@ -286,9 +286,8 @@ await projectPage.deleteProject();
 
    Specs that change something every test sees (the account's language, the personal
    workspace's project list, integrations, the login session) are listed in
-   `sharedStateSpecs` in `playwright.config.ts`. `yarn e2e` and `yarn e2e-smoke` (`e2e/run.mjs`)
-   run them one at a time, after the other tests; a plain `yarn playwright test` of the whole
-   suite would run both groups at once. Add a new spec there if it does the same.
+   `sharedStateSpecs` in `playwright.config.ts`, which runs them one at a time in the
+   `chromium-shared-state` project. Add a new spec there if it does the same.
 
 ## 🏗️ Adding New Tests
 
