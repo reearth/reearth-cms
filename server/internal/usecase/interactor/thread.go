@@ -206,6 +206,10 @@ func (i *Thread) UpdateComment(ctx context.Context, thid id.ThreadID, cid id.Com
 				return nil, nil, err
 			}
 
+			if !canEditComment(op, th, cid) {
+				return nil, nil, interfaces.ErrOperationDenied
+			}
+
 			if err := th.UpdateComment(cid, content); err != nil {
 				return nil, nil, err
 			}
@@ -240,6 +244,10 @@ func (i *Thread) DeleteComment(ctx context.Context, thid id.ThreadID, cid id.Com
 				return nil, err
 			}
 
+			if !canEditComment(op, th, cid) {
+				return nil, interfaces.ErrOperationDenied
+			}
+
 			if err := th.DeleteComment(cid); err != nil {
 				return nil, err
 			}
@@ -251,4 +259,22 @@ func (i *Thread) DeleteComment(ctx context.Context, thid id.ThreadID, cid id.Com
 			return th, nil
 		},
 	)
+}
+
+// canEditComment reports whether op may update or delete the comment: its author
+// can, and so can workspace owners and maintainers. A missing comment is left to
+// the thread to report.
+func canEditComment(op *usecase.Operator, th *thread.Thread, cid id.CommentID) bool {
+	c := th.Comment(cid)
+	if c == nil {
+		return true
+	}
+	author := c.Author()
+	if u := author.User(); u != nil && op.AcOperator != nil && op.AcOperator.User != nil && *u == *op.AcOperator.User {
+		return true
+	}
+	if in := author.Integration(); in != nil && op.Integration != nil && *in == *op.Integration {
+		return true
+	}
+	return op.IsMaintainingWorkspace(th.Workspace())
 }

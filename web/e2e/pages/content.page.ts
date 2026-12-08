@@ -638,6 +638,7 @@ export class ContentPage extends BasePage {
         resp.url().includes("/graphql") &&
         resp.request().method() === "POST" &&
         (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+      { timeout: 30_000 },
     );
     // The view can load the item more than once (the deployed app reloads it again after the
     // first response), so also wait until no GraphQL request is in flight.
@@ -679,6 +680,7 @@ export class ContentPage extends BasePage {
    * menu, and the click is lost.
    */
   async waitForTableRows(count: number): Promise<void> {
+    await waitForGraphQLIdle(this.page, { quietMs: 500 });
     await expect(this.locator(".ant-table-row")).toHaveCount(count);
     await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
   }

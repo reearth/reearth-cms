@@ -2,6 +2,54 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.4.0 - 2026-12-07
+
+### server
+
+#### chore
+
+- Bump Integration API version to 1.1.0 ([#2141](https://github.com/reearth/reearth-cms/pull/2141)) [`49b26f`](https://github.com/reearth/reearth-cms/commit/49b26f)
+
+#### feat
+
+- Allow creating Geometry fields from the integration API again ([#2152](https://github.com/reearth/reearth-cms/pull/2152)) [`59548c`](https://github.com/reearth/reearth-cms/commit/59548c)
+
+#### fix
+
+- Accept createRequest and updateRequest without state ([#2150](https://github.com/reearth/reearth-cms/pull/2150)) [`93c0d6`](https://github.com/reearth/reearth-cms/commit/93c0d6)
+- Stream unpaginated public API item exports instead of buffering in memory ([#2115](https://github.com/reearth/reearth-cms/pull/2115)) [`2d9030`](https://github.com/reearth/reearth-cms/commit/2d9030)
+
+#### test
+
+- Add role matrix e2e test for GraphQL usecases ([#2151](https://github.com/reearth/reearth-cms/pull/2151)) [`2606ca`](https://github.com/reearth/reearth-cms/commit/2606ca)
+
+### web
+
+#### chore
+
+- Bump websocket-driver to 0.8.1 to fix critical advisory ([#2146](https://github.com/reearth/reearth-cms/pull/2146)) [`abb52f`](https://github.com/reearth/reearth-cms/commit/abb52f)
+
+#### feat
+
+- Unified Geometry field and editor ([#2058](https://github.com/reearth/reearth-cms/pull/2058)) [`0d5e9f`](https://github.com/reearth/reearth-cms/commit/0d5e9f)
+
+#### test
+
+- Stabilize view sorting steps and reference clear locator in e2e ([#2147](https://github.com/reearth/reearth-cms/pull/2147)) [`b70875`](https://github.com/reearth/reearth-cms/commit/b70875)
+- Fix e2e cleanup and flaky view sorting test ([#2145](https://github.com/reearth/reearth-cms/pull/2145)) [`a2e845`](https://github.com/reearth/reearth-cms/commit/a2e845)
+
+### 
+
+#### chore
+
+- Update module github.com&#x2F;labstack&#x2F;echo&#x2F;v4 to v4.16.3 [security] ([#2131](https://github.com/reearth/reearth-cms/pull/2131)) [`83466d`](https://github.com/reearth/reearth-cms/commit/83466d)
+
+#### ci
+
+- Publish a GitHub Release from the generated changelog ([#2143](https://github.com/reearth/reearth-cms/pull/2143)) [`bcb16f`](https://github.com/reearth/reearth-cms/commit/bcb16f)
+- Revert publish a GitHub Release from the generated changelog ([#2142](https://github.com/reearth/reearth-cms/pull/2142)) [`0d1287`](https://github.com/reearth/reearth-cms/commit/0d1287)
+- Publish a GitHub Release from the generated changelog [`7d4b98`](https://github.com/reearth/reearth-cms/commit/7d4b98)
+
 ## 0.3.0 - 2026-12-01
 
 ### server
