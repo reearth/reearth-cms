@@ -1,4 +1,4 @@
-import type { Page, Response } from "@reearth-cms/e2e/fixtures/test";
+import type { Page, Request, Response } from "@reearth-cms/e2e/fixtures/test";
 
 /**
  * Waits for a GraphQL response while performing an action.
@@ -17,4 +17,69 @@ export async function waitForGraphQL(
     action(),
   ]);
   return response;
+}
+
+type GraphQLTracker = { pending: Set<Request>; lastActivity: number };
+
+const graphQLTrackers = new WeakMap<Page, GraphQLTracker>();
+
+function isTrackedGraphQL(request: Request): boolean {
+  return (
+    request.url().includes("/graphql") &&
+    request.method() === "POST" &&
+    !(request.headers()["accept"] ?? "").includes("text/event-stream")
+  );
+}
+
+export function trackGraphQLRequests(page: Page): void {
+  if (graphQLTrackers.has(page)) return;
+  const tracker: GraphQLTracker = { pending: new Set<Request>(), lastActivity: Date.now() };
+  graphQLTrackers.set(page, tracker);
+  const { pending } = tracker;
+  // Record every start and end, so a request that starts and ends between two polls still
+  // restarts the quiet period.
+  const settle = (request: Request) => {
+    if (pending.delete(request)) tracker.lastActivity = Date.now();
+  };
+  page.on("request", request => {
+    if (!isTrackedGraphQL(request)) return;
+    pending.add(request);
+    tracker.lastActivity = Date.now();
+  });
+  page.on("requestfinished", settle);
+  page.on("requestfailed", settle);
+  page.on("response", response => {
+    const request = response.request();
+    if (request.isNavigationRequest() && isMainFrame(page, request)) pending.clear();
+  });
+}
+
+function isMainFrame(page: Page, request: Request): boolean {
+  try {
+    return request.frame() === page.mainFrame();
+  } catch {
+    return false; // Service worker requests have no frame.
+  }
+}
+
+export async function waitForGraphQLIdle(
+  page: Page,
+  { quietMs = 250, timeout = 60_000 }: { quietMs?: number; timeout?: number } = {},
+): Promise<void> {
+  const tracker = graphQLTrackers.get(page);
+  if (!tracker) throw new Error("GraphQL requests are not tracked on this page");
+  const { pending } = tracker;
+  const deadline = Date.now() + timeout;
+  const start = Date.now();
+  for (;;) {
+    const quietSince = Math.max(start, tracker.lastActivity);
+    if (pending.size === 0 && Date.now() - quietSince >= quietMs) return;
+    if (Date.now() > deadline) {
+      const names = [...pending].map(
+        r => r.postData()?.match(/"operationName":"(\w+)"/)?.[1] ?? `${r.method()} ${r.url()}`,
+      );
+      throw new Error(`GraphQL requests still pending after ${timeout}ms: ${names.join(", ")}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
 }

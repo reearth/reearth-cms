@@ -1,13 +1,11 @@
 import { useCallback } from "react";
 
 import Checkbox from "@reearth-cms/components/atoms/Checkbox";
+import Notification from "@reearth-cms/components/atoms/Notification";
 import { useT } from "@reearth-cms/i18n";
 import { Constant } from "@reearth-cms/utils/constant";
 
-import type { GeoStore } from "../core/geoStore";
-
 import type { EditorConfirm } from "./useEditorConfirm";
-import { useUndoNotice } from "./useUndoNotice";
 
 const { DISABLE_GEOMETRY_WARNING } = Constant.LOCAL_STORAGE_KEY;
 
@@ -31,19 +29,17 @@ const setWarningDisabled = (disabled: boolean) => {
 type ReplaceGuard = {
   /** Runs `proceed` at once, or after the user confirms replacing the single value. */
   readonly confirmReplace: (proceed: () => void) => void;
-  /** Tells the user a single value was replaced, with a way back. */
+  /** Tells the user a single value was replaced. */
   readonly notifyReplaced: () => void;
 };
 
 /** Single-value fields replace their value; warn once, as the legacy field does. */
 export function useReplaceGuard(
-  store: GeoStore,
   multiple: boolean,
   hasValue: boolean,
   confirm: EditorConfirm,
 ): ReplaceGuard {
   const t = useT();
-  const showUndoNotice = useUndoNotice(store);
 
   const confirmReplace = useCallback(
     (proceed: () => void) => {
@@ -73,12 +69,12 @@ export function useReplaceGuard(
   // The confirm dialog can be switched off, so this notice always tells the user.
   const notifyReplaced = useCallback(
     () =>
-      showUndoNotice({
+      Notification.info({
         message: t("Replaced the previous geometry"),
         description: t("This field holds one geometry."),
         duration: 5,
       }),
-    [showUndoNotice, t],
+    [t],
   );
 
   return { confirmReplace, notifyReplaced };

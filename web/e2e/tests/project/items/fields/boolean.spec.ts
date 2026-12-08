@@ -37,7 +37,7 @@ test("@smoke Boolean field creating and updating has succeeded", async ({
   await contentPage.clickAndExpectSuccess(contentPage.saveButton);
   await contentPage.backButton.click();
   await expect(contentPage.allSwitches).toHaveAttribute("aria-checked", "true");
-  await contentPage.editButton.click();
+  await contentPage.openItem(contentPage.editButton);
   await expect(contentPage.allSwitches).toHaveAttribute("aria-checked", "true");
   await contentPage.fieldInput("boolean1").click();
   await contentPage.clickAndExpectSuccess(contentPage.saveButton);

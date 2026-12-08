@@ -27,7 +27,10 @@ test.beforeEach(async ({ reearth, fieldEditorPage, projectPage, contentPage, sch
   await projectPage.contentMenuItem.click();
   await contentPage.newItemButton.click();
   await contentPage.fieldInput(fieldName).fill("1");
-  await contentPage.clickAndExpectSuccess(contentPage.saveButton);
+  await Promise.all([
+    contentPage.waitForItemLoad(),
+    contentPage.clickAndExpectSuccess(contentPage.saveButton),
+  ]);
 
   await contentPage.versionHistoryTab.click();
 });
