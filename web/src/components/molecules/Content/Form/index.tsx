@@ -368,39 +368,13 @@ const ContentForm: React.FC<Props> = ({
     }
   }, [form, handleFormValidate, metaForm]);
 
-  const appliedFormValues = useRef<string | undefined>(undefined);
-  const appliedMetaFormValues = useRef<string | undefined>(undefined);
-
-  const validate = (target: FormInstance) =>
-    target.validateFields().catch((e: ValidateErrorEntity) => {
-      if (e.errorFields.length > 0) throw e;
-    });
-
   useEffect(() => {
-    const serialize = (values: Record<string, unknown>) => {
-      try {
-        return `${itemId ?? ""}:${JSON.stringify(values)}`;
-      } catch {
-        return undefined; // Not serializable: always write.
-      }
-    };
-    const formValues = serialize(initialFormValues);
-    if (formValues === undefined || formValues !== appliedFormValues.current) {
-      form.setFieldsValue(initialFormValues);
-      appliedFormValues.current = formValues;
-    }
-    const metaFormValues = serialize(initialMetaFormValues);
-    if (metaFormValues === undefined || metaFormValues !== appliedMetaFormValues.current) {
-      metaForm.setFieldsValue(initialMetaFormValues);
-      appliedMetaFormValues.current = metaFormValues;
-    }
+    form.setFieldsValue(initialFormValues);
+    metaForm.setFieldsValue(initialMetaFormValues);
     if (!itemId) {
-      validate(form)
-        .then(() => validate(metaForm))
-        .then(() => setIsDisabled(false))
-        .catch(() => setIsDisabled(true));
+      allFormsValidate();
     }
-  }, [form, initialFormValues, initialMetaFormValues, itemId, metaForm]);
+  }, [allFormsValidate, form, initialFormValues, initialMetaFormValues, itemId, metaForm]);
 
   const unpublishedItems = useMemo(
     () => referencedItems?.filter(item => item.status !== "PUBLIC") ?? [],
@@ -567,20 +541,18 @@ const ContentForm: React.FC<Props> = ({
     onItemCreate,
   ]);
 
-  const metaItemId = item?.metadata?.id;
-
   const handleMetaUpdate = useCallback(async () => {
     try {
       const metaFields = await metaFieldsGet();
-      await onMetaItemUpdate({ metaItemId, metaFields });
-      setIsDisabled(
-        changedKeys.current.size === 0 ||
-          form.getFieldsError().some(({ errors }) => errors.length > 0),
-      );
+      await onMetaItemUpdate({
+        metaItemId: item?.metadata?.id,
+        metaFields,
+      });
+      setIsDisabled(true);
     } catch (info) {
       console.error(info);
     }
-  }, [metaFieldsGet, onMetaItemUpdate, metaItemId, form]);
+  }, [metaFieldsGet, onMetaItemUpdate, item?.metadata?.id]);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
