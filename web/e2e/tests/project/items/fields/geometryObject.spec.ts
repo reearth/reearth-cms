@@ -62,7 +62,7 @@ test("GeometryObject field creating and updating has succeeded", async ({
   });
 
   await test.step("Edit item and update geometry to [1, 0]", async () => {
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     // The list shows a map, so the stored coordinates are checked in the item's editor.
     await expect(contentPage.viewLinesEditor).toContainText(coordinates(0, 0));
     await contentPage.clearLegacyGeometryEditor();
@@ -78,7 +78,7 @@ test("GeometryObject field creating and updating has succeeded", async ({
     await expect(contentPage.nthTableColumnButton(5)).toBeVisible();
     await contentPage.nthTableColumnButton(5).click();
     await expect(contentPage.geometryMiniMap).toBeVisible();
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     await expect(contentPage.viewLinesEditor).toContainText(coordinates(1, 0));
     await page.waitForLoadState("networkidle");
   });
@@ -198,7 +198,7 @@ test("GeometryObject field editing has succeeded", async ({
     await contentPage.x3Button.click();
     await expect(contentPage.geometryMiniMap).toBeVisible();
     // A map can't show order, so the stored order is checked in the item's editor.
-    await contentPage.editButtonOfRowWith(contentPage.x3Button).click();
+    await contentPage.openItem(contentPage.editButtonOfRowWith(contentPage.x3Button));
     await expect(contentPage.viewLinesEditor).toHaveCount(3);
     await expect(contentPage.viewLinesEditor.nth(0)).toContainText(coordinates(1, 0));
     await expect(contentPage.viewLinesEditor.nth(1)).toContainText(coordinates(2, 0));

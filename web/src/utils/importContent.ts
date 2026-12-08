@@ -6,6 +6,7 @@ import Papa from "papaparse";
 import z from "zod";
 import { GeoJSONGeometrySchema, GeoJSON2DSchema } from "zod-geojson";
 
+import { GeometryValidation } from "@reearth-cms/components/molecules/Common/Form/GeometryEditorV2/core/validation";
 import type { ItemValue } from "@reearth-cms/components/molecules/Content/types";
 import type { Model } from "@reearth-cms/components/molecules/Model/types";
 import type { ObjectSupportedType } from "@reearth-cms/components/molecules/Schema/types";
@@ -463,6 +464,9 @@ export abstract class ImportContentUtils {
               if (defaultValueValidation.success && defaultValueValidation.data)
                 geometryField = geometryField.default(defaultValueValidation.data);
             }
+
+            // zod-geojson only checks the shape; these are the rules the server enforces.
+            geometryField = geometryField.pipe(GeometryValidation.zodSchema(multiple));
 
             validateObj[field.key] = !field.required
               ? geometryField.nullable().optional()

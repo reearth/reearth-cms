@@ -73,7 +73,7 @@ test("Date metadata creating and updating has succeeded", async ({
   });
 
   await test.step("Update date value in item edit view", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.fieldInput("date1")).toHaveValue("2024-01-02");
 
     await contentPage.fieldInput("date1").fill("2024-01-03");
@@ -170,7 +170,7 @@ test("Date metadata editing has succeeded", async ({ fieldEditorPage, contentPag
   });
 
   await test.step("Add third date value in item edit view", async () => {
-    await contentPage.cellEditButtonByIndex(0).click();
+    await contentPage.openItem(contentPage.cellEditButtonByIndex(0));
     await expect(contentPage.textBoxByIndex(0)).toHaveValue("2024-01-01");
     await expect(contentPage.textBoxByIndex(1)).toHaveValue("2024-01-03");
     await fieldEditorPage.plusNewButton.click();
