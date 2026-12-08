@@ -335,7 +335,11 @@ func (i Item) Create(ctx context.Context, param interfaces.CreateItemParam, oper
 			if err != nil {
 				return nil, err
 			}
-			if errs := slices.Concat(fieldErrs, uniqueErrs); !errs.Empty() {
+			refErrs, err := i.referenceFieldErrors(ctx, it.Fields(), sp, nil, fieldErrs.Keys())
+			if err != nil {
+				return nil, err
+			}
+			if errs := slices.Concat(fieldErrs, uniqueErrs, refErrs); !errs.Empty() {
 				return nil, errs
 			}
 
@@ -467,7 +471,11 @@ func (i Item) Update(ctx context.Context, param interfaces.UpdateItemParam, oper
 			if err != nil {
 				return nil, err
 			}
-			if errs := slices.Concat(fieldErrs, uniqueErrs); !errs.Empty() {
+			refErrs, err := i.referenceFieldErrors(ctx, changed, sp, oldItem, fieldErrs.Keys())
+			if err != nil {
+				return nil, err
+			}
+			if errs := slices.Concat(fieldErrs, uniqueErrs, refErrs); !errs.Empty() {
 				return nil, errs
 			}
 
@@ -810,6 +818,78 @@ func (i Item) uniqueFieldErrors(ctx context.Context, fields item.Fields, sp *sch
 		if duplicated {
 			errs = append(errs, sf.ValidationError(interfaces.ErrDuplicatedItemValue, schema.FieldValidationCodeUnique).WithGroup(f.ItemGroup()))
 		}
+	}
+	return errs, nil
+}
+
+// referenceFieldErrors reports every reference field in fields whose value is not an item of the field's target model,
+// including references to items that don't exist.
+// itm is the item being updated (nil on create): values equal to its stored values are not reported, so a bad
+// reference stored before this check existed doesn't block saving the other fields.
+// Fields in skip already have an error and are not checked.
+func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, sp *schema.Package, itm *item.Item, skip schema.FieldKeySet) (schema.FieldValidationErrors, error) {
+	type reference struct {
+		field  *item.Field
+		sf     *schema.Field
+		target id.ModelID
+		item   id.ItemID
+		index  int
+	}
+
+	var refs []reference
+	for _, f := range fields {
+		if skip.Has(f.FieldID(), f.ItemGroup()) {
+			continue
+		}
+		sf := sp.Field(f.FieldID())
+		if sf == nil {
+			continue
+		}
+		fr, ok := schema.FieldReferenceFromTypeProperty(sf.TypeProperty())
+		if !ok {
+			continue
+		}
+		if itm != nil {
+			oldF := itm.Field(f.FieldID())
+			if f.ItemGroup() != nil {
+				oldF = itm.FieldByItemGroupAndID(f.FieldID(), *f.ItemGroup())
+			}
+			if oldF != nil && f.Value().Equal(oldF.Value()) {
+				continue
+			}
+		}
+		for idx, v := range f.Value().Values() {
+			iid, ok := v.ValueReference()
+			if !ok || iid.IsEmpty() {
+				continue
+			}
+			refs = append(refs, reference{field: f, sf: sf, target: fr.Model(), item: iid, index: idx})
+		}
+	}
+	if len(refs) == 0 {
+		return nil, nil
+	}
+
+	ids := lo.Uniq(lo.Map(refs, func(r reference, _ int) id.ItemID { return r.item }))
+	found, err := i.repos.Item.FindByIDs(ctx, ids, nil)
+	if err != nil {
+		return nil, err
+	}
+	models := make(map[id.ItemID]id.ModelID, len(found))
+	for _, v := range found {
+		models[v.Value().ID()] = v.Value().Model()
+	}
+
+	var errs schema.FieldValidationErrors
+	for _, r := range refs {
+		if m, ok := models[r.item]; ok && m == r.target {
+			continue
+		}
+		e := r.sf.ValidationError(interfaces.ErrInvalidReference, schema.FieldValidationCodeInvalidReference).WithGroup(r.field.ItemGroup())
+		if r.sf.Multiple() {
+			e = e.WithIndex(r.index)
+		}
+		errs = append(errs, e)
 	}
 	return errs, nil
 }

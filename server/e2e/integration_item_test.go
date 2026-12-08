@@ -1629,6 +1629,26 @@ func TestIntegrationCreateItemAPI(t *testing.T) {
 	raw["id"] = itmId1.String()
 	raw["modelId"] = mId1.String()
 
+	// a reference must point at an existing item of the field's target model (mId1)
+	for _, ref := range []id.ItemID{itmId2, id.NewItemID()} {
+		iAPIItemCreate(e, wId0, pid, mId2).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"fields": []any{
+					map[string]string{"key": sfKey3.String(), "type": "reference", "value": ref.String()},
+				},
+			}).
+			Expect().
+			Status(http.StatusBadRequest).
+			JSON().
+			IsEqual(map[string]any{
+				"error": "field validation failed",
+				"details": []any{
+					map[string]any{"field": sfKey3.String(), "code": "INVALID_REFERENCE", "detail": "referenced item does not exist in the field's target model"},
+				},
+			})
+	}
+
 	obj2 := iAPIItemCreate(e, wId0, pid, mId4).
 		WithHeader("authorization", "Bearer "+secret).
 		WithJSON(map[string]any{

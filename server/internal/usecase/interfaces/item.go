@@ -26,6 +26,7 @@ const (
 var (
 	ErrItemFieldRequired        = rerror.NewE(i18n.T("item field required"))
 	ErrDuplicatedItemValue      = rerror.NewE(i18n.T("duplicated value"))
+	ErrInvalidReference         = rerror.NewE(i18n.T("referenced item does not exist in the field's target model"))
 	ErrFieldValueExist          = rerror.NewE(i18n.T("field value exist"))
 	ErrItemsShouldBeOnSameModel = rerror.NewE(i18n.T("items should be on the same model"))
 	ErrItemMissing              = rerror.NewE(i18n.T("one or more items not found"))
