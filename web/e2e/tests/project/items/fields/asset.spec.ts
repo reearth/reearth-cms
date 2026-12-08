@@ -71,7 +71,7 @@ test("@smoke Asset field creating and updating has succeeded", async ({
   });
 
   await test.step("Edit item and replace asset with second file", async () => {
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     await fieldEditorPage.folderButton(uploadFileName_1).click();
     await fieldEditorPage.uploadAssetButton.click();
     await fieldEditorPage.urlTab.click();

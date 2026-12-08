@@ -48,7 +48,7 @@ test("@smoke Int field creating and updating has succeeded", async ({
   });
 
   await test.step("Update int value", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.fieldInput("int1")).toHaveValue("1");
     await contentPage.fieldInput("int1").click();
     await contentPage.fieldInput("int1").fill("2");

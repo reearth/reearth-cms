@@ -95,7 +95,7 @@ test("Textarea field editing has succeeded", async ({
   await contentPage.backButtonLabel.click();
   await contentPage.x2Button.click();
   await expect(contentPage.mainRole).toContainText("new text1text2text1");
-  await contentPage.cellByIndex(1).click();
+  await contentPage.openItem(contentPage.cellByIndex(1));
   await expect(fieldEditorPage.uniqueFieldLabel("new text1")).toBeVisible();
   await fieldEditorPage.deleteButton.first().click();
   await expect(contentPage.pleaseInputFieldText).toBeVisible();

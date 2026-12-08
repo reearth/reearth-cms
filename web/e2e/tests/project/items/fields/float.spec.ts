@@ -40,7 +40,7 @@ test("Float field creating and updating has succeeded", async ({
   await contentPage.backButtonLabel.click();
   await expect(contentPage.cellByTextExact("1.1")).toBeVisible();
 
-  await contentPage.cellEditButton.click();
+  await contentPage.openItem(contentPage.cellEditButton);
   await expect(contentPage.fieldInput("float1")).toHaveValue("1.1");
   await contentPage.fieldInput("float1").click();
   await contentPage.fieldInput("float1").fill("2.2");
