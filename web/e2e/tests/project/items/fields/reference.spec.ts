@@ -142,7 +142,7 @@ test("One-way reference field creating and updating has succeeded", async ({
   });
 
   await test.step("Edit item and replace reference value", async () => {
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     await expect(fieldEditorPage.referenceText("text1")).toBeVisible();
     await fieldEditorPage.replaceItemButton.click();
     await fieldEditorPage.rowButton(1).hover();
@@ -320,7 +320,7 @@ test("Two-way reference field editing has succeeded", async ({
   });
 
   await test.step("Edit ref model item and verify two-way sync", async () => {
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await fieldEditorPage.replaceItemButton.click();
     await fieldEditorPage.rowButton(0).hover();
     await fieldEditorPage.rowButton(0).click();

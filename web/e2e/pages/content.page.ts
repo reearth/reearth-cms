@@ -1,6 +1,7 @@
 // e2e/pages/content.page.ts
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -629,6 +630,37 @@ export class ContentPage extends BasePage {
       await expect(this.viewNameInput).toHaveValue(viewName);
     }).toPass({ timeout: 5_000 });
     await this.clickAndExpectSuccess(this.okButton);
+    await expect(this.getByRole("tab", { name: viewName })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  }
+
+  async waitForTableRows(count: number): Promise<void> {
+    await waitForGraphQLIdle(this.page, { quietMs: 500 });
+    await expect(this.locator(".ant-table-row")).toHaveCount(count);
+    await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
+  }
+
+  async openItem(editButton: Locator): Promise<void> {
+    await Promise.all([this.waitForItemLoad(), editButton.click()]);
+  }
+
+  async waitForItemLoad(): Promise<void> {
+    await this.page.waitForResponse(
+      resp =>
+        resp.url().includes("/graphql") &&
+        resp.request().method() === "POST" &&
+        (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+      { timeout: 30_000 },
+    );
+    await waitForGraphQLIdle(this.page);
+    await this.page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
   }
 
   async renameView(newName: string): Promise<void> {

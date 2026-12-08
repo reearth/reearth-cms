@@ -65,7 +65,7 @@ test("Boolean metadata creating and updating has succeeded", async ({
   });
 
   await test.step("Update boolean from edit view to false", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.fieldInput("boolean1")).toHaveAttribute("aria-checked", "true");
     await contentPage.clickAndExpectSuccess(contentPage.fieldInput("boolean1"));
     await expect(contentPage.fieldInput("boolean1")).toHaveAttribute("aria-checked", "false");
@@ -150,7 +150,7 @@ test("Boolean metadata editing has succeeded", async ({
   });
 
   await test.step("Add third value from edit view", async () => {
-    await contentPage.cellEditButtonByIndex(0).click();
+    await contentPage.openItem(contentPage.cellEditButtonByIndex(0));
     await expect(contentPage.switchByIndex(0)).toHaveAttribute("aria-checked", "false");
     await expect(contentPage.switchByIndex(1)).toHaveAttribute("aria-checked", "true");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.plusNewButton);

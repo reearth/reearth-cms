@@ -61,7 +61,7 @@ test("Url metadata creating and updating has succeeded", async ({
   await contentPage.clickAndExpectSuccess(contentPage.tableBodyElement);
   await expect(contentPage.linkByName("http://test2.com")).toBeVisible();
 
-  await contentPage.cellEditButton.click();
+  await contentPage.openItem(contentPage.cellEditButton);
   await expect(contentPage.fieldInput("url1")).toHaveValue("http://test2.com");
 
   await contentPage.fieldInput("url1").fill("http://test3.com");
@@ -137,7 +137,7 @@ test("Url metadata editing has succeeded", async ({ fieldEditorPage, contentPage
   await editButton.dispatchEvent("click");
   await contentPage.textBoxes.fill("http://new-default2.com");
   await contentPage.clickAndExpectSuccess(contentPage.tooltipTextByName("new url1"));
-  await contentPage.cellEditButtonByIndex(0).click();
+  await contentPage.openItem(contentPage.cellEditButtonByIndex(0));
   await expect(contentPage.textBoxByIndex(0)).toHaveValue("http://default1.com");
   await expect(contentPage.textBoxByIndex(1)).toHaveValue("http://new-default2.com");
   await fieldEditorPage.plusNewButton.click();

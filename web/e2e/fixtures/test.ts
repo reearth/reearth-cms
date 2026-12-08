@@ -1,6 +1,8 @@
 import { test as base } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { trackGraphQLRequests } from "@reearth-cms/e2e/helpers/graphql.helper";
+
 import { config, getAccessToken } from "../config/config";
 import type { Config } from "../config/config";
 import { AssetsPage } from "../pages/assets.page";
@@ -46,6 +48,10 @@ export type Reearth = {
 type Fixtures = { reearth: Reearth; slowMarker: undefined } & PageObjects;
 
 export const test = base.extend<Fixtures>({
+  page: async ({ page }, use) => {
+    trackGraphQLRequests(page);
+    await use(page);
+  },
   reearth: async ({ page, request }, use) => {
     use({
       ...config,
@@ -142,4 +148,11 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-export { chromium, expect, type Page, type Locator, type Response } from "@playwright/test";
+export {
+  chromium,
+  expect,
+  type Page,
+  type Locator,
+  type Request,
+  type Response,
+} from "@playwright/test";
