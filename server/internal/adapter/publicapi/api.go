@@ -13,6 +13,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearthx/idx"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 )
@@ -141,14 +144,20 @@ func Assets(c *echo.Context, wsAlias, pAlias, model, ext string) error {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "invalid request"})
 	}
 
-	p := paginationFrom(c)
+	p, err := paginationFrom[id.Asset](c)
+	if err != nil {
+		return invalidStartCursor(c)
+	}
 
 	w := bytes.NewBuffer(nil)
 
-	err := ctrl.GetAssets(ctx, wsAlias, pAlias, p, w)
+	err = ctrl.GetAssets(ctx, wsAlias, pAlias, p, w)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, map[string]string{"error": "not found"})
+		}
+		if errors.Is(err, repo.ErrInvalidCursor) {
+			return invalidStartCursor(c)
 		}
 		return err
 	}
@@ -160,7 +169,10 @@ func Items(c *echo.Context, wsAlias, pAlias, mKey, ext string) error {
 	ctx := c.Request().Context()
 	ctrl := GetController(ctx)
 
-	p := paginationFrom(c)
+	p, err := paginationFrom[id.Item](c)
+	if err != nil {
+		return invalidStartCursor(c)
+	}
 
 	contentType := "application/json"
 	switch ext {
@@ -172,12 +184,16 @@ func Items(c *echo.Context, wsAlias, pAlias, mKey, ext string) error {
 		contentType = "text/csv"
 	}
 
-	err := stream(c, contentType, func(w io.Writer) error {
+	err = stream(c, contentType, func(w io.Writer) error {
 		return ctrl.GetPublicItems(ctx, wsAlias, pAlias, mKey, ext, p, w)
 	})
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, map[string]string{"error": "not found"})
+		}
+		// the cursor is looked up by the first query, before any output
+		if errors.Is(err, repo.ErrInvalidCursor) {
+			return invalidStartCursor(c)
 		}
 		return err
 	}
@@ -210,7 +226,16 @@ func ItemOrAsset() echo.HandlerFunc {
 	}
 }
 
-func paginationFrom(c *echo.Context) *usecasex.Pagination {
+var errInvalidStartCursor = errors.New("invalid start_cursor")
+
+func invalidStartCursor(c *echo.Context) error {
+	return c.JSON(http.StatusBadRequest, map[string]string{"error": errInvalidStartCursor.Error()})
+}
+
+// paginationFrom reads the pagination query params. start_cursor takes
+// precedence over offset and page, and must be an ID of T; otherwise it
+// returns errInvalidStartCursor.
+func paginationFrom[T idx.Type](c *echo.Context) (*usecasex.Pagination, error) {
 	limit, _ := intParams(c, "limit", "perPage", "per_page", "page_size", "pageSize")
 	if limit <= 0 {
 		limit = defaultLimit
@@ -219,17 +244,20 @@ func paginationFrom(c *echo.Context) *usecasex.Pagination {
 	}
 
 	if startCursor := c.QueryParam("start_cursor"); startCursor != "" {
+		if _, err := idx.From[T](startCursor); err != nil {
+			return nil, errInvalidStartCursor
+		}
 		return usecasex.CursorPagination{
 			First: new(limit),
 			After: (*usecasex.Cursor)(&startCursor),
-		}.Wrap()
+		}.Wrap(), nil
 	}
 
 	if offset, ok := intParams(c, "offset"); ok {
 		return usecasex.OffsetPagination{
 			Offset: offset,
 			Limit:  limit,
-		}.Wrap()
+		}.Wrap(), nil
 	}
 
 	if page, ok := intParams(c, "page"); ok {
@@ -239,10 +267,10 @@ func paginationFrom(c *echo.Context) *usecasex.Pagination {
 		return usecasex.OffsetPagination{
 			Offset: (page - 1) * limit,
 			Limit:  limit,
-		}.Wrap()
+		}.Wrap(), nil
 	}
 
-	return nil
+	return nil, nil
 }
 
 func intParams(c *echo.Context, params ...string) (int64, bool) {

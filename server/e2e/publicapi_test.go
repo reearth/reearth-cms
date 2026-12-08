@@ -356,6 +356,17 @@ func TestPublicAPI_Assets(t *testing.T) {
 			})
 	})
 
+	t.Run("export assets with an invalid start_cursor", func(t *testing.T) {
+		for _, cursor := range []string{"string", id.NewAssetID().String()} {
+			e.GET("/api/p/{workspace}/{project}/assets", pApiW1Alias, pApiP1Alias).
+				WithQuery("start_cursor", cursor).
+				Expect().
+				Status(http.StatusBadRequest).
+				JSON().
+				IsEqual(map[string]any{"error": "invalid start_cursor"})
+		}
+	})
+
 	t.Run("get a single asset", func(t *testing.T) {
 		e.GET("/api/p/{workspace}/{project}/assets/{assetid}", pApiW1Alias, pApiP1Alias, pApiP1A1Id).
 			Expect().
@@ -761,6 +772,37 @@ func TestPublicAPI_Model(t *testing.T) {
 				"hasMore":    true,
 				"nextCursor": pApiP1M1I2Id.String(),
 			})
+	})
+
+	t.Run("export as json with an invalid start_cursor", func(t *testing.T) {
+		for _, cursor := range []string{"string", id.NewItemID().String()} {
+			e.GET("/api/p/{workspace}/{project}/{model}", pApiW1Alias, pApiP1Alias, pApiP1M1Key).
+				WithQuery("page", "1").
+				WithQuery("limit", "50").
+				WithQuery("offset", "9635").
+				WithQuery("start_cursor", cursor).
+				Expect().
+				Status(http.StatusBadRequest).
+				JSON().
+				IsEqual(map[string]any{"error": "invalid start_cursor"})
+		}
+	})
+
+	t.Run("export as json with cursor and offset pagination: the cursor wins", func(t *testing.T) {
+		e.GET("/api/p/{workspace}/{project}/{model}", pApiW1Alias, pApiP1Alias, pApiP1M1Key).
+			WithQuery("start_cursor", pApiP1M1I1Id.String()).
+			WithQuery("offset", "3").
+			WithQuery("page", "4").
+			WithQuery("page_size", "1").
+			Expect().
+			Status(http.StatusOK).
+			JSON().Object().
+			ContainsKey("nextCursor").
+			NotContainsKey("offset").
+			NotContainsKey("page").
+			Value("results").Array().
+			Value(0).Object().
+			HasValue("id", pApiP1M1I2Id.String())
 	})
 
 	t.Run("export as json with private assets", func(t *testing.T) {

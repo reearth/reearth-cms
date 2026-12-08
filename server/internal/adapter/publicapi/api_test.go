@@ -1,12 +1,15 @@
 package publicapi
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/labstack/echo/v5"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParseSubRoute(t *testing.T) {
@@ -48,39 +51,99 @@ func TestParseSubRoute(t *testing.T) {
 
 func TestPaginationFrom(t *testing.T) {
 	e := echo.New()
+	cursor := id.NewItemID().String()
 
-	t.Run("cursor params", func(t *testing.T) {
-		p := paginationFrom(e.NewContext(httptest.NewRequest("GET", "/?start_cursor=xxx&page_size=100", nil), nil))
-		assert.Equal(t, &usecasex.Pagination{
-			Cursor: &usecasex.CursorPagination{
-				First: new(int64(100)),
-				After: usecasex.Cursor("xxx").Ref(),
+	tests := []struct {
+		name    string
+		query   string
+		want    *usecasex.Pagination
+		wantErr error
+	}{
+		{
+			name:  "cursor params",
+			query: "?start_cursor=" + cursor + "&page_size=100",
+			want: &usecasex.Pagination{
+				Cursor: &usecasex.CursorPagination{
+					First: new(int64(100)),
+					After: usecasex.Cursor(cursor).Ref(),
+				},
 			},
-		}, p)
-	})
-
-	t.Run("offset params", func(t *testing.T) {
-		p := paginationFrom(e.NewContext(httptest.NewRequest("GET", "/?offset=101&limit=101", nil), nil))
-		assert.Equal(t, &usecasex.Pagination{
-			Offset: &usecasex.OffsetPagination{
-				Limit:  100,
-				Offset: 101,
+		},
+		{
+			name:  "cursor wins over offset and page",
+			query: "?start_cursor=" + cursor + "&offset=10&page=3&limit=5",
+			want: &usecasex.Pagination{
+				Cursor: &usecasex.CursorPagination{
+					First: new(int64(5)),
+					After: usecasex.Cursor(cursor).Ref(),
+				},
 			},
-		}, p)
-	})
-
-	t.Run("page params", func(t *testing.T) {
-		p := paginationFrom(e.NewContext(httptest.NewRequest("GET", "/?page=3&perPage=100", nil), nil))
-		assert.Equal(t, &usecasex.Pagination{
-			Offset: &usecasex.OffsetPagination{
-				Limit:  100,
-				Offset: 200,
+		},
+		{
+			name:    "malformed cursor",
+			query:   "?start_cursor=xxx&offset=10",
+			wantErr: errInvalidStartCursor,
+		},
+		{
+			name:  "offset params",
+			query: "?offset=101&limit=101",
+			want: &usecasex.Pagination{
+				Offset: &usecasex.OffsetPagination{
+					Limit:  100,
+					Offset: 101,
+				},
 			},
-		}, p)
-	})
+		},
+		{
+			name:  "page params",
+			query: "?page=3&perPage=100",
+			want: &usecasex.Pagination{
+				Offset: &usecasex.OffsetPagination{
+					Limit:  100,
+					Offset: 200,
+				},
+			},
+		},
+		{
+			name:  "no params",
+			query: "",
+		},
+	}
 
-	t.Run("no params", func(t *testing.T) {
-		p := paginationFrom(e.NewContext(httptest.NewRequest("GET", "/", nil), nil))
-		assert.Nil(t, p)
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p, err := paginationFrom[id.Item](e.NewContext(httptest.NewRequest("GET", "/"+tt.query, nil), nil))
+			assert.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, p)
+		})
+	}
+}
+
+func TestItems_InvalidStartCursor(t *testing.T) {
+	t.Parallel()
+	f := setupExportTest(t, 3)
+
+	tests := []struct {
+		name  string
+		query string
+	}{
+		{name: "malformed cursor", query: "?start_cursor=string"},
+		{name: "malformed cursor with offset and page", query: "?page=1&limit=50&offset=9635&start_cursor=string"},
+		{name: "unknown cursor", query: "?start_cursor=" + id.NewItemID().String()},
+	}
+
+	for _, tt := range tests {
+		for _, ext := range []string{"json", "csv", "geojson"} {
+			t.Run(tt.name+"/"+ext, func(t *testing.T) {
+				t.Parallel()
+				rec, err := serve(f.ctx, "/"+tt.query, func(c *echo.Context) error {
+					return Items(c, f.wAlias, f.pAlias, f.mKey, ext)
+				})
+
+				require.NoError(t, err)
+				assert.Equal(t, http.StatusBadRequest, rec.Code)
+				assert.JSONEq(t, `{"error":"invalid start_cursor"}`, rec.Body.String())
+			})
+		}
+	}
 }

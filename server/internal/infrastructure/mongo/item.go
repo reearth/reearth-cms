@@ -3,6 +3,7 @@ package mongo
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/mongo/mongodoc"
@@ -17,6 +18,7 @@ import (
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/samber/lo"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 var (
@@ -271,6 +273,10 @@ func (r *Item) paginate(ctx context.Context, filter bson.M, ref *version.Ref, so
 	c := mongodoc.NewVersionedItemConsumer()
 	pageInfo, err := r.client.Paginate(ctx, r.readFilter(filter), version.Eq(ref.OrLatest().OrVersion()), sort, pagination, c)
 	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			// the only single-document lookup in a paginated find is the cursor element
+			return nil, nil, repo.ErrInvalidCursor
+		}
 		return nil, nil, rerror.ErrInternalBy(err)
 	}
 	return c.Result, pageInfo, nil
@@ -280,6 +286,10 @@ func (r *Item) paginateAggregation(ctx context.Context, pipeline []any, ref *ver
 	c := mongodoc.NewVersionedItemConsumer()
 	pageInfo, err := r.client.PaginateAggregation(ctx, applyProjectFilterToPipeline(pipeline, r.f.Readable), version.Eq(ref.OrLatest().OrVersion()), sort, pagination, c)
 	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			// the only single-document lookup in a paginated find is the cursor element
+			return nil, nil, repo.ErrInvalidCursor
+		}
 		return nil, nil, rerror.ErrInternalBy(err)
 	}
 	return c.Result, pageInfo, nil

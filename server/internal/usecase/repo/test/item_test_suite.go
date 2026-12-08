@@ -1398,12 +1398,12 @@ func testItemPagination(t *testing.T, newRepo itemFactory, listFunc itemLister) 
 		{
 			name:       "must fail with an unknown cursor",
 			pagination: usecasex.CursorPagination{After: new(usecasex.Cursor(id.NewItemID().String())), First: new(int64(10))}.Wrap(),
-			wantErr:    "internal",
+			wantErr:    "invalid cursor",
 		},
 		{
 			name:       "must fail with a malformed cursor",
 			pagination: usecasex.CursorPagination{After: new(usecasex.Cursor("malformed")), First: new(int64(10))}.Wrap(),
-			wantErr:    "internal",
+			wantErr:    "invalid cursor",
 		},
 	}
 	for _, tc := range tests {

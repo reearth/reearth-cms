@@ -156,6 +156,9 @@ func (i *Asset) Export(ctx context.Context, params interfaces.ExportAssetsParams
 			Keyword:      params.Filter.Keyword,
 			ContentTypes: params.Filter.ContentTypes,
 		})
+		if errors.Is(err, repo.ErrInvalidCursor) {
+			return err
+		}
 		if err != nil {
 			return rerror.ErrInternalBy(err)
 		}

@@ -86,8 +86,9 @@ components:
       name: start_cursor
       in: query
       description: |
-        カーソルベースのページネーション用カーソル。
+        カーソルベースのページネーション用カーソル。アイテムまたはアセットの `id` を指定します（通常は前のページの `nextCursor`）。
         指定された場合、`offset` および `page` より優先されます。
+        不正な形式のカーソルや、既存のアイテムまたはアセットに一致しないカーソルを指定した場合は `400` を返します。
       schema:
         type: string
 
@@ -169,6 +170,17 @@ components:
   responses:
     UnauthorizedError:
       description: APIキーが無効です
+    InvalidStartCursorError:
+      description: '`start_cursor` の形式が不正か、既存のアイテムまたはアセットに一致しません'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+          example:
+            error: invalid start_cursor
 
 paths:
   # --- Items ---
@@ -195,6 +207,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -224,6 +238,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -253,6 +269,8 @@ paths:
             text/csv:
               schema:
                 type: string
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -291,6 +309,8 @@ paths:
                     type: array
                     items:
                       type: object
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -474,6 +494,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -502,6 +524,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':

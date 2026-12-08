@@ -393,6 +393,18 @@ func TestAssetRepo_Search(t *testing.T) {
 			wantErr: nil,
 		},
 		{
+			name:    "unknown cursor",
+			seeds:   asset.List{a1f},
+			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{After: new(usecasex.Cursor(id.NewAssetID().String())), First: new(int64(1))}.Wrap()},
+			wantErr: repo.ErrInvalidCursor,
+		},
+		{
+			name:    "malformed cursor",
+			seeds:   asset.List{a1f},
+			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{After: new(usecasex.Cursor("malformed")), First: new(int64(1))}.Wrap()},
+			wantErr: repo.ErrInvalidCursor,
+		},
+		{
 			name: "success content type filter",
 			seeds: asset.List{
 				a1f,
