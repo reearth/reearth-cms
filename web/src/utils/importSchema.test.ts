@@ -1867,6 +1867,138 @@ describe("Test import schema", () => {
     });
   });
 
+  // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+  describe("Legacy geometry fields with a JSON-string default (as the server exports them)", () => {
+    const COMMON_SCHEMA_FIELD: Pick<
+      ImportSchemaField,
+      "title" | "description" | "x-required" | "x-unique"
+    > = {
+      title: "test",
+      description: "test",
+      "x-required": false,
+      "x-unique": false,
+    };
+
+    const POINT_STRING: string = JSON.stringify(Test.GEO_JSON_POINT);
+    const LINE_STRING_STRING: string = JSON.stringify(Test.GEO_JSON_LINE_STRING);
+
+    // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+    describe("[Pass case] String default is parsed into GeoJSON", () => {
+      test.each<{ name: string; setup: Record<string, unknown>; expectedDefaultValue: unknown }>([
+        {
+          name: "GeometryObject single",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryObject,
+            "x-multiple": false,
+            "x-geoSupportedTypes": ["POINT"],
+            "x-defaultValue": POINT_STRING,
+          },
+          expectedDefaultValue: Test.GEO_JSON_POINT,
+        },
+        {
+          name: "GeometryObject multiple",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryObject,
+            "x-multiple": true,
+            "x-geoSupportedTypes": ["POINT"],
+            "x-defaultValue": [POINT_STRING],
+          },
+          expectedDefaultValue: [Test.GEO_JSON_POINT],
+        },
+        {
+          name: "GeometryEditor single",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryEditor,
+            "x-multiple": false,
+            "x-geoSupportedType": "POINT",
+            "x-defaultValue": POINT_STRING,
+          },
+          expectedDefaultValue: Test.GEO_JSON_POINT,
+        },
+        {
+          name: "GeometryEditor multiple",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryEditor,
+            "x-multiple": true,
+            "x-geoSupportedType": "POINT",
+            "x-defaultValue": [POINT_STRING],
+          },
+          expectedDefaultValue: [Test.GEO_JSON_POINT],
+        },
+        {
+          name: "GeometryEditor ANY multiple",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryEditor,
+            "x-multiple": true,
+            "x-geoSupportedType": "ANY",
+            "x-defaultValue": [POINT_STRING, LINE_STRING_STRING],
+          },
+          expectedDefaultValue: [Test.GEO_JSON_POINT, Test.GEO_JSON_LINE_STRING],
+        },
+      ])("$name", ({ setup, expectedDefaultValue }) => {
+        const validation = ImportSchemaUtils.validateSchemaFromJSON({
+          properties: { testField: { ...COMMON_SCHEMA_FIELD, ...setup } as ImportSchemaField },
+        });
+
+        expect(validation.isValid).toBe(true);
+
+        if (!validation.isValid) return;
+
+        expect(validation.data.properties.testField["x-defaultValue"]).toEqual(
+          expectedDefaultValue,
+        );
+      });
+    });
+
+    // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+    describe("[Fail case] String default is still validated", () => {
+      test.each<{ name: string; setup: Record<string, unknown> }>([
+        {
+          name: "GeometryObject with a string that isn't JSON",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryObject,
+            "x-multiple": false,
+            "x-geoSupportedTypes": ["POINT"],
+            "x-defaultValue": "{ not json",
+          },
+        },
+        {
+          name: "GeometryEditor multiple with a string that isn't JSON",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryEditor,
+            "x-multiple": true,
+            "x-geoSupportedType": "POINT",
+            "x-defaultValue": ["{ not json"],
+          },
+        },
+        {
+          name: "GeometryObject with a LineString string on a POINT-only field",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryObject,
+            "x-multiple": false,
+            "x-geoSupportedTypes": ["POINT"],
+            "x-defaultValue": LINE_STRING_STRING,
+          },
+        },
+        {
+          name: "GeometryEditor with a LineString string on a POINT field",
+          setup: {
+            "x-fieldType": ExportSchemaFieldType.GeometryEditor,
+            "x-multiple": false,
+            "x-geoSupportedType": "POINT",
+            "x-defaultValue": LINE_STRING_STRING,
+          },
+        },
+      ])("$name", ({ setup }) => {
+        const validation = ImportSchemaUtils.validateSchemaFromJSON({
+          properties: { testField: { ...COMMON_SCHEMA_FIELD, ...setup } as ImportSchemaField },
+        });
+
+        expect(validation.isValid).toBe(false);
+      });
+    });
+  });
+
   describe("Test getUIMetadata method", () => {
     test.each([
       {
