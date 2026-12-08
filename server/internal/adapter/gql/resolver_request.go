@@ -42,7 +42,7 @@ func (r *mutationResolver) CreateRequest(ctx context.Context, input gqlmodel.Cre
 		ProjectID:   pid,
 		Title:       input.Title,
 		Description: input.Description,
-		State:       new(request.StateFrom(input.State.String())),
+		State:       gqlmodel.FromRequestState(input.State),
 		Reviewers:   reviewers,
 		Items:       items,
 	}
@@ -83,7 +83,7 @@ func (r *mutationResolver) UpdateRequest(ctx context.Context, input gqlmodel.Upd
 		RequestID:   rid,
 		Title:       input.Title,
 		Description: input.Description,
-		State:       new(request.StateFrom(input.State.String())),
+		State:       gqlmodel.FromRequestState(input.State),
 		Reviewers:   reviewers,
 		Items:       items,
 	}
