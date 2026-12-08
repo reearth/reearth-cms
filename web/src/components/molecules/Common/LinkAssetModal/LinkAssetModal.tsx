@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useRef, useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import Icon from "@reearth-cms/components/atoms/Icon";
@@ -77,7 +77,7 @@ const LinkAssetModal: React.FC<Props> = ({
   onUploadAndLink,
 }) => {
   const t = useT();
-  const resetFlag = useRef(false);
+  const [searchKey, setSearchKey] = useState(0);
 
   const options: OptionConfig = useMemo(
     () => ({
@@ -95,7 +95,7 @@ const LinkAssetModal: React.FC<Props> = ({
         onSearch={(value: string) => {
           onSearchTerm?.(value);
         }}
-        key={+resetFlag.current}
+        key={searchKey}
       />
     ),
   };
@@ -220,7 +220,7 @@ const LinkAssetModal: React.FC<Props> = ({
       onCancel={onLinkAssetModalCancel}
       afterClose={() => {
         onSearchTerm?.();
-        resetFlag.current = !resetFlag.current;
+        setSearchKey(prev => prev + 1);
       }}
       footer={[
         <UploadAsset

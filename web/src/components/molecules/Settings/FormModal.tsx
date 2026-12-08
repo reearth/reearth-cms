@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import type { Rule } from "@reearth-cms/components/atoms/Form";
@@ -48,7 +48,8 @@ const FormModal: React.FC<Props> = ({
 }) => {
   const t = useT();
   const [form] = Form.useForm<FormValues>();
-  const [extraOpen, setExtraOpen] = useState(false);
+  const selectedType = Form.useWatch("type", form);
+  const extraOpen = selectedType === "URL" || selectedType === "CESIUM_ION";
   const { TileTypeFormat, TerrainTypeFormat } = useSettings();
 
   const options = useMemo(() => {
@@ -72,11 +73,6 @@ const FormModal: React.FC<Props> = ({
         }
       })();
       form.setFieldValue("type", value);
-      if (value === "URL" || value === "CESIUM_ION") {
-        setExtraOpen(true);
-      } else {
-        setExtraOpen(false);
-      }
     }
   }, [form, index, isTile, open, options, terrains, tiles]);
 
@@ -95,14 +91,6 @@ const FormModal: React.FC<Props> = ({
   const handleClose = useCallback(() => {
     onClose();
   }, [onClose]);
-
-  const handleSelect = useCallback((value: string) => {
-    if (value === "URL" || value === "CESIUM_ION") {
-      setExtraOpen(true);
-    } else {
-      setExtraOpen(false);
-    }
-  }, []);
 
   const handleSubmit = useCallback(async () => {
     const values = await form.validateFields();
@@ -178,7 +166,7 @@ const FormModal: React.FC<Props> = ({
       ]}>
       <Form form={form} layout="vertical">
         <Form.Item name="type" label={isTile ? t("Tiles type") : t("Terrain type")}>
-          <Select options={options} onSelect={handleSelect} />
+          <Select options={options} />
         </Form.Item>
         {extraOpen ? (
           isTile ? (

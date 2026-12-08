@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { Key, Dispatch, SetStateAction } from "react";
-import React, { useMemo, useState, useRef, useCallback, useEffect } from "react";
+import React, { useMemo, useState, useRef, useCallback } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import CustomTag from "@reearth-cms/components/atoms/CustomTag";
@@ -148,7 +148,7 @@ const ContentTable: React.FC<Props> = ({
           ? "ascend"
           : "descend"
         : null,
-    [currentView?.sort?.direction, currentView.sort?.field.type],
+    [currentView.sort],
   );
 
   const actionsColumns: ExtendedColumns[] = useMemo(
@@ -357,17 +357,15 @@ const ContentTable: React.FC<Props> = ({
     ],
   );
 
-  const defaultFilterValues = useRef<DefaultFilterValueType[]>([]);
+  const [defaultFilterValues, setDefaultFilterValues] = useState<DefaultFilterValueType[]>([]);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const [filters, setFilters] = useState<DropdownFilterType[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<DropdownFilterType>();
   const filterRemove = useCallback(
     (index: number) => {
-      setFilters(prev => {
-        prev.splice(index, 1);
-        return prev;
-      });
-      defaultFilterValues.current.splice(index, 1);
+      setFilters(prev => prev.filter((_, i) => i !== index));
+      setDefaultFilterValues(prev => prev.filter((_, i) => i !== index));
       const currentFilters =
         currentView.filter && currentView.filter.and ? [...currentView.filter.and.conditions] : [];
       currentFilters.splice(index, 1);
@@ -376,7 +374,16 @@ const ContentTable: React.FC<Props> = ({
     [currentView.filter, onFilterChange],
   );
 
-  useEffect(() => {
+  // Rebuild the filter dropdowns from the view whenever the view filter or the columns change
+  // (adjusting state during render instead of in an effect).
+  const members = currentWorkspace?.members;
+  const filterSourceDeps = [currentView.filter, contentTableColumns, actionsColumns, members];
+  const [prevFilterSourceDeps, setPrevFilterSourceDeps] = useState<unknown[]>();
+  if (
+    !prevFilterSourceDeps ||
+    filterSourceDeps.some((dep, i) => !Object.is(dep, prevFilterSourceDeps[i]))
+  ) {
+    setPrevFilterSourceDeps(filterSourceDeps);
     if (currentView.filter && currentView.filter.and && contentTableColumns) {
       const newFilters: DropdownFilterType[] = [];
       const newDefaultValues: DefaultFilterValueType[] = [];
@@ -397,7 +404,6 @@ const ContentTable: React.FC<Props> = ({
         });
         if (column) {
           const { dataIndex, title, type, typeProperty, required, multiple } = column;
-          const members = currentWorkspace?.members;
           if (
             dataIndex &&
             title &&
@@ -422,13 +428,13 @@ const ContentTable: React.FC<Props> = ({
         }
       }
       setFilters(newFilters);
-      defaultFilterValues.current = newDefaultValues;
+      setDefaultFilterValues(newDefaultValues);
     } else {
       setFilters([]);
-      defaultFilterValues.current = [];
+      setDefaultFilterValues([]);
     }
-    isFilterOpen.current = false;
-  }, [currentView.filter, contentTableColumns, actionsColumns, currentWorkspace?.members]);
+    setIsFilterOpen(false);
+  }
 
   const isFilter = useRef<boolean>(true);
   const [controlMenuOpen, setControlMenuOpen] = useState(false);
@@ -490,9 +496,9 @@ const ContentTable: React.FC<Props> = ({
           handleOptionsOpenChange(false);
           if (isFromMenu) {
             setConditionMenuOpen(true);
-            isFilterOpen.current = false;
+            setIsFilterOpen(false);
           } else {
-            isFilterOpen.current = true;
+            setIsFilterOpen(true);
           }
         }
       };
@@ -525,6 +531,10 @@ const ContentTable: React.FC<Props> = ({
     [contentTableColumns, currentWorkspace?.members, handleOptionsOpenChange],
   );
 
+  const defaultItems = getOptions(false);
+  const [items, setItems] = useState<MenuProps["items"]>(defaultItems);
+  const [inputValue, setInputValue] = useState("");
+
   const toolBarItemClick = useCallback(
     ({ key }: { key: string }) => {
       setInputValue("");
@@ -549,11 +559,6 @@ const ContentTable: React.FC<Props> = ({
     },
     [getOptions, optionsOpen],
   );
-
-  const isFilterOpen = useRef(false);
-  const defaultItems = getOptions(false);
-  const [items, setItems] = useState<MenuProps["items"]>(defaultItems);
-  const [inputValue, setInputValue] = useState("");
 
   const sharedProps = useMemo(
     () => ({
@@ -594,10 +599,10 @@ const ContentTable: React.FC<Props> = ({
                 <FilterDropdown
                   key={index}
                   filter={filter}
-                  defaultValue={defaultFilterValues.current[index]}
+                  defaultValue={defaultFilterValues[index]}
                   index={index}
                   filterRemove={filterRemove}
-                  isFilterOpen={isFilterOpen.current}
+                  isFilterOpen={isFilterOpen}
                   currentView={currentView}
                   setCurrentView={setCurrentView}
                   onFilterChange={onFilterChange}
@@ -623,9 +628,11 @@ const ContentTable: React.FC<Props> = ({
     }),
     [
       currentView,
+      defaultFilterValues,
       defaultItems,
       filterRemove,
       filters,
+      isFilterOpen,
       modelKey,
       onFilterChange,
       onSearchTerm,

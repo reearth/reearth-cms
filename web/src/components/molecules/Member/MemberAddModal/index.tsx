@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { ReactNode } from "react";
-import React, { useCallback, useState, useEffect, useRef } from "react";
+import React, { useCallback, useState, useMemo, useRef } from "react";
 
 import AutoComplete from "@reearth-cms/components/atoms/AutoComplete";
 import Button from "@reearth-cms/components/atoms/Button";
@@ -39,20 +39,13 @@ const MemberAddModal: React.FC<Props> = ({
 }) => {
   const t = useT();
   const [form] = Form.useForm<FormValues>();
-  const [options, setOptions] = useState<
-    {
-      value: string;
-      user: User;
-      label: ReactNode;
-    }[]
-  >([]);
   const [isResultOpen, setIsResultOpen] = useState(false);
   const [searchedUsers, setSearchedUsers] = useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
 
   const resultClear = useCallback(() => {
     setIsResultOpen(false);
-    setOptions([]);
+    setSearchedUsers([]);
   }, []);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -94,9 +87,9 @@ const MemberAddModal: React.FC<Props> = ({
     [onUserSearch, setSearchedUsers, workspaceUserMembers, selectedUsers, resultClear],
   );
 
-  useEffect(() => {
-    if (searchedUsers.length) {
-      const options = searchedUsers.map(user => ({
+  const options = useMemo<{ value: string; user: User; label: ReactNode }[]>(
+    () =>
+      searchedUsers.map(user => ({
         value: user.id,
         user,
         label: (
@@ -106,12 +99,9 @@ const MemberAddModal: React.FC<Props> = ({
             </UserInfo>
           </UserWrapper>
         ),
-      }));
-      setOptions(options);
-    } else {
-      setOptions([]);
-    }
-  }, [searchedUsers]);
+      })),
+    [searchedUsers],
+  );
 
   const handleUserAdd = useCallback(
     (user: User) => {

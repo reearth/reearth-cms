@@ -86,6 +86,10 @@ const GeometryItem: React.FC<Props> = ({
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
 
+  const mapRef = useRef<Map | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const isInitRef = useRef(true);
+
   const [sketchType, setSketchType] = useState<DrawType>();
   const drawRef = useRef<Draw | null>(null);
 
@@ -120,7 +124,9 @@ const GeometryItem: React.FC<Props> = ({
           .getCoordinates();
         const value = JSON.stringify({ type, coordinates }, null, 2);
         editorRef.current?.setValue(value);
-        setType();
+        // Equivalent to setType(): finish sketching and remove this interaction
+        setSketchType(undefined);
+        mapRef.current?.removeInteraction(draw);
       });
     }
   }, []);
@@ -256,6 +262,7 @@ const GeometryItem: React.FC<Props> = ({
   const [currentValue, setCurrentValue] = useState("");
   useEffect(() => {
     if (value === currentValue) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- typeCheck also notifies the parent via errorAdd/errorDelete, which cannot run during render
       typeCheck(value);
     }
     setCurrentValue(value ?? "");
@@ -280,8 +287,6 @@ const GeometryItem: React.FC<Props> = ({
     }
     return JSON.stringify(obj, null, 2);
   }, [supportedTypes]);
-
-  const mapRef = useRef<Map | null>(null);
 
   useEffect(() => {
     if (mapContainerRef.current) {
@@ -318,8 +323,6 @@ const GeometryItem: React.FC<Props> = ({
       };
     }
   }, []);
-
-  const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const [isSearching, setIsSearching] = useState(false);
 
@@ -418,8 +421,6 @@ const GeometryItem: React.FC<Props> = ({
       return;
     }
   }, []);
-
-  const isInitRef = useRef(true);
 
   const sketch = useCallback(
     (value: string) => {

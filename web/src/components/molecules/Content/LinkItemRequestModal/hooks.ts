@@ -11,7 +11,6 @@ export default (
   requestModalPageSize: number,
   onChange: (value: Request, items: RequestItem[]) => Promise<void>,
 ) => {
-  const resetFlag = useRef(false);
   const selectedRequest = useRef<Request | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string>();
   const [isDisabled, setIsDisabled] = useState(true);
@@ -52,5 +51,5 @@ export default (
     }
   }, [items, onChange, onLinkItemRequestModalCancel]);
 
-  return { pagination, submit, resetFlag, selectedRequestId, select, isDisabled, isLoading };
+  return { pagination, submit, selectedRequestId, select, isDisabled, isLoading };
 };

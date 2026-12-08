@@ -60,15 +60,17 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
   onUpdate,
 }) => {
   const t = useT();
-  const [selectedModelId, setSelectedModelId] = useState<string>();
+  const [selectedModelId, setSelectedModelId] = useState<string | undefined>(
+    selectedField?.typeProperty?.modelId,
+  );
   const schemaIdRef = useRef<string | null>(null);
   const [modelForm] = Form.useForm();
   const [field1Form] = Form.useForm();
   const [field2Form] = Form.useForm();
   const [currentStep, setCurrentStep] = useState(0);
-  const [numSteps, setNumSteps] = useState(1);
+  const [numSteps, setNumSteps] = useState(selectedField?.typeProperty?.correspondingField ? 2 : 1);
   const [activeTab, setActiveTab] = useState<FieldModalTabs>("settings");
-  const [isDisabled, setIsDisabled] = useState(true);
+  const [isDisabled, setIsDisabled] = useState(!selectedField);
   const isDisabledCache = useRef<boolean>(true);
   const prevFieldKey = useRef<{ key: string; isSuccess: boolean } | null>(null);
   const prevCorrespondingKey = useRef<{ key: string; isSuccess: boolean } | null>(null);
@@ -77,7 +79,7 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
   const changedKeys = useRef(new Set<string>());
 
   const formValidate = useCallback(
-    async (form: FormInstance) => {
+    async (form: FormInstance): Promise<boolean> => {
       if (
         form.getFieldValue("model") ||
         (form.getFieldValue("title") && form.getFieldValue("key"))
@@ -86,13 +88,12 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
           await form.validateFields();
         } catch (e) {
           if ((e as ValidateErrorEntity).errorFields.length > 0) {
-            setIsDisabled(true);
-            return;
+            return true;
           }
         }
-        setIsDisabled(currentStep === numSteps && changedKeys.current.size === 0);
+        return currentStep === numSteps && changedKeys.current.size === 0;
       } else {
-        setIsDisabled(true);
+        return true;
       }
     },
     [currentStep, numSteps],
@@ -117,23 +118,32 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
   const SettingValues = Form.useWatch([], modelForm);
   useEffect(() => {
     if (currentStep === 0) {
-      formValidate(modelForm);
+      formValidate(modelForm).then(setIsDisabled);
     }
   }, [modelForm, SettingValues, formValidate, currentStep]);
 
   const FieldValues = Form.useWatch([], field1Form);
   useEffect(() => {
     if (currentStep === 1) {
-      formValidate(field1Form);
+      formValidate(field1Form).then(setIsDisabled);
     }
   }, [field1Form, FieldValues, formValidate, currentStep]);
 
   const CorrespondingValues = Form.useWatch([], field2Form);
   useEffect(() => {
     if (currentStep === 2) {
-      formValidate(field2Form);
+      formValidate(field2Form).then(setIsDisabled);
     }
   }, [field2Form, CorrespondingValues, formValidate, currentStep]);
+
+  // Sync local state with the selected field while rendering (instead of in an effect).
+  const [prevSelectedField, setPrevSelectedField] = useState(selectedField);
+  if (prevSelectedField !== selectedField) {
+    setPrevSelectedField(selectedField);
+    setSelectedModelId(selectedField?.typeProperty?.modelId);
+    setNumSteps(selectedField?.typeProperty?.correspondingField ? 2 : 1);
+    setIsDisabled(!selectedField);
+  }
 
   useEffect(() => {
     modelForm.setFieldsValue({
@@ -141,16 +151,13 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
       direction: selectedField?.typeProperty?.correspondingField ? 2 : 1,
     });
 
-    setSelectedModelId(selectedField?.typeProperty?.modelId);
     schemaIdRef.current = selectedField?.typeProperty?.schema?.id ?? null;
-    setNumSteps(selectedField?.typeProperty?.correspondingField ? 2 : 1);
-    setIsDisabled(!selectedField);
     field1Form.setFieldsValue(selectedField);
     defaultFieldValues.current = selectedField ?? null;
     field2Form.setFieldsValue(selectedField?.typeProperty?.correspondingField);
     defaultCorrespondingValues.current = selectedField?.typeProperty?.correspondingField ?? null;
     changedKeys.current.clear();
-  }, [modelForm, selectedField, field1Form, field2Form, setNumSteps, setSelectedModelId]);
+  }, [modelForm, selectedField, field1Form, field2Form]);
 
   const initialValues: FormValues = useMemo(
     () => ({
@@ -286,20 +293,23 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
   const handleSecondField = useCallback(async () => {
     try {
       const fields2Values = await field2Form.validateFields();
-      field1FormValues.typeProperty = {
-        reference: {
-          modelId: selectedModelId ?? "",
-          schemaId: schemaIdRef.current ?? "",
-          correspondingField: {
-            ...fields2Values,
-            fieldId: selectedField?.typeProperty?.correspondingField?.id,
+      const values: FormValues = {
+        ...field1FormValues,
+        typeProperty: {
+          reference: {
+            modelId: selectedModelId ?? "",
+            schemaId: schemaIdRef.current ?? "",
+            correspondingField: {
+              ...fields2Values,
+              fieldId: selectedField?.typeProperty?.correspondingField?.id,
+            },
           },
         },
       };
       if (selectedField) {
-        await onUpdate({ ...field1FormValues, fieldId: selectedField.id });
+        await onUpdate({ ...values, fieldId: selectedField.id });
       } else {
-        await onSubmit(field1FormValues);
+        await onSubmit(values);
       }
       onClose();
     } catch (e) {

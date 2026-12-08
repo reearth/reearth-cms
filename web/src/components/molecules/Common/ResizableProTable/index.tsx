@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import styled from "@emotion/styled";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { ProColumns, ProTableProps, ParamsType } from "@reearth-cms/components/atoms/ProTable";
 import ProTable from "@reearth-cms/components/atoms/ProTable";
@@ -31,11 +31,15 @@ const ResizableProTable: React.FC<Props> = ({
     columns ?? [],
   );
 
-  useEffect(() => {
+  const [prevColumns, setPrevColumns] = useState(columns);
+
+  // Reset resized columns when the columns prop changes (adjust state during render)
+  if (columns !== prevColumns) {
+    setPrevColumns(columns);
     if (columns) {
       setResizableColumns(columns);
     }
-  }, [columns, setResizableColumns]);
+  }
 
   const handleResize = useCallback(
     (index: number) =>
@@ -63,17 +67,8 @@ const ResizableProTable: React.FC<Props> = ({
     [handleResize, resizableColumns],
   );
 
-  const [isRowSelected, setIsRowSelected] = useState(false);
-
-  useEffect(() => {
-    if (typeof rowSelection !== "boolean") {
-      if (rowSelection?.selectedRowKeys?.length) {
-        setIsRowSelected(true);
-      } else {
-        setIsRowSelected(false);
-      }
-    }
-  }, [rowSelection]);
+  const isRowSelected =
+    typeof rowSelection !== "boolean" && !!rowSelection?.selectedRowKeys?.length;
 
   return (
     <StyledProTable

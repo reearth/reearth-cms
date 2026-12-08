@@ -38,8 +38,8 @@ const RequestSidebarWrapper: React.FC<Props> = ({
   const [viewReviewers, toggleViewReviewers] = useState<boolean>(false);
 
   const defaultValue = useMemo(() => {
-    return currentRequest?.reviewers.map(reviewer => reviewer.id);
-  }, [currentRequest?.reviewers]);
+    return currentRequest.reviewers.map(reviewer => reviewer.id);
+  }, [currentRequest.reviewers]);
 
   const reviewers: { label: string; value: string }[] = useMemo(() => {
     return workspaceUserMembers.map(member => ({
@@ -57,7 +57,7 @@ const RequestSidebarWrapper: React.FC<Props> = ({
   }, []);
 
   const handleSubmit: FocusEventHandler<HTMLElement> | undefined = useCallback(async () => {
-    const requestId = currentRequest?.id;
+    const requestId = currentRequest.id;
     const isEqual =
       JSON.stringify([...defaultValue].sort()) === JSON.stringify([...selectedReviewers].sort());
     if (!requestId || selectedReviewers.length === 0 || isEqual) {
@@ -68,9 +68,9 @@ const RequestSidebarWrapper: React.FC<Props> = ({
     try {
       await onRequestUpdate({
         requestId: requestId,
-        title: currentRequest?.title,
-        description: currentRequest?.description,
-        state: currentRequest?.state,
+        title: currentRequest.title,
+        description: currentRequest.description,
+        state: currentRequest.state,
         reviewersId: selectedReviewers,
       });
     } catch (error) {
@@ -79,10 +79,10 @@ const RequestSidebarWrapper: React.FC<Props> = ({
       hideViewReviewers();
     }
   }, [
-    currentRequest?.description,
-    currentRequest?.id,
-    currentRequest?.state,
-    currentRequest?.title,
+    currentRequest.description,
+    currentRequest.id,
+    currentRequest.state,
+    currentRequest.title,
     defaultValue,
     hideViewReviewers,
     onRequestUpdate,

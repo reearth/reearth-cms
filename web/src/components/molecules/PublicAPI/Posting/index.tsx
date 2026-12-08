@@ -69,9 +69,11 @@ const PostingEditor: React.FC<EditorProps> = ({
   }, [form, initialValues]);
 
   // Re-baseline the origins editor whenever the saved value changes (e.g. after a successful save).
-  useEffect(() => {
+  const [prevSavedOrigins, setPrevSavedOrigins] = useState(savedOrigins);
+  if (savedOrigins !== prevSavedOrigins) {
+    setPrevSavedOrigins(savedOrigins);
     setOrigins(savedOrigins);
-  }, [savedOrigins]);
+  }
 
   const savedOriginsSet = useMemo<Set<string>>(() => new Set<string>(savedOrigins), [savedOrigins]);
 

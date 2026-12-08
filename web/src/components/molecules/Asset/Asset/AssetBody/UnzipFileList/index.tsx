@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { Key } from "rc-table/lib/interface";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import CopyButton from "@reearth-cms/components/atoms/CopyButton";
 import Icon from "@reearth-cms/components/atoms/Icon";
@@ -33,12 +33,7 @@ const UnzipFileList: React.FC<Props> = ({
   const t = useT();
 
   const [selectedKeys, setSelectedKeys] = useState<FileNode["key"][]>([]);
-  const [treeData, setTreeData] = useState<FileNode[]>();
-
-  useEffect(() => {
-    const data = generateAssetTreeData(file);
-    setTreeData(data);
-  }, [file]);
+  const treeData = useMemo(() => generateAssetTreeData(file), [file]);
 
   const previewFile = useCallback(
     (path: string) => {

@@ -45,19 +45,16 @@ const FormModal: React.FC<Props> = ({
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const values = Form.useWatch<FormType | undefined>([], form);
+  const isUnchanged =
+    data?.name === values?.name &&
+    data?.description === values?.description &&
+    data?.key === values?.key;
   useEffect(() => {
     if (timeout.current) {
       clearTimeout(timeout.current);
       timeout.current = null;
     }
-    if (
-      data?.name === values?.name &&
-      data?.description === values?.description &&
-      data?.key === values?.key
-    ) {
-      setIsDisabled(true);
-      return;
-    }
+    if (isUnchanged) return;
     const validate = () => {
       form
         .validateFields()
@@ -70,11 +67,10 @@ const FormModal: React.FC<Props> = ({
         clearTimeout(timeout.current);
       }
     };
-  }, [data, form, values]);
+  }, [form, isUnchanged, values]);
 
   useEffect(() => {
     if (open) {
-      setIsDisabled(true);
       if (data) {
         form.setFieldsValue(data);
       } else {
@@ -194,7 +190,7 @@ const FormModal: React.FC<Props> = ({
           type="primary"
           loading={isLoading}
           onClick={handleSubmit}
-          disabled={isDisabled}>
+          disabled={isDisabled || isUnchanged}>
           {t("OK")}
         </Button>,
       ]}>

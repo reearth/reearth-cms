@@ -56,15 +56,17 @@ const ProjectCreationModal: React.FC<Props> = ({
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const values = Form.useWatch<FormValues | undefined>([], form);
+  const isEmpty = !values?.name && !values?.alias;
+  // Disable submit as soon as both fields are cleared (adjust state during render)
+  if (isEmpty && !isDisabled) {
+    setIsDisabled(true);
+  }
   useEffect(() => {
     if (timeout.current) {
       clearTimeout(timeout.current);
       timeout.current = null;
     }
-    if (!values?.name && !values?.alias) {
-      setIsDisabled(true);
-      return;
-    }
+    if (isEmpty) return;
     const validate = () => {
       form
         .validateFields()
@@ -77,7 +79,7 @@ const ProjectCreationModal: React.FC<Props> = ({
         clearTimeout(timeout.current);
       }
     };
-  }, [form, values]);
+  }, [form, isEmpty, values]);
 
   const handleNameChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

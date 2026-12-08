@@ -35,12 +35,13 @@ const Geo3dViewer: React.FC<Props> = ({
     }
   }, [setAssetUrl, url]);
 
-  const resource = useMemo(async () => {
-    return new Resource({
-      url: url,
-      headers: isAssetPublic ? {} : await getHeader(),
-    });
-  }, [getHeader, isAssetPublic, url]);
+  const resource = useMemo(
+    () =>
+      Promise.resolve(isAssetPublic ? {} : getHeader()).then(
+        headers => new Resource({ url: url, headers }),
+      ),
+    [getHeader, isAssetPublic, url],
+  );
 
   return (
     <ResiumViewer viewerRef={viewerRef} workspaceSettings={workspaceSettings}>

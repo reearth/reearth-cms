@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import Switch from "@reearth-cms/components/atoms/Switch";
@@ -26,13 +26,15 @@ const RequestOptions: React.FC<Props> = ({
   onProjectRequestRolesUpdate,
 }) => {
   const t = useT();
-  const [requestRoles, setRequestRoles] = useState<Role[]>([]);
+  const [requestRoles, setRequestRoles] = useState<Role[]>(initialRequestRoles);
+  const [prevInitialRequestRoles, setPrevInitialRequestRoles] = useState(initialRequestRoles);
   const [isLoading, setIsLoading] = useState(false);
   const [isDisabled, setIsDisabled] = useState(true);
 
-  useEffect(() => {
+  if (prevInitialRequestRoles !== initialRequestRoles) {
+    setPrevInitialRequestRoles(initialRequestRoles);
     setRequestRoles(initialRequestRoles);
-  }, [initialRequestRoles]);
+  }
 
   const handleChange = useCallback(
     (isChecked: boolean, role: Role) => {

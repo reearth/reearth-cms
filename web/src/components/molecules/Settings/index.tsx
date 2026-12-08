@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import Divider from "@reearth-cms/components/atoms/Divider";
@@ -40,16 +40,17 @@ const Settings: React.FC<Props> = ({
   const t = useT();
 
   const [open, setOpen] = useState(false);
-  const [settings, setSettings] = useState<WorkspaceSettings>();
-  const [isDisabled, setIsDisabled] = useState(true);
-
-  useEffect(() => {
+  const [settings, setSettings] = useState<WorkspaceSettings | undefined>(workspaceSettings);
+  const [prevWorkspaceSettings, setPrevWorkspaceSettings] = useState(workspaceSettings);
+  if (prevWorkspaceSettings !== workspaceSettings) {
+    setPrevWorkspaceSettings(workspaceSettings);
     setSettings(workspaceSettings);
-  }, [workspaceSettings]);
+  }
 
-  useEffect(() => {
-    setIsDisabled(JSON.stringify(workspaceSettings) === JSON.stringify(settings));
-  }, [workspaceSettings, settings]);
+  const isDisabled = useMemo(
+    () => JSON.stringify(workspaceSettings) === JSON.stringify(settings),
+    [workspaceSettings, settings],
+  );
 
   const tiles: TileInput[] = useMemo(() => {
     if (!settings?.tiles?.resources) return [];
@@ -61,19 +62,19 @@ const Settings: React.FC<Props> = ({
     return settings?.terrains?.resources?.map(resource => ({ terrain: resource }));
   }, [settings]);
 
-  const isTileRef = useRef(true);
-  const indexRef = useRef<undefined | number>(undefined);
+  const [isTile, setIsTile] = useState(true);
+  const [index, setIndex] = useState<number>();
 
   const onTileModalOpen = (index?: number) => {
     setOpen(true);
-    isTileRef.current = true;
-    indexRef.current = index;
+    setIsTile(true);
+    setIndex(index);
   };
 
   const onTerrainModalOpen = (index?: number) => {
     setOpen(true);
-    isTileRef.current = false;
-    indexRef.current = index;
+    setIsTile(false);
+    setIndex(index);
   };
 
   const onClose = useCallback(() => {
@@ -199,8 +200,8 @@ const Settings: React.FC<Props> = ({
           tiles={tiles}
           terrains={terrains}
           setSettings={setSettings}
-          isTile={isTileRef.current}
-          index={indexRef.current}
+          isTile={isTile}
+          index={index}
         />
       </ContentSection>
     </InnerContent>

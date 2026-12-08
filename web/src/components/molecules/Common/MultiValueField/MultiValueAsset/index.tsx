@@ -135,10 +135,7 @@ const MultiValueAsset: React.FC<Props> = ({
         <Button
           icon={<Icon icon="plus" />}
           type="primary"
-          onClick={() => {
-            if (!value) value = [];
-            onChange?.([...value, ""]);
-          }}>
+          onClick={() => onChange?.([...(value || []), ""])}>
           {t("New")}
         </Button>
       )}
