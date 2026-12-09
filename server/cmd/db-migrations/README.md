@@ -39,3 +39,16 @@ The dry run logs, per metadata item, each thread with its workspace and comment 
 ./db-migrations --cmd=metadata-item-threads           # dry run
 ./db-migrations --cmd=metadata-item-threads --wet-run # apply
 ```
+
+### reference-field-model
+
+Removes reference field values that point at an item of another model than the field's target model. Every version of every item is checked, and a field left without values is removed. Values in fields that no schema defines as a reference field are not touched.
+
+Values that point at an item that no longer exists (dangling) are counted but kept. Set `referenceFieldModelClearDangling` in `reference_field_model.go` to remove them too.
+
+The dry run prints, per project and in total, the number of wrong-model values, dangling values, item versions to update and items to update.
+
+```bash
+./db-migrations --cmd=reference-field-model           # dry run
+./db-migrations --cmd=reference-field-model --wet-run # apply
+```
