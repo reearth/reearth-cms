@@ -147,10 +147,8 @@ describe("SchemaPreviewStep", () => {
     );
     expect(headerCheckbox).toBeInTheDocument();
 
-    if (headerCheckbox) {
-      await user.click(headerCheckbox);
-      expect(props.onToggleAllFieldsHide).toHaveBeenCalled();
-    }
+    await user.click(headerCheckbox);
+    expect(props.onToggleAllFieldsHide).toHaveBeenCalled();
   });
 
   test("shows all checkboxes as checked when no fields are hidden", () => {

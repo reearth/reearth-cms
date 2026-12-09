@@ -244,6 +244,23 @@ describe("convertImportSchemaData", () => {
     });
   });
 
+  test("typeProperty for geometry with defaultValue", () => {
+    const defaultValue = { type: "Point" as const, coordinates: [139.7, 35.6] };
+    const properties: ImportSchema["properties"] = {
+      field: {
+        title: "Title",
+        "x-fieldType": ExportSchemaFieldType.Geometry,
+        "x-defaultValue": defaultValue,
+      },
+    };
+
+    const result = SchemaHelpers.convertImportSchemaData(properties, undefined);
+
+    expect(result[0].typeProperty).toEqual({
+      geometry: { defaultValue },
+    });
+  });
+
   test("typeProperty for bool", () => {
     const properties: ImportSchema["properties"] = {
       field: {

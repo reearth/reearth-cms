@@ -86,7 +86,7 @@ test("@smoke Tag metadata creating and updating has succeeded", async ({
   });
 
   await test.step("Update tag from edit view", async () => {
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     await expect(contentPage.tabPanel.getByText(tag2)).toBeVisible();
     await fieldEditorPage.tagOptionText(tag2).click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.tagOptionText(tag1));
@@ -205,7 +205,7 @@ test("Tag metadata editing has succeeded", async ({
   });
 
   await test.step("Verify tag removal and required field validation", async () => {
-    await contentPage.editButton.first().click();
+    await contentPage.openItem(contentPage.editButton.first());
     await expect(contentPage.tabPanel.getByText(tag2)).toBeHidden();
     await expect(contentPage.tabPanel.getByText(tag3)).toBeVisible();
     await contentPage.closeCircleLabel.locator("svg").hover();
