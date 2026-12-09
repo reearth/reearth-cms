@@ -66,7 +66,7 @@ test("@smoke Checkbox metadata creating and updating has succeeded", async ({
   });
 
   await test.step("Update checkbox from edit view to unchecked", async () => {
-    await contentPage.cellEditButton.click();
+    await contentPage.openItem(contentPage.cellEditButton);
     await expect(contentPage.fieldInput("checkbox1")).toBeChecked();
     await contentPage.fieldInput("checkbox1").uncheck();
     await contentPage.closeNotification();
@@ -153,7 +153,7 @@ test("Checkbox metadata editing has succeeded", async ({
   });
 
   await test.step("Add third value from edit view", async () => {
-    await contentPage.cellEditButtonByIndex(0).click();
+    await contentPage.openItem(contentPage.cellEditButtonByIndex(0));
     await expect(contentPage.checkboxByIndex(0)).not.toBeChecked();
     await expect(contentPage.checkboxByIndex(1)).toBeChecked();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.plusNewButton);

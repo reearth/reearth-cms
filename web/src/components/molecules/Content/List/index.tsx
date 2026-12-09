@@ -17,7 +17,6 @@ import ExperimentIcon from "@reearth-cms/components/molecules/ExperimentIcon";
 import type { Model } from "@reearth-cms/components/molecules/Model/types";
 import { ExportFormat } from "@reearth-cms/components/molecules/Model/types";
 import type { Request, RequestItem } from "@reearth-cms/components/molecules/Request/types";
-import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import type {
   ConditionInput,
   CurrentView,
@@ -26,6 +25,7 @@ import type {
 import { useT } from "@reearth-cms/i18n";
 import { ExportContentUtils } from "@reearth-cms/utils/exportContent";
 import { ImportContentUtils } from "@reearth-cms/utils/importContent";
+import { SchemaFieldUtils } from "@reearth-cms/utils/schemaField";
 import { AntdColor, AntdToken } from "@reearth-cms/utils/style";
 
 import type { Field } from "../../Schema/types";
@@ -156,14 +156,8 @@ const ContentListMolecule: React.FC<Props> = ({
     [exportContentLoading, totalCount],
   );
 
-  // TODO: count Geometry fields once the server's GeoJSON export supports them (follow-up to #2059).
   const getGeometryFieldsCount = useMemo(
-    () =>
-      model?.schema?.fields?.filter(
-        field =>
-          field.type === SchemaFieldType.GeometryEditor ||
-          field.type === SchemaFieldType.GeometryObject,
-      ).length ?? 0,
+    () => SchemaFieldUtils.countGeometryFields(model?.schema?.fields ?? []),
     [model?.schema?.fields],
   );
 
