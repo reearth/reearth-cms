@@ -43,12 +43,18 @@ const MemberAddModal: React.FC<Props> = ({
   const [searchedUsers, setSearchedUsers] = useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
 
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchId = useRef(0);
+
   const resultClear = useCallback(() => {
+    if (timeout.current) {
+      clearTimeout(timeout.current);
+      timeout.current = null;
+    }
+    searchId.current++;
     setIsResultOpen(false);
     setSearchedUsers([]);
   }, []);
-
-  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleMemberNameChange = useCallback(
     (value: string) => {
@@ -56,11 +62,13 @@ const MemberAddModal: React.FC<Props> = ({
         clearTimeout(timeout.current);
         timeout.current = null;
       }
+      const id = ++searchId.current;
       const search = async () => {
         setIsResultOpen(true);
         if (value.length > 2) {
           try {
             const users = await onUserSearch(value);
+            if (id !== searchId.current) return;
             const newUsers: User[] = [];
             users.forEach(user => {
               const isMember = !!workspaceUserMembers?.some(member => member.userId === user.id);
@@ -72,6 +80,7 @@ const MemberAddModal: React.FC<Props> = ({
             setSearchedUsers(newUsers);
           } catch (e) {
             console.error(e);
+            if (id !== searchId.current) return;
             setSearchedUsers([]);
           }
         } else {

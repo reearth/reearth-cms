@@ -50,10 +50,16 @@ const FormModal: React.FC<Props> = ({
     data?.description === values?.description &&
     data?.key === values?.key;
   // Require a fresh validation after the modal opens or the values return to their original state.
-  const [prevResetTrigger, setPrevResetTrigger] = useState({ open, isUnchanged });
-  if (prevResetTrigger.open !== open || prevResetTrigger.isUnchanged !== isUnchanged) {
-    setPrevResetTrigger({ open, isUnchanged });
-    if ((open && !prevResetTrigger.open) || isUnchanged) setIsDisabled(true);
+  const [prevResetTrigger, setPrevResetTrigger] = useState({ open, isUnchanged, data });
+  if (
+    prevResetTrigger.open !== open ||
+    prevResetTrigger.isUnchanged !== isUnchanged ||
+    prevResetTrigger.data !== data
+  ) {
+    setPrevResetTrigger({ open, isUnchanged, data });
+    if ((open && !prevResetTrigger.open) || isUnchanged || prevResetTrigger.data !== data) {
+      setIsDisabled(true);
+    }
   }
   useEffect(() => {
     if (timeout.current) {
@@ -73,7 +79,7 @@ const FormModal: React.FC<Props> = ({
         clearTimeout(timeout.current);
       }
     };
-  }, [form, isUnchanged, values]);
+  }, [data, form, isUnchanged, values]);
 
   useEffect(() => {
     if (open) {

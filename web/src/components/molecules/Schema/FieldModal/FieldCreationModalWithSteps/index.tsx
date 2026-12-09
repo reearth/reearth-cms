@@ -240,10 +240,11 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
 
   const modalReset = useCallback(() => {
     setCurrentStep(0);
-    setNumSteps(1);
-    setIsDisabled(true);
+    // Re-derive from the selected field so reopening with the same field keeps its step count.
+    setNumSteps(selectedField?.typeProperty?.correspondingField ? 2 : 1);
+    setIsDisabled(!selectedField);
     setField1FormValues(initialValues);
-  }, [initialValues, setCurrentStep]);
+  }, [initialValues, selectedField, setCurrentStep]);
 
   const handleAfterClose = useCallback(() => {
     formReset();

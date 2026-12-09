@@ -599,7 +599,7 @@ const ContentTable: React.FC<Props> = ({
             <StyledFilterSpace size={[0, 8]}>
               {filters.map((filter, index) => (
                 <FilterDropdown
-                  key={index}
+                  key={`${filter.id}-${index}`}
                   filter={filter}
                   defaultValue={defaultFilterValues[index]}
                   index={index}
