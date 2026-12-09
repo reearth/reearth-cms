@@ -6,6 +6,10 @@ ARG GITHUB_SHA
 ENV NODE_OPTIONS=$NODE_OPTIONS
 ENV GITHUB_SHA=$GITHUB_SHA
 
+# Node 26+ images no longer ship Yarn.
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install -g yarn@1.22.22
+
 RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=bind,source=yarn.lock,target=yarn.lock \
     --mount=type=cache,target=/root/.yarn,sharing=locked \
