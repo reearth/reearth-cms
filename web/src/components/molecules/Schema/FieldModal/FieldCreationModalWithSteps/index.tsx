@@ -87,7 +87,9 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
         try {
           await form.validateFields();
         } catch (e) {
-          if ((e as ValidateErrorEntity).errorFields.length > 0) {
+          // antd rejects with empty errorFields when validation is outdated; anything else blocks submit.
+          const errorFields = (e as ValidateErrorEntity | undefined)?.errorFields;
+          if (!errorFields || errorFields.length > 0) {
             return true;
           }
         }
@@ -117,23 +119,38 @@ const FieldCreationModalWithSteps: React.FC<Props> = ({
 
   const SettingValues = Form.useWatch([], modelForm);
   useEffect(() => {
-    if (currentStep === 0) {
-      formValidate(modelForm).then(setIsDisabled);
-    }
+    if (currentStep !== 0) return;
+    let cancelled = false;
+    formValidate(modelForm).then(disabled => {
+      if (!cancelled) setIsDisabled(disabled);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [modelForm, SettingValues, formValidate, currentStep]);
 
   const FieldValues = Form.useWatch([], field1Form);
   useEffect(() => {
-    if (currentStep === 1) {
-      formValidate(field1Form).then(setIsDisabled);
-    }
+    if (currentStep !== 1) return;
+    let cancelled = false;
+    formValidate(field1Form).then(disabled => {
+      if (!cancelled) setIsDisabled(disabled);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [field1Form, FieldValues, formValidate, currentStep]);
 
   const CorrespondingValues = Form.useWatch([], field2Form);
   useEffect(() => {
-    if (currentStep === 2) {
-      formValidate(field2Form).then(setIsDisabled);
-    }
+    if (currentStep !== 2) return;
+    let cancelled = false;
+    formValidate(field2Form).then(disabled => {
+      if (!cancelled) setIsDisabled(disabled);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [field2Form, CorrespondingValues, formValidate, currentStep]);
 
   // Sync local state with the selected field while rendering (instead of in an effect).

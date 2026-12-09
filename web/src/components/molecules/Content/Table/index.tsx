@@ -377,7 +377,7 @@ const ContentTable: React.FC<Props> = ({
   // Rebuild the filter dropdowns from the view whenever the view filter or the columns change
   // (adjusting state during render instead of in an effect).
   const members = currentWorkspace?.members;
-  const filterSourceDeps = [currentView.filter, contentTableColumns, actionsColumns, members];
+  const filterSourceDeps = [currentView.filter, contentTableColumns, members];
   const [prevFilterSourceDeps, setPrevFilterSourceDeps] = useState<unknown[]>();
   if (
     !prevFilterSourceDeps ||
@@ -549,12 +549,14 @@ const ContentTable: React.FC<Props> = ({
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setInputValue(e.target.value);
-      const reg = new RegExp(e.target.value, "i");
-      const result = getOptions(optionsOpen)?.filter(item => {
-        if (item && "label" in item && typeof item.label === "string") {
-          return reg.test(item.label);
-        }
-      });
+      const query = e.target.value.toLowerCase();
+      const result = getOptions(optionsOpen)?.filter(
+        item =>
+          !!item &&
+          "label" in item &&
+          typeof item.label === "string" &&
+          item.label.toLowerCase().includes(query),
+      );
       setItems(result);
     },
     [getOptions, optionsOpen],
