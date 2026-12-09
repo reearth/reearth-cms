@@ -744,6 +744,64 @@ func TestProject_Create(t *testing.T) {
 	}
 }
 
+func TestProject_Create_GeneratedAlias(t *testing.T) {
+	wid := accountdomain.NewWorkspaceID()
+	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
+	op := &usecase.Operator{
+		AcOperator: &accountusecase.Operator{
+			User:             new(u.ID()),
+			OwningWorkspaces: []accountdomain.WorkspaceID{wid},
+		},
+	}
+
+	tests := []struct {
+		name  string
+		alias *string
+	}{
+		{name: "omitted alias", alias: nil},
+		{name: "empty alias", alias: new("")},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := context.Background()
+			db := memory.New()
+			projectUC := NewProject(db, nil)
+
+			got, err := projectUC.Create(ctx, interfaces.CreateProjectParam{
+				WorkspaceID: wid,
+				Name:        new("P001"),
+				Alias:       tc.alias,
+			}, op)
+			require.NoError(t, err)
+			assert.Equal(t, "p-"+got.ID().String(), got.Alias())
+			assert.True(t, project.CheckAliasPattern(got.Alias()))
+
+			dbGot, err := db.Project.FindByID(ctx, got.ID())
+			require.NoError(t, err)
+			assert.Equal(t, got.Alias(), dbGot.Alias())
+		})
+	}
+
+	t.Run("two projects without alias in the same workspace", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		db := memory.New()
+		projectUC := NewProject(db, nil)
+
+		p1, err := projectUC.Create(ctx, interfaces.CreateProjectParam{WorkspaceID: wid, Name: new("P001")}, op)
+		require.NoError(t, err)
+		p2, err := projectUC.Create(ctx, interfaces.CreateProjectParam{WorkspaceID: wid, Name: new("P002")}, op)
+		require.NoError(t, err)
+
+		assert.Equal(t, "p-"+p1.ID().String(), p1.Alias())
+		assert.Equal(t, "p-"+p2.ID().String(), p2.Alias())
+	})
+}
+
 func TestProject_Update(t *testing.T) {
 	now := util.Now()
 	defer util.MockNow(now)()

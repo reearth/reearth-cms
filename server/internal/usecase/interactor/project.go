@@ -154,8 +154,9 @@ func (i *Project) Create(ctx context.Context, param interfaces.CreateProjectPara
 			WithPermission(i.authz(), rbac.ResourceProject, rbac.ActionCreate, param.WorkspaceID).
 			Transaction(),
 		func(ctx context.Context) (_ *project.Project, err error) {
+			pid := id.NewProjectID()
 			pb := project.New().
-				NewID().
+				ID(pid).
 				Workspace(param.WorkspaceID)
 			if param.Name != nil {
 				pb = pb.Name(*param.Name)
@@ -169,12 +170,14 @@ func (i *Project) Create(ctx context.Context, param interfaces.CreateProjectPara
 			if param.Readme != nil {
 				pb = pb.Readme(*param.Readme)
 			}
-			if param.Alias != nil {
-				if ok, _ := i.repos.Project.IsAliasAvailable(ctx, param.WorkspaceID, *param.Alias); !ok {
-					return nil, interfaces.ErrProjectAliasAlreadyUsed
-				}
-				pb = pb.Alias(*param.Alias)
+			alias := lo.FromPtr(param.Alias)
+			if alias == "" {
+				alias = "p-" + pid.String()
 			}
+			if ok, _ := i.repos.Project.IsAliasAvailable(ctx, param.WorkspaceID, alias); !ok {
+				return nil, interfaces.ErrProjectAliasAlreadyUsed
+			}
+			pb = pb.Alias(alias)
 			if len(param.RequestRoles) > 0 {
 				pb = pb.RequestRoles(param.RequestRoles)
 			} else {
