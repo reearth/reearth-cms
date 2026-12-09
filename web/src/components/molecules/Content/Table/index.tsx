@@ -377,7 +377,9 @@ const ContentTable: React.FC<Props> = ({
   // Rebuild the filter dropdowns from the view whenever the view filter or the columns change
   // (adjusting state during render instead of in an effect).
   const members = currentWorkspace?.members;
-  const filterSourceDeps = [currentView.filter, contentTableColumns, members];
+  // actionsColumns is only read for column metadata, which changes with `t` alone; depending on it
+  // directly would rebuild (and drop unapplied filters) whenever an action's loading state changes.
+  const filterSourceDeps = [currentView.filter, contentTableColumns, members, t];
   const [prevFilterSourceDeps, setPrevFilterSourceDeps] = useState<unknown[]>();
   if (
     !prevFilterSourceDeps ||
