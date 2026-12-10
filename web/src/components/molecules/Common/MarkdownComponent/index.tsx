@@ -9,7 +9,7 @@ import Dropdown from "@reearth-cms/components/atoms/Dropdown";
 import Icon from "@reearth-cms/components/atoms/Icon";
 import Tabs from "@reearth-cms/components/atoms/Tabs";
 import TextArea from "@reearth-cms/components/atoms/TextArea";
-import { getLicenseContent, license_options } from "@reearth-cms/data/license";
+import { getGroupedLicenseOptions, getLicenseContent } from "@reearth-cms/data/license";
 import { useT } from "@reearth-cms/i18n";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
@@ -33,15 +33,20 @@ const MarkdownComponent: React.FC<Props> = ({
   const t = useT();
 
   const items: MenuProps["items"] = useMemo(() => {
-    return license_options.map(option => ({
-      key: option.value,
-      label: option.label,
-      onClick: () => {
-        const value = getLicenseContent(option.value) ?? "";
-        onChooseLicenseTemplate?.(value);
-      },
+    return getGroupedLicenseOptions().map(group => ({
+      key: group.label,
+      type: "group",
+      label: t(group.label),
+      children: group.options.map(option => ({
+        key: option.value,
+        label: option.label,
+        onClick: () => {
+          const value = getLicenseContent(option.value) ?? "";
+          onChooseLicenseTemplate?.(value);
+        },
+      })),
     }));
-  }, [onChooseLicenseTemplate]);
+  }, [onChooseLicenseTemplate, t]);
 
   const tabBarExtraContent = useMemo(() => {
     return needsTemplate ? (

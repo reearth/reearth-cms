@@ -11,7 +11,7 @@ import TextArea from "@reearth-cms/components/atoms/TextArea";
 import Tooltip from "@reearth-cms/components/atoms/Tooltip";
 import { keyAutoFill, keyReplace } from "@reearth-cms/components/molecules/Common/Form/utils";
 import useHook from "@reearth-cms/components/molecules/ProjectSettings/hook";
-import { license_options, getLicenseContent } from "@reearth-cms/data/license";
+import { getGroupedLicenseOptions, getLicenseContent } from "@reearth-cms/data/license";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { useT } from "@reearth-cms/i18n";
 import { Constant } from "@reearth-cms/utils/constant";
@@ -173,12 +173,16 @@ const ProjectCreationModal: React.FC<Props> = ({
         </Form.Item>
         <Form.Item name="license" label={t("Project license")}>
           <Select>
-            {license_options?.map(option => (
-              <Select.Option key={option.value} value={getLicenseContent(option.value)}>
-                <Tooltip title={option.description}>
-                  <span>{option.label}</span>
-                </Tooltip>
-              </Select.Option>
+            {getGroupedLicenseOptions().map(group => (
+              <Select.OptGroup key={group.label} label={t(group.label)}>
+                {group.options.map(option => (
+                  <Select.Option key={option.value} value={getLicenseContent(option.value)}>
+                    <Tooltip title={t(option.description)}>
+                      <span>{option.label}</span>
+                    </Tooltip>
+                  </Select.Option>
+                ))}
+              </Select.OptGroup>
             ))}
           </Select>
         </Form.Item>
