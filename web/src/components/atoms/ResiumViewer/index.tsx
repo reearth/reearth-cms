@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
-import { Cesium3DTileFeature, JulianDate, Entity } from "cesium";
-import type { Property as CesiumProperty } from "cesium";
+import { Cesium3DTileFeature, CreditDisplay, JulianDate, Entity } from "cesium";
+import type { Credit, Property as CesiumProperty } from "cesium";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CesiumMovementEvent, RootEventTarget } from "resium";
 import { Viewer } from "resium";
@@ -13,6 +13,9 @@ import { useT } from "@reearth-cms/i18n";
 
 import { imageryGet, terrainGet } from "./provider";
 import { sortProperties } from "./sortProperty";
+
+// TODO: temporary for manual check — hides Cesium's built-in ion logo credit
+CreditDisplay.cesiumCredit = undefined as unknown as Credit;
 
 type Props = {
   viewerRef: CesiumViewerRef;
