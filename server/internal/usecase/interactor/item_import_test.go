@@ -125,3 +125,91 @@ func TestApplyDefaultValues(t *testing.T) {
 		})
 	}
 }
+
+func TestItemsParamsFrom_GeoFieldResolution(t *testing.T) {
+	t.Parallel()
+
+	geoType := func() *schema.TypeProperty {
+		return schema.NewGeometryObject(schema.GeometryObjectSupportedTypeList{schema.GeometryObjectSupportedTypePoint}).TypeProperty()
+	}
+
+	// buildPackage returns a package with:
+	//   - top-level: "name" (text), "location" (geometry, only when withTopLevelGeo),
+	//     "grp" (group) and "dup" (text)
+	//   - group schema: "nested_geo" (geometry) and "dup" (geometry)
+	//   - meta schema: "meta_geo" (geometry)
+	buildPackage := func(withTopLevelGeo bool) (*schema.Package, *schema.Field) {
+		ws, pid := accountdomain.NewWorkspaceID(), id.NewProjectID()
+		gid := id.NewGroupID()
+
+		groupSchema := schema.New().NewID().Workspace(ws).Project(pid).Fields([]*schema.Field{
+			schema.NewField(geoType()).NewID().Key(id.NewKey("nested_geo")).MustBuild(),
+			schema.NewField(geoType()).NewID().Key(id.NewKey("dup")).MustBuild(),
+		}).MustBuild()
+		metaSchema := schema.New().NewID().Workspace(ws).Project(pid).Fields([]*schema.Field{
+			schema.NewField(geoType()).NewID().Key(id.NewKey("meta_geo")).MustBuild(),
+		}).MustBuild()
+
+		var topGeo *schema.Field
+		fields := []*schema.Field{
+			schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("name")).MustBuild(),
+			schema.NewField(schema.NewGroup(gid).TypeProperty()).NewID().Key(id.NewKey("grp")).MustBuild(),
+			schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("dup")).MustBuild(),
+		}
+		if withTopLevelGeo {
+			topGeo = schema.NewField(geoType()).NewID().Key(id.NewKey("location")).MustBuild()
+			fields = append(fields, topGeo)
+		}
+		s := schema.New().NewID().Workspace(ws).Project(pid).Fields(fields).MustBuild()
+
+		return schema.NewPackage(s, metaSchema, map[id.GroupID]*schema.Schema{gid: groupSchema}, nil), topGeo
+	}
+
+	chunk := func() []map[string]any {
+		return []map[string]any{{
+			"type":       "Feature",
+			"geometry":   map[string]any{"type": "Point", "coordinates": []any{139.0, 35.0}},
+			"properties": map[string]any{"name": "a"},
+		}}
+	}
+
+	tests := []struct {
+		name            string
+		withTopLevelGeo bool
+		geoField        string
+		wantErr         bool
+	}{
+		{name: "top-level geometry field is resolved", withTopLevelGeo: true, geoField: "location"},
+		{name: "group-nested geometry field is rejected", withTopLevelGeo: true, geoField: "nested_geo", wantErr: true},
+		{name: "group-nested geometry field is rejected when top-level geometry is absent", geoField: "nested_geo", wantErr: true},
+		{name: "meta schema geometry field is rejected", withTopLevelGeo: true, geoField: "meta_geo", wantErr: true},
+		{name: "key colliding with a nested geometry field resolves to the top-level non-geometry field", withTopLevelGeo: true, geoField: "dup", wantErr: true},
+		{name: "unknown key is rejected", withTopLevelGeo: true, geoField: "missing", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			sp, topGeo := buildPackage(tt.withTopLevelGeo)
+			params, err := itemsParamsFrom(chunk(), true, lo.ToPtr(tt.geoField), *sp)
+
+			if tt.wantErr {
+				assert.Error(t, err)
+				assert.Nil(t, params)
+				return
+			}
+			assert.NoError(t, err)
+			if assert.Len(t, params, 1) {
+				geoInputs := lo.Filter(params[0].Fields, func(in item.FieldInput, _ int) bool {
+					return in.Field != nil
+				})
+				if assert.Len(t, geoInputs, 1) {
+					assert.Equal(t, topGeo.ID(), *geoInputs[0].Field)
+					assert.Equal(t, topGeo.Key().String(), geoInputs[0].Key.String())
+					assert.Nil(t, geoInputs[0].Group)
+				}
+			}
+		})
+	}
+}

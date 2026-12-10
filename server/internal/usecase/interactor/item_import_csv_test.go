@@ -402,3 +402,84 @@ func TestItem_ImportAsync_CSVColumns(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildFieldMap_TopLevelOnly(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		headers     []string
+		wantFields  map[string]string // header -> expected schema ("top" | "group" | "meta")
+		wantColumns []interfaces.ImportColumnResult
+	}{
+		{
+			name:       "group-only key is skipped",
+			headers:    []string{"name", "nested"},
+			wantFields: map[string]string{"name": "top"},
+			wantColumns: []interfaces.ImportColumnResult{
+				{Header: "name", Status: interfaces.ImportColumnStatusMatched, SchemaFieldKey: new("name")},
+				{Header: "nested", Status: interfaces.ImportColumnStatusSkipped, Reason: new("no matching schema field for header 'nested'")},
+			},
+		},
+		{
+			name:       "meta-only key is skipped",
+			headers:    []string{"meta_only"},
+			wantFields: map[string]string{},
+			wantColumns: []interfaces.ImportColumnResult{
+				{Header: "meta_only", Status: interfaces.ImportColumnStatusSkipped, Reason: new("no matching schema field for header 'meta_only'")},
+			},
+		},
+		{
+			name:       "key shared with group and meta schemas resolves to the top-level field",
+			headers:    []string{"dup"},
+			wantFields: map[string]string{"dup": "top"},
+			wantColumns: []interfaces.ImportColumnResult{
+				{Header: "dup", Status: interfaces.ImportColumnStatusMatched, SchemaFieldKey: new("dup")},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ws, pid, gid := accountdomain.NewWorkspaceID(), id.NewProjectID(), id.NewGroupID()
+			textField := func(k string) *schema.Field {
+				return schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey(k)).MustBuild()
+			}
+			intField := func(k string) *schema.Field {
+				return schema.NewField(lo.Must(schema.NewInteger(nil, nil)).TypeProperty()).NewID().Key(id.NewKey(k)).MustBuild()
+			}
+
+			topDup := textField("dup")
+			top := schema.New().NewID().Workspace(ws).Project(pid).Fields([]*schema.Field{
+				textField("name"),
+				schema.NewField(schema.NewGroup(gid).TypeProperty()).NewID().Key(id.NewKey("grp")).MustBuild(),
+				topDup,
+			}).MustBuild()
+			grp := schema.New().NewID().Workspace(ws).Project(pid).Fields([]*schema.Field{
+				textField("nested"),
+				intField("dup"),
+			}).MustBuild()
+			meta := schema.New().NewID().Workspace(ws).Project(pid).Fields([]*schema.Field{
+				textField("meta_only"),
+				intField("dup"),
+			}).MustBuild()
+			sp := schema.NewPackage(top, meta, map[id.GroupID]*schema.Schema{gid: grp}, nil)
+
+			fieldMap, columns := buildFieldMap(tt.headers, *sp)
+
+			assert.Equal(t, tt.wantColumns, columns)
+			assert.Len(t, fieldMap, len(tt.wantFields))
+			for h := range tt.wantFields {
+				f, ok := fieldMap[h]
+				if assert.True(t, ok, h) {
+					assert.True(t, top.HasField(f.ID()), "header %q must resolve to a top-level field", h)
+				}
+			}
+			if f, ok := fieldMap["dup"]; ok {
+				assert.Equal(t, topDup.ID(), f.ID())
+			}
+		})
+	}
+}
