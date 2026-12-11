@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+
+import { getLicenseContent } from "@reearth-cms/data/license";
 
 import ProjectCreationModal from ".";
 
@@ -51,4 +53,79 @@ test("Project creation modal works successfully", async () => {
   await user.type(nameInput, "a");
   expect(aliasInput).toBeValid();
   await expect.poll(() => saveButton).not.toHaveAttribute("disabled");
+});
+
+describe("Project creation modal license", () => {
+  const renderModal = () => {
+    const onSubmit = vi.fn(() => Promise.resolve());
+    render(
+      <ProjectCreationModal
+        open
+        onClose={() => {}}
+        onSubmit={onSubmit}
+        onProjectAliasCheck={() => Promise.resolve(true)}
+      />,
+    );
+    return { onSubmit };
+  };
+
+  const fillRequiredAndGetSaveButton = async (
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<HTMLElement> => {
+    await user.type(screen.getByLabelText("Project name"), "test project");
+    const saveButton = screen.getByRole("button", { name: "OK" });
+    await expect.poll(() => saveButton).not.toHaveAttribute("disabled");
+    return saveButton;
+  };
+
+  const chooseLicense = async (
+    user: ReturnType<typeof userEvent.setup>,
+    label: string,
+  ): Promise<void> => {
+    await user.click(screen.getByLabelText("Project license"));
+    await user.click(await screen.findByText(label, { selector: ".ant-select-item-option *" }));
+  };
+
+  test("shows the placeholder before a license is chosen", () => {
+    renderModal();
+
+    expect(screen.getByText("Select a license")).toBeInTheDocument();
+  });
+
+  test("submits an empty license when none is chosen", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderModal();
+
+    await user.click(await fillRequiredAndGetSaveButton(user));
+
+    await expect
+      .poll(() => onSubmit)
+      .toHaveBeenCalledWith(expect.objectContaining({ license: "" }));
+  });
+
+  test("submits an empty license when No license is chosen", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderModal();
+
+    const saveButton = await fillRequiredAndGetSaveButton(user);
+    await chooseLicense(user, "No license");
+    await user.click(saveButton);
+
+    await expect
+      .poll(() => onSubmit)
+      .toHaveBeenCalledWith(expect.objectContaining({ license: "" }));
+  });
+
+  test("submits the license content when a license is chosen", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderModal();
+
+    const saveButton = await fillRequiredAndGetSaveButton(user);
+    await chooseLicense(user, "MIT License");
+    await user.click(saveButton);
+
+    await expect
+      .poll(() => onSubmit)
+      .toHaveBeenCalledWith(expect.objectContaining({ license: getLicenseContent("mit") }));
+  });
 });

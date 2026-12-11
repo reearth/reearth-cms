@@ -70,12 +70,6 @@ type ServerInterface interface {
 	// AssetCommentUpdate Update AssetComment
 	// (PATCH /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/comments/{commentId})
 	AssetCommentUpdate(ctx *echo.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam, commentId CommentIdParam) error
-	// AssetPublish publish asset
-	// (POST /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/publish)
-	AssetPublish(ctx *echo.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam) error
-	// AssetUnpublish unpublish asset
-	// (POST /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/unpublish)
-	AssetUnpublish(ctx *echo.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam) error
 	// AssetContentGet get asset content
 	// (GET /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{uuid1}/{uuid2}/{filename})
 	AssetContentGet(ctx *echo.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, uuid1 string, uuid2 string, filename string) error
@@ -695,70 +689,6 @@ func (w *ServerInterfaceWrapper) AssetCommentUpdate(ctx *echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.AssetCommentUpdate(ctx, workspaceIdOrAlias, projectIdOrAlias, assetId, commentId)
-	return err
-}
-
-// AssetPublish converts echo context to params.
-func (w *ServerInterfaceWrapper) AssetPublish(ctx *echo.Context) error {
-	var err error
-	// ------------- Path parameter "workspaceIdOrAlias" -------------
-	var workspaceIdOrAlias WorkspaceIdOrAliasParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "workspaceIdOrAlias", ctx.Param("workspaceIdOrAlias"), &workspaceIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "workspace-id-or-alias", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceIdOrAlias: %s", err))
-	}
-
-	// ------------- Path parameter "projectIdOrAlias" -------------
-	var projectIdOrAlias ProjectIdOrAliasParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "project-id-or-alias", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
-	}
-
-	// ------------- Path parameter "assetId" -------------
-	var assetId AssetIdParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "assetId", ctx.Param("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "asset-id", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter assetId: %s", err))
-	}
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.AssetPublish(ctx, workspaceIdOrAlias, projectIdOrAlias, assetId)
-	return err
-}
-
-// AssetUnpublish converts echo context to params.
-func (w *ServerInterfaceWrapper) AssetUnpublish(ctx *echo.Context) error {
-	var err error
-	// ------------- Path parameter "workspaceIdOrAlias" -------------
-	var workspaceIdOrAlias WorkspaceIdOrAliasParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "workspaceIdOrAlias", ctx.Param("workspaceIdOrAlias"), &workspaceIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "workspace-id-or-alias", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceIdOrAlias: %s", err))
-	}
-
-	// ------------- Path parameter "projectIdOrAlias" -------------
-	var projectIdOrAlias ProjectIdOrAliasParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "project-id-or-alias", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
-	}
-
-	// ------------- Path parameter "assetId" -------------
-	var assetId AssetIdParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "assetId", ctx.Param("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "asset-id", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter assetId: %s", err))
-	}
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.AssetUnpublish(ctx, workspaceIdOrAlias, projectIdOrAlias, assetId)
 	return err
 }
 
@@ -2252,8 +2182,6 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.POST(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/assets/:assetId/comments", wrapper.AssetCommentCreate, options.OperationMiddlewares["AssetCommentCreate"]...)
 	router.DELETE(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/assets/:assetId/comments/:commentId", wrapper.AssetCommentDelete, options.OperationMiddlewares["AssetCommentDelete"]...)
 	router.PATCH(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/assets/:assetId/comments/:commentId", wrapper.AssetCommentUpdate, options.OperationMiddlewares["AssetCommentUpdate"]...)
-	router.POST(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/assets/:assetId/publish", wrapper.AssetPublish, options.OperationMiddlewares["AssetPublish"]...)
-	router.POST(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/assets/:assetId/unpublish", wrapper.AssetUnpublish, options.OperationMiddlewares["AssetUnpublish"]...)
 	router.GET(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/assets/:uuid1/:uuid2/:filename", wrapper.AssetContentGet, options.OperationMiddlewares["AssetContentGet"]...)
 	router.GET(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/groups", wrapper.GroupFilter, options.OperationMiddlewares["GroupFilter"]...)
 	router.POST(options.BaseURL+"/:workspaceIdOrAlias/projects/:projectIdOrAlias/groups", wrapper.GroupCreate, options.OperationMiddlewares["GroupCreate"]...)
@@ -3072,100 +3000,6 @@ type AssetCommentUpdate404Response struct {
 }
 
 func (response AssetCommentUpdate404Response) VisitAssetCommentUpdateResponse(w http.ResponseWriter) error {
-	w.WriteHeader(404)
-	return nil
-}
-
-type AssetPublishRequestObject struct {
-	WorkspaceIdOrAlias WorkspaceIdOrAliasParam `json:"workspaceIdOrAlias"`
-	ProjectIdOrAlias   ProjectIdOrAliasParam   `json:"projectIdOrAlias"`
-	AssetId            AssetIdParam            `json:"assetId"`
-}
-
-type AssetPublishResponseObject interface {
-	VisitAssetPublishResponse(w http.ResponseWriter) error
-}
-
-type AssetPublish200JSONResponse Asset
-
-func (response AssetPublish200JSONResponse) VisitAssetPublishResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type AssetPublish400Response struct {
-}
-
-func (response AssetPublish400Response) VisitAssetPublishResponse(w http.ResponseWriter) error {
-	w.WriteHeader(400)
-	return nil
-}
-
-type AssetPublish401Response = UnauthorizedErrorResponse
-
-func (response AssetPublish401Response) VisitAssetPublishResponse(w http.ResponseWriter) error {
-	w.WriteHeader(401)
-	return nil
-}
-
-type AssetPublish404Response struct {
-}
-
-func (response AssetPublish404Response) VisitAssetPublishResponse(w http.ResponseWriter) error {
-	w.WriteHeader(404)
-	return nil
-}
-
-type AssetUnpublishRequestObject struct {
-	WorkspaceIdOrAlias WorkspaceIdOrAliasParam `json:"workspaceIdOrAlias"`
-	ProjectIdOrAlias   ProjectIdOrAliasParam   `json:"projectIdOrAlias"`
-	AssetId            AssetIdParam            `json:"assetId"`
-}
-
-type AssetUnpublishResponseObject interface {
-	VisitAssetUnpublishResponse(w http.ResponseWriter) error
-}
-
-type AssetUnpublish200JSONResponse Asset
-
-func (response AssetUnpublish200JSONResponse) VisitAssetUnpublishResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type AssetUnpublish400Response struct {
-}
-
-func (response AssetUnpublish400Response) VisitAssetUnpublishResponse(w http.ResponseWriter) error {
-	w.WriteHeader(400)
-	return nil
-}
-
-type AssetUnpublish401Response = UnauthorizedErrorResponse
-
-func (response AssetUnpublish401Response) VisitAssetUnpublishResponse(w http.ResponseWriter) error {
-	w.WriteHeader(401)
-	return nil
-}
-
-type AssetUnpublish404Response struct {
-}
-
-func (response AssetUnpublish404Response) VisitAssetUnpublishResponse(w http.ResponseWriter) error {
 	w.WriteHeader(404)
 	return nil
 }
@@ -4973,12 +4807,6 @@ type StrictServerInterface interface {
 	// AssetCommentUpdate Update AssetComment
 	// (PATCH /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/comments/{commentId})
 	AssetCommentUpdate(ctx context.Context, request AssetCommentUpdateRequestObject) (AssetCommentUpdateResponseObject, error)
-	// AssetPublish publish asset
-	// (POST /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/publish)
-	AssetPublish(ctx context.Context, request AssetPublishRequestObject) (AssetPublishResponseObject, error)
-	// AssetUnpublish unpublish asset
-	// (POST /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/unpublish)
-	AssetUnpublish(ctx context.Context, request AssetUnpublishRequestObject) (AssetUnpublishResponseObject, error)
 	// AssetContentGet get asset content
 	// (GET /{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{uuid1}/{uuid2}/{filename})
 	AssetContentGet(ctx context.Context, request AssetContentGetRequestObject) (AssetContentGetResponseObject, error)
@@ -5660,60 +5488,6 @@ func (sh *strictHandler) AssetCommentUpdate(ctx *echo.Context, workspaceIdOrAlia
 		return err
 	} else if validResponse, ok := response.(AssetCommentUpdateResponseObject); ok {
 		return validResponse.VisitAssetCommentUpdateResponse(ctx.Response())
-	} else if response != nil {
-		return fmt.Errorf("unexpected response type: %T", response)
-	}
-	return nil
-}
-
-// AssetPublish operation middleware
-func (sh *strictHandler) AssetPublish(ctx *echo.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam) error {
-	var request AssetPublishRequestObject
-
-	request.WorkspaceIdOrAlias = workspaceIdOrAlias
-	request.ProjectIdOrAlias = projectIdOrAlias
-	request.AssetId = assetId
-
-	handler := func(ctx *echo.Context, request any) (any, error) {
-		return sh.ssi.AssetPublish(ctx.Request().Context(), request.(AssetPublishRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "AssetPublish")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		return err
-	} else if validResponse, ok := response.(AssetPublishResponseObject); ok {
-		return validResponse.VisitAssetPublishResponse(ctx.Response())
-	} else if response != nil {
-		return fmt.Errorf("unexpected response type: %T", response)
-	}
-	return nil
-}
-
-// AssetUnpublish operation middleware
-func (sh *strictHandler) AssetUnpublish(ctx *echo.Context, workspaceIdOrAlias WorkspaceIdOrAliasParam, projectIdOrAlias ProjectIdOrAliasParam, assetId AssetIdParam) error {
-	var request AssetUnpublishRequestObject
-
-	request.WorkspaceIdOrAlias = workspaceIdOrAlias
-	request.ProjectIdOrAlias = projectIdOrAlias
-	request.AssetId = assetId
-
-	handler := func(ctx *echo.Context, request any) (any, error) {
-		return sh.ssi.AssetUnpublish(ctx.Request().Context(), request.(AssetUnpublishRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "AssetUnpublish")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		return err
-	} else if validResponse, ok := response.(AssetUnpublishResponseObject); ok {
-		return validResponse.VisitAssetUnpublishResponse(ctx.Response())
 	} else if response != nil {
 		return fmt.Errorf("unexpected response type: %T", response)
 	}
@@ -6922,91 +6696,90 @@ func (sh *strictHandler) FieldUpdate(ctx *echo.Context, workspaceIdOrAlias Works
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"yuLM1kyqlsWLxf8PAA==",
+	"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",
+	"qbMxAqtQ0XPs9U0Wv1ZZnNuaSdWyeD7//wEA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

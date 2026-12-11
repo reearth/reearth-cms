@@ -2218,6 +2218,106 @@ func TestItem_Publish(t *testing.T) {
 	}
 }
 
+// setupPublishItemsInWorkspaces creates a draft item in two projects of workspace A and one in workspace B.
+// The operator is a writer in A and only a reader in B.
+func setupPublishItemsInWorkspaces(t *testing.T) (*repo.Container, *gateway.Container, *recordingTaskRunner, map[string]id.ItemID, *usecase.Operator) {
+	t.Helper()
+
+	ctx := context.Background()
+	db := memory.New()
+	events := &recordingTaskRunner{}
+	gw := &gateway.Container{TaskRunner: events}
+	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").MustBuild()
+
+	newWorkspace := func() accountdomain.WorkspaceID {
+		wh := integration.NewWebhookBuilder().NewID().Name("wh").
+			Url(lo.Must(url.Parse("https://example.com"))).Active(true).
+			Trigger(integration.WebhookTrigger{event.ItemPublish: true}).MustBuild()
+		in := integration.New().NewID().Developer(u.ID()).Name("in").Webhook([]*integration.Webhook{wh}).MustBuild()
+		ws := workspace.New().NewID().MustBuild()
+		require.NoError(t, ws.Members().AddIntegration(lo.Must(accountdomain.IntegrationIDFrom(in.ID().String())), workspace.RoleOwner, u.ID()))
+		require.NoError(t, db.Workspace.Save(ctx, ws))
+		require.NoError(t, db.Integration.Save(ctx, in))
+		return ws.ID()
+	}
+	newDraftItem := func(wid accountdomain.WorkspaceID) id.ItemID {
+		prj := project.New().NewID().Workspace(wid).MustBuild()
+		s := schema.New().NewID().Workspace(wid).Project(prj.ID()).MustBuild()
+		m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
+		it := item.New().NewID().Schema(s.ID()).Model(m.ID()).Project(prj.ID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
+		require.NoError(t, db.Project.Save(ctx, prj))
+		require.NoError(t, db.Schema.Save(ctx, s))
+		require.NoError(t, db.Model.Save(ctx, m))
+		require.NoError(t, db.Item.Save(ctx, it))
+		return it.ID()
+	}
+
+	wsA, wsB := newWorkspace(), newWorkspace()
+	items := map[string]id.ItemID{
+		"A1": newDraftItem(wsA),
+		"A2": newDraftItem(wsA),
+		"B":  newDraftItem(wsB),
+	}
+
+	op := &usecase.Operator{
+		AcOperator: &accountusecase.Operator{
+			User:               lo.ToPtr(u.ID()),
+			WritableWorkspaces: id.WorkspaceIDList{wsA},
+			ReadableWorkspaces: id.WorkspaceIDList{wsB},
+		},
+	}
+	return db, gw, events, items, op
+}
+
+func TestItem_Publish_Workspaces(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		items      []string
+		wantErr    error
+		wantEvents int
+	}{
+		{name: "two projects in one workspace", items: []string{"A1", "A2"}, wantEvents: 2},
+		{name: "writable workspace item first", items: []string{"A1", "B"}, wantErr: interfaces.ErrItemsShouldBeOnSameWorkspace},
+		{name: "readable workspace item first", items: []string{"B", "A1"}, wantErr: interfaces.ErrItemsShouldBeOnSameWorkspace},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Arrange
+			ctx := context.Background()
+			db, gw, events, items, op := setupPublishItemsInWorkspaces(t)
+			ids := id.ItemIDList(lo.Map(tt.items, func(k string, _ int) id.ItemID { return items[k] }))
+			itemUC := NewItem(db, gw)
+
+			// Act
+			res, err := itemUC.Publish(ctx, ids, op)
+
+			// Assert
+			assert.Len(t, events.saved, tt.wantEvents)
+			if tt.wantErr != nil {
+				assert.Nil(t, res)
+				assert.Equal(t, tt.wantErr, err)
+
+				// the whole call is refused: no item is published
+				published, err := db.Item.FindByIDs(ctx, ids, version.Public.Ref())
+				require.NoError(t, err)
+				assert.Empty(t, published)
+				return
+			}
+			require.NoError(t, err)
+
+			assert.ElementsMatch(t, ids, res.Unwrap().IDs())
+			for _, v := range res {
+				assert.True(t, v.Refs().Has(version.Public))
+			}
+		})
+	}
+}
+
 func TestItem_Unpublish(t *testing.T) {
 	t.Parallel()
 

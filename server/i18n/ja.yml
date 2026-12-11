@@ -97,6 +97,7 @@ item must have a user, integration, or be anonymous: アイテムにはユーザ
 items are required for export: ""
 items cannot be empty: アイテムは空にできません。
 items should be on the same model: アイテムは全て同じモデルに対応する必要があります。
+items should be on the same workspace: アイテムは全て同じワークスペースに属する必要があります。
 job not found: ジョブが見つかりません
 latitude must be between -90 and 90: 緯度は-90から90の範囲で指定してください。
 latitude must be between -90 and 90; longitude and latitude may be swapped: 緯度は-90から90の範囲で指定してください。経度と緯度が逆になっている可能性があります。

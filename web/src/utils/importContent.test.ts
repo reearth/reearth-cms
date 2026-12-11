@@ -3643,11 +3643,12 @@ describe("Content import test", () => {
 
         const contentList = [{ "int-key": -5 }, { "int-key": 200 }];
 
+        // zod >=4.6 skips element validation once the array max check fails
         const contentValidation = await ImportContentUtils.validateContent(
           await parseAsImportedJSON(contentList),
           fields,
           "JSON",
-          Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          contentList.length,
         );
 
         expect(contentValidation.isValid).toBe(false);
