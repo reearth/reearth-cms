@@ -91,6 +91,19 @@ export type Props = {
   hasModelFields: boolean;
 };
 
+// Stable React key per filter instance. Each filter object is created once (from the view or when a
+// filter is added), so its identity survives removals and keeps two filters on the same field apart.
+let nextFilterKey = 0;
+const filterKeys = new WeakMap<DropdownFilterType, number>();
+const getFilterKey = (filter: DropdownFilterType) => {
+  let key = filterKeys.get(filter);
+  if (key === undefined) {
+    key = ++nextFilterKey;
+    filterKeys.set(filter, key);
+  }
+  return key;
+};
+
 const ContentTable: React.FC<Props> = ({
   contentTableFields,
   contentTableColumns,
@@ -601,7 +614,7 @@ const ContentTable: React.FC<Props> = ({
             <StyledFilterSpace size={[0, 8]}>
               {filters.map((filter, index) => (
                 <FilterDropdown
-                  key={`${filter.id}-${index}`}
+                  key={getFilterKey(filter)}
                   filter={filter}
                   defaultValue={defaultFilterValues[index]}
                   index={index}
