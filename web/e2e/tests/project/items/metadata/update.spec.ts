@@ -29,12 +29,12 @@ test("Updating metadata added later from table has succeeded", async ({ contentP
   await contentPage.clickAndExpectSuccess(contentPage.allSwitches);
   await contentPage.clickAndExpectSuccess(contentPage.allSwitches);
   await contentPage.clickAndExpectSuccess(contentPage.allSwitches);
-  await contentPage.editButton.click();
+  await contentPage.openItem(contentPage.editButton);
   await expect(contentPage.fieldInput("boolean")).toHaveAttribute("aria-checked", "true");
 });
 
 test("Updating metadata added later from edit page has succeeded", async ({ contentPage }) => {
-  await contentPage.editButton.click();
+  await contentPage.openItem(contentPage.editButton);
   await expect(contentPage.fieldInput("text")).toHaveValue("test");
   await contentPage.clickAndExpectSuccess(contentPage.fieldInput("boolean"));
   await contentPage.backButtonRole.click();
