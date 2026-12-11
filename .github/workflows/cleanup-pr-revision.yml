@@ -39,9 +39,11 @@ jobs:
 
   cleanup-pr-revision-web:
     needs: [show-github-event-info]
-    # Only PRs that got a preview: deploy-web-pr in ci.yml runs for PRs into
-    # main, and fork PRs never get the secrets to deploy one.
-    if: github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
+    # Fork PRs never get the secrets to deploy a preview (or to remove one).
+    # No base-branch check: it is read at close time, so a PR retargeted away
+    # from main after its preview was deployed would leave the tag behind.
+    # Removing a tag that doesn't exist is a no-op.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
