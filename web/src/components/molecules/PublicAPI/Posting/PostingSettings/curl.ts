@@ -2,17 +2,9 @@ import type { Field, SchemaFieldType } from "@reearth-cms/components/molecules/S
 
 // Field types the public posting API silently drops (and rejects when required).
 // Keep in sync with the server's `unsupportedTypes`
-// (server/internal/adapter/publicapi/item.go:23-31).
+// (server/internal/adapter/publicapi/item.go:24-30).
 export const UNSUPPORTED_POSTING_FIELD_TYPES: ReadonlySet<SchemaFieldType> =
-  new Set<SchemaFieldType>([
-    "Asset",
-    "Reference",
-    "Tag",
-    "Group",
-    "Geometry",
-    "GeometryObject",
-    "GeometryEditor",
-  ]);
+  new Set<SchemaFieldType>(["Asset", "Reference", "Tag", "Group", "Geometry"]);
 
 // The server caps URL fields at 2048 chars regardless of the schema.
 const URL_MAX_LENGTH = 2048;

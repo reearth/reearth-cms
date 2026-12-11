@@ -6,11 +6,7 @@ import { SchemaFieldUtils } from "./schemaField";
 
 describe("SchemaFieldUtils", () => {
   describe("isGeometryType", () => {
-    const GEOMETRY_TYPES: SchemaFieldType[] = [
-      SchemaFieldType.Geometry,
-      SchemaFieldType.GeometryObject,
-      SchemaFieldType.GeometryEditor,
-    ];
+    const GEOMETRY_TYPES: SchemaFieldType[] = [SchemaFieldType.Geometry];
 
     test.each(Object.values(SchemaFieldType))("%s", type => {
       expect(SchemaFieldUtils.isGeometryType(type)).toBe(GEOMETRY_TYPES.includes(type));
@@ -26,14 +22,9 @@ describe("SchemaFieldUtils", () => {
         expected: 0,
       },
       {
-        name: "one of each geometry type among others",
-        types: [
-          SchemaFieldType.Text,
-          SchemaFieldType.Geometry,
-          SchemaFieldType.GeometryObject,
-          SchemaFieldType.GeometryEditor,
-        ],
-        expected: 3,
+        name: "geometry fields among others",
+        types: [SchemaFieldType.Text, SchemaFieldType.Geometry, SchemaFieldType.Geometry],
+        expected: 2,
       },
     ])("$name", ({ types, expected }) => {
       expect(SchemaFieldUtils.countGeometryFields(types.map(type => ({ type })))).toBe(expected);

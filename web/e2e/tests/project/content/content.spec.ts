@@ -344,15 +344,8 @@ test.describe("Import content", () => {
     fieldEditorPage,
     projectPage,
   }) => {
-    await test.step("Create geometry object field matching template schema", async () => {
-      // TODO: need refactor
-      await fieldEditorPage.selectFieldType(SchemaFieldType.GeometryObject);
-      await fieldEditorPage.displayNameInput.click();
-      await fieldEditorPage.displayNameInput.fill("location");
-      await fieldEditorPage.settingsDescriptionInput.click();
-      await fieldEditorPage.pointCheckbox.check();
-      await fieldEditorPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-
+    await test.step("Create geometry field matching template schema", async () => {
+      await fieldEditorPage.createField(SchemaFieldType.Geometry, "location");
       await fieldEditorPage.createField(SchemaFieldType.Text, "title");
 
       await projectPage.contentMenuItem.click();
@@ -369,10 +362,7 @@ test.describe("Import content", () => {
       await contentPage.tableReloadIcon.click();
       await expect(contentPage.tableContentFieldPopoverIcon).toBeVisible();
       await contentPage.tableContentFieldPopoverIcon.click();
-      await expect(contentPage.tableContentFieldPopoverContent).toBeVisible();
-      await expect(contentPage.tableContentFieldPopoverContent).toHaveText(
-        '{"coordinates":[25.105497,121.597366],"type":"Point"}',
-      );
+      await expect(contentPage.geometryMiniMap).toBeVisible();
     });
   });
 
@@ -435,13 +425,7 @@ test.describe("Import content", () => {
         false,
       );
 
-      // TODO: refactor this
-      await fieldEditorPage.selectFieldType(SchemaFieldType.GeometryObject);
-      await fieldEditorPage.displayNameInput.click();
-      await fieldEditorPage.displayNameInput.fill("location");
-      await fieldEditorPage.settingsDescriptionInput.click();
-      await fieldEditorPage.pointCheckbox.check();
-      await fieldEditorPage.okButton.click();
+      await fieldEditorPage.createField(SchemaFieldType.Geometry, "location");
 
       await projectPage.contentMenuItem.click();
     });
