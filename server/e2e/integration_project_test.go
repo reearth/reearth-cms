@@ -110,6 +110,37 @@ func TestIntegrationProjectCreateAPI(t *testing.T) {
 		Keys().ContainsAll("id", "createdAt")
 }
 
+// POST /{workspaceId}/projects without alias
+func TestIntegrationProjectCreateAPI_GeneratedAlias(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+
+	// two projects in the same workspace, so the second one hits the unique alias index
+	for _, name := range []string{"No Alias 1", "No Alias 2"} {
+		res := iAPIProjectCreate(e, wId0).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{"name": name}).
+			Expect().
+			Status(http.StatusCreated).
+			JSON().
+			Object()
+
+		pId := res.Value("id").String().Raw()
+		res.HasValue("name", name).
+			HasValue("alias", "p-"+pId)
+	}
+
+	// an empty alias is treated as omitted
+	res := iAPIProjectCreate(e, wId0).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"name": "Empty Alias", "alias": ""}).
+		Expect().
+		Status(http.StatusCreated).
+		JSON().
+		Object()
+
+	res.HasValue("alias", "p-"+res.Value("id").String().Raw())
+}
+
 // GET /{workspaceId}/projects/{projectId}
 func TestIntegrationProjectGetAPI(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeeder)

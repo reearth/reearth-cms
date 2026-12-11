@@ -742,6 +742,77 @@ func TestProject_Create(t *testing.T) {
 	}
 }
 
+func TestProject_Create_GeneratedAlias(t *testing.T) {
+	wid := id.NewWorkspaceID()
+	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
+	op := &usecase.Operator{
+		AcOperator: &usecase.AccountOperator{
+			User:             new(u.ID()),
+			OwningWorkspaces: []id.WorkspaceID{wid},
+		},
+	}
+
+	tests := []struct {
+		name  string
+		alias *string
+	}{
+		{name: "omitted alias", alias: nil},
+		{name: "empty alias", alias: new("")},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := context.Background()
+			db := memory.New()
+			projectUC := NewProject(db, nil)
+
+			got, err := projectUC.Create(ctx, interfaces.CreateProjectParam{
+				WorkspaceID: wid,
+				Name:        new("P001"),
+				Alias:       tc.alias,
+			}, op)
+			require.NoError(t, err)
+			assert.Equal(t, "p-"+got.ID().String(), got.Alias())
+			assert.True(t, project.CheckAliasPattern(got.Alias()))
+
+			dbGot, err := db.Project.FindByID(ctx, got.ID())
+			require.NoError(t, err)
+			assert.Equal(t, got.Alias(), dbGot.Alias())
+		})
+	}
+
+	t.Run("two projects without alias in the same workspace", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		db := memory.New()
+		projectUC := NewProject(db, nil)
+
+		p1, err := projectUC.Create(ctx, interfaces.CreateProjectParam{WorkspaceID: wid, Name: new("P001")}, op)
+		require.NoError(t, err)
+		p2, err := projectUC.Create(ctx, interfaces.CreateProjectParam{WorkspaceID: wid, Name: new("P002")}, op)
+		require.NoError(t, err)
+
+		assert.Equal(t, "p-"+p1.ID().String(), p1.Alias())
+		assert.Equal(t, "p-"+p2.ID().String(), p2.Alias())
+	})
+
+	t.Run("alias check error is returned as is", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		db := memory.New()
+		wantErr := errors.New("db unavailable")
+		memory.SetProjectError(db.Project, wantErr)
+		projectUC := NewProject(db, nil)
+
+		_, err := projectUC.Create(ctx, interfaces.CreateProjectParam{WorkspaceID: wid, Name: new("P001")}, op)
+		assert.Equal(t, wantErr, err)
+	})
+}
+
 func TestProject_Update(t *testing.T) {
 	now := util.Now()
 	defer util.MockNow(now)()
