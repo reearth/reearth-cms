@@ -16,12 +16,13 @@ import (
 type ContextKey string
 
 const (
-	contextUser     ContextKey = "user"
-	contextOperator ContextKey = "operator"
-	contextAPIKeyId ContextKey = "api-key-id"
-	ContextAuthInfo ContextKey = "auth-info"
-	contextUsecases ContextKey = "usecases"
-	contextGateways ContextKey = "gateways"
+	contextUser        ContextKey = "user"
+	contextOperator    ContextKey = "operator"
+	contextAPIKeyId    ContextKey = "api-key-id"
+	ContextAuthInfo    ContextKey = "auth-info"
+	ContextM2MAuthInfo ContextKey = "m2m-auth-info"
+	contextUsecases    ContextKey = "usecases"
+	contextGateways    ContextKey = "gateways"
 	contextJWTToken ContextKey = "jwtToken"
 )
 
