@@ -21,8 +21,9 @@ const LicenseOptionItem: React.FC<Props> = ({ label, description, url }) => {
 
   return (
     <Wrapper>
-      <Header>
-        <Label>{label}</Label>
+      <Label>{label}</Label>
+      <Description>
+        {description}
         {url && (
           <ExternalLink
             href={url}
@@ -30,11 +31,10 @@ const LicenseOptionItem: React.FC<Props> = ({ label, description, url }) => {
             rel="noopener noreferrer"
             aria-label={t("Learn more")}
             onClick={handleLinkClick}>
-            <Icon icon="LinkOutlined" size={12} />
+            <Icon icon="exportOutlined" size={12} />
           </ExternalLink>
         )}
-      </Header>
-      <Description>{description}</Description>
+      </Description>
     </Wrapper>
   );
 };
@@ -45,20 +45,16 @@ const Wrapper = styled.div`
   white-space: normal;
 `;
 
-const Header = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: ${AntdToken.SPACING.XS}px;
-`;
-
 const Label = styled.span`
   font-weight: ${AntdToken.FONT_WEIGHT.MEDIUM};
 `;
 
 const ExternalLink = styled.a`
-  flex-shrink: 0;
-  color: ${AntdColor.NEUTRAL.TEXT_TERTIARY};
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: ${AntdToken.SPACING.XXS}px;
+  /* TODO: replace with the Re:Earth palette token (reearth/sea/500) once it is added to utils/style.ts. */
+  color: #00a2ea;
   &:hover {
     color: ${AntdColor.NEUTRAL.TEXT};
   }
