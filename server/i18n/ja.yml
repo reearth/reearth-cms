@@ -47,6 +47,7 @@ failed to update user: ユーザー情報の更新に失敗しました。
 failed to upload file: ファイルのアップロードに失敗しました。
 field not found: フィールドが見つかりませんでした。
 field not found for the given schema: 指定されたスキーマにフィールドが見つかりません。
+field type can not be changed: フィールドの型は変更できません。
 field value exist: フィールドの値はすでに存在します。
 field value must be a list for the given schema field: このフィールドの値はリストである必要があります。
 field value must not be a list for the given schema field: このフィールドの値はリストにできません。

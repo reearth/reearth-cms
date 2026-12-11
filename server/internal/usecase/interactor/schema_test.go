@@ -216,6 +216,130 @@ func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
 	}
 }
 
+func TestSchema_UpdateField(t *testing.T) {
+	wid := accountdomain.NewWorkspaceID()
+	p := project.New().NewID().Workspace(wid).MustBuild()
+	op := &usecase.Operator{
+		OwningProjects: []id.ProjectID{p.ID()},
+		AcOperator: &accountusecase.Operator{
+			User: accountdomain.NewUserID().Ref(),
+		},
+	}
+
+	mId := id.NewModelID()
+	sId := id.NewSchemaID()
+	fText := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("text")).MustBuild()
+	fRef := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).NewID().Key(id.NewKey("ref")).MustBuild()
+	fGroup := schema.NewField(schema.NewGroup(id.NewGroupID()).TypeProperty()).NewID().Key(id.NewKey("group")).MustBuild()
+	s1 := schema.New().ID(sId).Workspace(wid).Project(p.ID()).Fields([]*schema.Field{fText, fRef, fGroup}).MustBuild()
+
+	tests := []struct {
+		name    string
+		param   interfaces.UpdateFieldParam
+		wantErr error
+	}{
+		{
+			name: "reference field without type property",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fRef.ID(),
+				Required: new(true),
+			},
+		},
+		{
+			name: "group field without type property",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fGroup.ID(),
+				Required: new(true),
+			},
+		},
+		{
+			name: "reference field with a type property of another type",
+			param: interfaces.UpdateFieldParam{
+				ModelID:      &mId,
+				SchemaID:     sId,
+				FieldID:      fRef.ID(),
+				TypeProperty: schema.NewText(nil).TypeProperty(),
+			},
+			wantErr: interfaces.ErrInvalidTypeProperty,
+		},
+		{
+			name: "group field with a type property of another type",
+			param: interfaces.UpdateFieldParam{
+				ModelID:      &mId,
+				SchemaID:     sId,
+				FieldID:      fGroup.ID(),
+				TypeProperty: schema.NewText(nil).TypeProperty(),
+			},
+			wantErr: interfaces.ErrInvalidTypeProperty,
+		},
+		{
+			name: "same type",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fText.ID(),
+				Type:     new(value.TypeText),
+			},
+		},
+		{
+			name: "different type",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fText.ID(),
+				Type:     new(value.TypeInteger),
+			},
+			wantErr: interfaces.ErrFieldTypeChanged,
+		},
+		{
+			name: "key already used in the schema",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fText.ID(),
+				Key:      new("ref"),
+			},
+			wantErr: id.ErrDuplicatedKey,
+		},
+		{
+			name: "field's own key",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fText.ID(),
+				Key:      new("text"),
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			db := memory.New()
+			u := NewSchema(db, nil)
+			assert.NoError(t, db.Project.Save(ctx, p.Clone()))
+			assert.NoError(t, db.Schema.Save(ctx, s1.Clone()))
+
+			got, err := u.UpdateField(ctx, tt.param, op)
+
+			if tt.wantErr != nil {
+				assert.Equal(t, tt.wantErr, err)
+				assert.Nil(t, got)
+				return
+			}
+			assert.NoError(t, err)
+			if assert.NotNil(t, got) && tt.param.Required != nil {
+				assert.Equal(t, *tt.param.Required, got.Required())
+			}
+		})
+	}
+}
+
 func TestAsset_GuessSchemaFields(t *testing.T) {
 	uid := accountdomain.NewUserID()
 

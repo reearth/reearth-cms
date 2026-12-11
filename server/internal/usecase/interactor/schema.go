@@ -278,21 +278,33 @@ func (i Schema) UpdateField(ctx context.Context, param interfaces.UpdateFieldPar
 			return nil, interfaces.ErrFieldNotFound
 		}
 
-		// check if type is reference
-		if f.Type() == value.TypeReference {
+		// changing a field's type is not supported
+		if param.Type != nil && *param.Type != f.Type() {
+			return nil, interfaces.ErrFieldTypeChanged
+		}
+
+		if param.Key != nil && *param.Key != f.Key().String() && s.HasFieldByKey(*param.Key) {
+			return nil, id.ErrDuplicatedKey
+		}
+
+		// the reference and group checks only apply when the type property is being changed
+		if f.Type() == value.TypeReference && param.TypeProperty != nil {
 			err := i.updateCorrespondingField(ctx, s, f, param)
 			if err != nil {
 				return nil, err
 			}
 		}
 
-		if f.Type() == value.TypeGroup {
+		if f.Type() == value.TypeGroup && param.TypeProperty != nil {
 			var g *schema.FieldGroup
 			param.TypeProperty.Match(schema.TypePropertyMatch{
 				Group: func(f *schema.FieldGroup) {
 					g = f
 				},
 			})
+			if g == nil {
+				return nil, interfaces.ErrInvalidTypeProperty
+			}
 			_, err = i.repos.Group.FindByID(ctx, g.Group())
 			if err != nil {
 				return nil, err
@@ -337,7 +349,10 @@ func setTitleField(isTitle *bool, s *schema.Schema, fid *id.FieldID) error {
 
 func (i Schema) updateCorrespondingField(ctx context.Context, s *schema.Schema, f *schema.Field, param interfaces.UpdateFieldParam) error {
 	oldFr, _ := schema.FieldReferenceFromTypeProperty(f.TypeProperty())
-	newFr, _ := schema.FieldReferenceFromTypeProperty(param.TypeProperty)
+	newFr, ok := schema.FieldReferenceFromTypeProperty(param.TypeProperty)
+	if !ok || oldFr == nil {
+		return interfaces.ErrInvalidTypeProperty
+	}
 
 	// check if reference direction is changed
 	if (oldFr.CorrespondingFieldID() == nil) != (newFr.CorrespondingField() == nil) {
