@@ -25,6 +25,7 @@ export function useCleanUrl() {
 
     const error = params.get(errorKey);
     if (error) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the error is read from the URL (external) in the same step that strips it via history.replaceState
       setError(error);
     }
 

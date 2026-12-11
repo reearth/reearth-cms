@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import Button from "@reearth-cms/components/atoms/Button";
@@ -68,7 +68,6 @@ const ReferenceFormItem: React.FC<Props> = ({
 
   const t = useT();
   const [visible, setVisible] = useState(false);
-  const [currentItem, setCurrentItem] = useState<FormItem>();
 
   const handleClick = useCallback(() => {
     if (!onReferenceModelUpdate || !modelId) return;
@@ -81,12 +80,11 @@ const ReferenceFormItem: React.FC<Props> = ({
     setVisible(false);
   }, [disabled, setVisible]);
 
-  useEffect(() => {
-    const item = [...(referencedItems ?? []), ...(linkedItemsModalList ?? [])]?.find(
-      item => item.id === value,
-    );
-    setCurrentItem(item);
-  }, [linkedItemsModalList, referencedItems, value]);
+  const currentItem = useMemo(
+    () =>
+      [...(referencedItems ?? []), ...(linkedItemsModalList ?? [])].find(item => item.id === value),
+    [linkedItemsModalList, referencedItems, value],
+  );
 
   return (
     <>

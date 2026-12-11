@@ -56,6 +56,8 @@ const MultiValueGroup: React.FC<Props> = ({
     [onChange, value],
   );
 
+  const groupId = field.typeProperty?.groupId;
+
   const handleAdd = useCallback(async () => {
     const currentValues = value || [];
     const itemGroupId = newID();
@@ -68,8 +70,8 @@ const MultiValueGroup: React.FC<Props> = ({
 
     // set default value
     const newValues = { ...form?.getFieldsValue() };
-    if (!field.typeProperty?.groupId) return;
-    const group = await onGroupGet(field.typeProperty.groupId);
+    if (!groupId) return;
+    const group = await onGroupGet(groupId);
     group?.schema.fields.forEach((field: Field) => {
       const defaultValue = field.typeProperty?.defaultValue;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -105,7 +107,7 @@ const MultiValueGroup: React.FC<Props> = ({
           break;
       }
     });
-  }, [form, onChange, onGroupGet, field.typeProperty?.groupId, value]);
+  }, [form, onChange, onGroupGet, groupId, value]);
 
   return (
     <div>

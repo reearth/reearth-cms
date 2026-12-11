@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { ReactNode } from "react";
-import React, { useCallback, useState, useEffect, useRef } from "react";
+import React, { useCallback, useState, useMemo, useRef } from "react";
 
 import AutoComplete from "@reearth-cms/components/atoms/AutoComplete";
 import Button from "@reearth-cms/components/atoms/Button";
@@ -39,23 +39,22 @@ const MemberAddModal: React.FC<Props> = ({
 }) => {
   const t = useT();
   const [form] = Form.useForm<FormValues>();
-  const [options, setOptions] = useState<
-    {
-      value: string;
-      user: User;
-      label: ReactNode;
-    }[]
-  >([]);
   const [isResultOpen, setIsResultOpen] = useState(false);
   const [searchedUsers, setSearchedUsers] = useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
 
-  const resultClear = useCallback(() => {
-    setIsResultOpen(false);
-    setOptions([]);
-  }, []);
-
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchId = useRef(0);
+
+  const resultClear = useCallback(() => {
+    if (timeout.current) {
+      clearTimeout(timeout.current);
+      timeout.current = null;
+    }
+    searchId.current++;
+    setIsResultOpen(false);
+    setSearchedUsers([]);
+  }, []);
 
   const handleMemberNameChange = useCallback(
     (value: string) => {
@@ -63,11 +62,13 @@ const MemberAddModal: React.FC<Props> = ({
         clearTimeout(timeout.current);
         timeout.current = null;
       }
+      const id = ++searchId.current;
       const search = async () => {
         setIsResultOpen(true);
         if (value.length > 2) {
           try {
             const users = await onUserSearch(value);
+            if (id !== searchId.current) return;
             const newUsers: User[] = [];
             users.forEach(user => {
               const isMember = !!workspaceUserMembers?.some(member => member.userId === user.id);
@@ -79,6 +80,7 @@ const MemberAddModal: React.FC<Props> = ({
             setSearchedUsers(newUsers);
           } catch (e) {
             console.error(e);
+            if (id !== searchId.current) return;
             setSearchedUsers([]);
           }
         } else {
@@ -94,9 +96,9 @@ const MemberAddModal: React.FC<Props> = ({
     [onUserSearch, setSearchedUsers, workspaceUserMembers, selectedUsers, resultClear],
   );
 
-  useEffect(() => {
-    if (searchedUsers.length) {
-      const options = searchedUsers.map(user => ({
+  const options = useMemo<{ value: string; user: User; label: ReactNode }[]>(
+    () =>
+      searchedUsers.map(user => ({
         value: user.id,
         user,
         label: (
@@ -106,12 +108,9 @@ const MemberAddModal: React.FC<Props> = ({
             </UserInfo>
           </UserWrapper>
         ),
-      }));
-      setOptions(options);
-    } else {
-      setOptions([]);
-    }
-  }, [searchedUsers]);
+      })),
+    [searchedUsers],
+  );
 
   const handleUserAdd = useCallback(
     (user: User) => {
