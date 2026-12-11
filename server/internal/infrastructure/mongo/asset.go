@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/reearth/reearthx/usecasex"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
@@ -161,6 +163,10 @@ func (r *Asset) paginate(ctx context.Context, filter any, sort *usecasex.Sort, p
 	c := mongodoc.NewAssetConsumer()
 	pageInfo, err := r.client.Paginate(ctx, r.readFilter(filter), sort, pagination, c, options.Find().SetProjection(bson.M{"file": 0}))
 	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			// the only single-document lookup in a paginated find is the cursor element
+			return nil, nil, repo.ErrInvalidCursor
+		}
 		return nil, nil, rerror.ErrInternalBy(err)
 	}
 	return c.Result, pageInfo, nil

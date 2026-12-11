@@ -2,10 +2,12 @@ package interactor
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
+	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/asset"
 	"github.com/reearth/reearth-cms/server/pkg/exporters"
 	"github.com/reearth/reearth-cms/server/pkg/id"
@@ -92,6 +94,9 @@ func (i Item) Export(ctx context.Context, params interfaces.ExportItemParams, w 
 		}
 
 		versionedItems, pi, err := i.repos.Item.FindByModel(ctx, params.ModelID, ver, nil, pagination)
+		if errors.Is(err, repo.ErrInvalidCursor) {
+			return err
+		}
 		if err != nil {
 			return rerror.ErrInternalBy(err)
 		}
