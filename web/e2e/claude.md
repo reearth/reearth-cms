@@ -282,6 +282,13 @@ await projectPage.deleteProject();
 
 ````
 
+6. **Specs That Change Account-Wide State**
+
+   Specs that change something every test sees (the account's language, the personal
+   workspace's project list, integrations, the login session) are listed in
+   `sharedStateSpecs` in `playwright.config.ts`, which runs them one at a time in the
+   `chromium-shared-state` project. Add a new spec there if it does the same.
+
 ## 🏗️ Adding New Tests
 
 ### 1. Create or Update Page Object
@@ -365,6 +372,18 @@ Smoke tests are a subset of ~25 critical tests that verify core functionality. T
 - Quick validation during local development
 - CI/CD pipelines
 - Pre-push verification
+
+### Workers, Retries and slowMo
+
+The defaults are in `playwright.config.ts`: in CI, 1 worker, 2 retries and a 300ms `slowMo`;
+locally, 25% of the CPU cores, no retries and no `slowMo`. Override them with environment
+variables:
+
+```bash
+E2E_WORKERS=2 E2E_RETRIES=0 E2E_SLOW_MO=300 yarn e2e
+```
+
+`E2E_WORKERS` also takes a share of the cores, such as `50%`.
 
 ### Run Specific Test File
 
