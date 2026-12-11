@@ -1,21 +1,15 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
 const fieldName = "tag";
 const description = "tag description";
 const tag1 = "Tag1";
 const tag2 = "Tag2";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("@smoke Tag metadata creating and updating has succeeded", async ({
@@ -44,7 +38,7 @@ test("@smoke Tag metadata creating and updating has succeeded", async ({
     await fieldEditorPage.lastTextbox.fill(tag2);
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(schemaPage.groupNameByText(`${fieldName}#${fieldName}`)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify metadata field settings", async () => {
@@ -62,7 +56,7 @@ test("@smoke Tag metadata creating and updating has succeeded", async ({
     await fieldEditorPage.defaultValueTab.click();
     await expect(fieldEditorPage.setDefaultValueInput).toBeEmpty();
     await fieldEditorPage.cancelButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create item with tag value", async () => {
@@ -74,7 +68,7 @@ test("@smoke Tag metadata creating and updating has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.itemInformationHeading).toBeVisible();
     await expect(contentPage.tabPanel.getByText(tag1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update tag from table view", async () => {
@@ -82,7 +76,7 @@ test("@smoke Tag metadata creating and updating has succeeded", async ({
     await contentPage.cellByText(fieldName).locator("div").nth(1).click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.tagOptionText(tag2).last());
     await expect(contentPage.cellByText(tag2)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update tag from edit view", async () => {
@@ -91,13 +85,13 @@ test("@smoke Tag metadata creating and updating has succeeded", async ({
     await fieldEditorPage.tagOptionText(tag2).click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.tagOptionText(tag1));
     await expect(contentPage.tabPanel.getByText(tag1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated tag in table view", async () => {
     await contentPage.backButton.click();
     await expect(contentPage.cellByText(tag1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -128,7 +122,7 @@ test("Tag metadata editing has succeeded", async ({
     await fieldEditorPage.setDefaultValueInput.click();
     await fieldEditorPage.tagOptionText(tag1).last().click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field in content and create item with default value", async () => {
@@ -137,7 +131,7 @@ test("Tag metadata editing has succeeded", async ({
     await contentPage.newItemButton.click();
     await expect(contentPage.optionTextByName("Tag1")).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update metadata with multiple values, validations and new tag", async () => {
@@ -163,7 +157,7 @@ test("Tag metadata editing has succeeded", async ({
     await expect(fieldEditorPage.defaultValueExactLabel.getByText(tag1)).toBeVisible();
     await expect(fieldEditorPage.defaultValueExactLabel.getByText(tag2)).toBeVisible();
     await expect(fieldEditorPage.defaultValueExactLabel.getByText(tag3)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete tag option and verify default values update", async () => {
@@ -179,7 +173,7 @@ test("Tag metadata editing has succeeded", async ({
     await expect(fieldEditorPage.okButton).toBeEnabled();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(contentPage.optionTextByName(`${newFieldName} *#${newKey}(unique)`)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated metadata in content and create new item", async () => {
@@ -194,14 +188,14 @@ test("Tag metadata editing has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await expect(contentPage.optionTextByName(tag2)).toBeVisible();
     await expect(contentPage.optionTextByName(tag3)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update tag from table view", async () => {
     await contentPage.backButton.click();
     await contentPage.cellByTagNames(`${tag2} ${tag3}`).click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.tagOptionText(tag2).last());
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify tag removal and required field validation", async () => {
@@ -211,7 +205,7 @@ test("Tag metadata editing has succeeded", async ({
     await contentPage.closeCircleLabel.locator("svg").hover();
     await contentPage.closeCircleLabel.locator("svg").click();
     await expect(contentPage.pleaseInputFieldText).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add tag back and verify in table view", async () => {
@@ -219,6 +213,6 @@ test("Tag metadata editing has succeeded", async ({
     await contentPage.clickAndExpectSuccess(fieldEditorPage.tagOptionText(tag2));
     await contentPage.backButton.click();
     await expect(contentPage.cellByTagNames(tag2)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

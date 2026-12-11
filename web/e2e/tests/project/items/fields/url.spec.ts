@@ -1,16 +1,9 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("URL field creating and updating has succeeded", async ({ fieldEditorPage, contentPage }) => {
