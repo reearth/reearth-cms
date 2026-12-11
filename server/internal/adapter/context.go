@@ -17,14 +17,15 @@ import (
 type ContextKey string
 
 const (
-	contextUser     ContextKey = "user"
-	contextOperator ContextKey = "operator"
-	contextAPIKeyId ContextKey = "api-key-id"
-	ContextAuthInfo ContextKey = "auth-info"
-	contextUsecases ContextKey = "usecases"
-	contextGateways ContextKey = "gateways"
-	contextAcRepos  ContextKey = "ac-repos"
-	contextJWTToken ContextKey = "jwtToken"
+	contextUser        ContextKey = "user"
+	contextOperator    ContextKey = "operator"
+	contextAPIKeyId    ContextKey = "api-key-id"
+	ContextAuthInfo    ContextKey = "auth-info"
+	ContextM2MAuthInfo ContextKey = "m2m-auth-info"
+	contextUsecases    ContextKey = "usecases"
+	contextGateways    ContextKey = "gateways"
+	contextAcRepos     ContextKey = "ac-repos"
+	contextJWTToken    ContextKey = "jwtToken"
 )
 
 func AttachUser(ctx context.Context, u *user.User) context.Context {
