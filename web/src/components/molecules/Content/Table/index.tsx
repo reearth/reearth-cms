@@ -91,17 +91,19 @@ export type Props = {
   hasModelFields: boolean;
 };
 
-// Stable React key per filter instance. Each filter object is created once (from the view or when a
-// filter is added), so its identity survives removals and keeps two filters on the same field apart.
+// Stable React key per filter dropdown. A filter built from the view is keyed by its condition, so it
+// survives rebuilds of the filter list; a filter added in the toolbar is keyed by its object, which is
+// created once. Both keep two filters on the same field apart.
 let nextFilterKey = 0;
 const filterKeys = new WeakMap<DropdownFilterType, number>();
 const getFilterKey = (filter: DropdownFilterType) => {
+  if (filter.conditionIndex !== undefined) return `c${filter.conditionIndex}:${filter.id}`;
   let key = filterKeys.get(filter);
   if (key === undefined) {
     key = ++nextFilterKey;
     filterKeys.set(filter, key);
   }
-  return key;
+  return `n${key}`;
 };
 
 const ContentTable: React.FC<Props> = ({
@@ -375,16 +377,28 @@ const ContentTable: React.FC<Props> = ({
 
   const [filters, setFilters] = useState<DropdownFilterType[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<DropdownFilterType>();
+  // Dropdowns can be fewer than the view's conditions (conditions whose column is missing are
+  // skipped), so each dropdown edits and removes its condition by the condition's own position.
+  // Filters added in the toolbar come after the applied ones and append to the conditions.
+  const conditionCount = currentView.filter?.and?.conditions.length ?? 0;
+  const appliedFilterCount = filters.filter(f => f.conditionIndex !== undefined).length;
+  const conditionIndexOf = useCallback(
+    (filter: DropdownFilterType, position: number) =>
+      filter.conditionIndex ?? conditionCount + (position - appliedFilterCount),
+    [appliedFilterCount, conditionCount],
+  );
+
   const filterRemove = useCallback(
     (index: number) => {
-      setFilters(prev => prev.filter((_, i) => i !== index));
-      setDefaultFilterValues(prev => prev.filter((_, i) => i !== index));
+      const position = filters.findIndex((f, i) => conditionIndexOf(f, i) === index);
+      setFilters(prev => prev.filter((_, i) => i !== position));
+      setDefaultFilterValues(prev => prev.filter((_, i) => i !== position));
       const currentFilters =
         currentView.filter && currentView.filter.and ? [...currentView.filter.and.conditions] : [];
       currentFilters.splice(index, 1);
       onFilterChange(currentFilters.length > 0 ? currentFilters : undefined);
     },
-    [currentView.filter, onFilterChange],
+    [conditionIndexOf, currentView.filter, filters, onFilterChange],
   );
 
   // Rebuild the filter dropdowns from the view whenever the view filter or the columns change
@@ -402,7 +416,7 @@ const ContentTable: React.FC<Props> = ({
     if (currentView.filter && currentView.filter.and && contentTableColumns) {
       const newFilters: DropdownFilterType[] = [];
       const newDefaultValues: DefaultFilterValueType[] = [];
-      for (const c of currentView.filter.and.conditions) {
+      for (const [conditionIndex, c] of currentView.filter.and.conditions.entries()) {
         const condition = Object.values(c)[0];
         if (!condition || !("operator" in condition)) break;
         const { operator, fieldId } = condition;
@@ -437,6 +451,7 @@ const ContentTable: React.FC<Props> = ({
               id: fieldId.id ?? "",
               required,
               multiple,
+              conditionIndex,
             });
             newDefaultValues.push({ operatorType, operator, value });
           }
@@ -617,7 +632,7 @@ const ContentTable: React.FC<Props> = ({
                   key={getFilterKey(filter)}
                   filter={filter}
                   defaultValue={defaultFilterValues[index]}
-                  index={index}
+                  index={conditionIndexOf(filter, index)}
                   filterRemove={filterRemove}
                   isFilterOpen={isFilterOpen}
                   currentView={currentView}
@@ -644,6 +659,7 @@ const ContentTable: React.FC<Props> = ({
       ),
     }),
     [
+      conditionIndexOf,
       currentView,
       defaultFilterValues,
       defaultItems,
