@@ -35,7 +35,7 @@ test("URL field creating and updating has succeeded", async ({ fieldEditorPage, 
   await contentPage.backButton.click();
   await expect(contentPage.cellByTextExact("http://test1.com")).toBeVisible();
 
-  await contentPage.editButton.click();
+  await contentPage.openItem(contentPage.editButton);
   await expect(contentPage.fieldInput("url1")).toHaveValue("http://test1.com");
   await contentPage.fieldInput("url1").click();
   await contentPage.fieldInput("url1").fill("http://test2.com");

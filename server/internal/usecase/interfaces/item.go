@@ -24,15 +24,16 @@ const (
 )
 
 var (
-	ErrItemFieldRequired        = rerror.NewE(i18n.T("item field required"))
-	ErrDuplicatedItemValue      = rerror.NewE(i18n.T("duplicated value"))
-	ErrFieldValueExist          = rerror.NewE(i18n.T("field value exist"))
-	ErrItemsShouldBeOnSameModel = rerror.NewE(i18n.T("items should be on the same model"))
-	ErrItemMissing              = rerror.NewE(i18n.T("one or more items not found"))
-	ErrItemConflicted           = rerror.NewE(i18n.T("item has been changed before you change it"))
-	ErrMetadataMismatch         = rerror.NewE(i18n.T("metadata item and schema mismatch"))
-	ErrImportFileTooLarge       = rerror.NewE(i18n.T("import file is too large (max 100MB)"))
-	ErrImportTooManyRecords     = rerror.NewE(i18n.T("import file contains too many records (max 50,000)"))
+	ErrItemFieldRequired            = rerror.NewE(i18n.T("item field required"))
+	ErrDuplicatedItemValue          = rerror.NewE(i18n.T("duplicated value"))
+	ErrFieldValueExist              = rerror.NewE(i18n.T("field value exist"))
+	ErrItemsShouldBeOnSameModel     = rerror.NewE(i18n.T("items should be on the same model"))
+	ErrItemsShouldBeOnSameWorkspace = rerror.NewE(i18n.T("items should be on the same workspace"))
+	ErrItemMissing                  = rerror.NewE(i18n.T("one or more items not found"))
+	ErrItemConflicted               = rerror.NewE(i18n.T("item has been changed before you change it"))
+	ErrMetadataMismatch             = rerror.NewE(i18n.T("metadata item and schema mismatch"))
+	ErrImportFileTooLarge           = rerror.NewE(i18n.T("import file is too large (max 100MB)"))
+	ErrImportTooManyRecords         = rerror.NewE(i18n.T("import file contains too many records (max 50,000)"))
 )
 
 type CreateItemParam struct {

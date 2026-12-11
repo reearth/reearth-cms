@@ -71,7 +71,7 @@ test("@smoke Option field creating and updating has succeeded", async ({
   });
 
   await test.step("Edit item and change option to 'second'", async () => {
-    await contentPage.editButton.click();
+    await contentPage.openItem(contentPage.editButton);
     await contentPage.closeCircleLabel.locator("svg").click();
     await contentPage.fieldInput("option1").click();
     await fieldEditorPage.optionDiv("second").click();

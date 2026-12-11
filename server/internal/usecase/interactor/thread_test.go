@@ -618,3 +618,57 @@ func TestThread_DeleteComment(t *testing.T) {
 		})
 	}
 }
+
+func TestThread_CommentOwnership(t *testing.T) {
+	wid := accountdomain.NewWorkspaceID()
+	author := accountdomain.NewUserID()
+	otherWriter := accountdomain.NewUserID()
+	maintainer := accountdomain.NewUserID()
+
+	writerOp := func(uid accountdomain.UserID) *usecase.Operator {
+		return &usecase.Operator{AcOperator: &accountusecase.Operator{
+			User:               &uid,
+			WritableWorkspaces: []accountdomain.WorkspaceID{wid},
+		}}
+	}
+	maintainerOp := &usecase.Operator{AcOperator: &accountusecase.Operator{
+		User:                   &maintainer,
+		MaintainableWorkspaces: []accountdomain.WorkspaceID{wid},
+	}}
+
+	tests := []struct {
+		name    string
+		op      *usecase.Operator
+		wantErr error
+	}{
+		{name: "author can edit own comment", op: writerOp(author), wantErr: nil},
+		{name: "another writer cannot", op: writerOp(otherWriter), wantErr: interfaces.ErrOperationDenied},
+		{name: "maintainer can", op: maintainerOp, wantErr: nil},
+	}
+
+	for _, tc := range tests {
+		t.Run("update/"+tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			db := memory.New()
+			c := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(author), "original")
+			th := thread.New().NewID().Workspace(wid).Comments([]*thread.Comment{c}).MustBuild()
+			assert.NoError(t, db.Thread.Save(ctx, th))
+
+			_, _, err := NewThread(db, nil).UpdateComment(ctx, th.ID(), c.ID(), "edited", tc.op)
+			assert.Equal(t, tc.wantErr, err)
+		})
+
+		t.Run("delete/"+tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			db := memory.New()
+			c := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(author), "original")
+			th := thread.New().NewID().Workspace(wid).Comments([]*thread.Comment{c}).MustBuild()
+			assert.NoError(t, db.Thread.Save(ctx, th))
+
+			_, err := NewThread(db, nil).DeleteComment(ctx, th.ID(), c.ID(), tc.op)
+			assert.Equal(t, tc.wantErr, err)
+		})
+	}
+}

@@ -43,7 +43,7 @@ workflows:
         - 'step-security/harden-runner@v2.23.0'
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
-        - 'reearth/actions@aa5f70528d1adbe1047d282c4f47ea64ff8014d0'
+        - 'reearth/actions@8511a755c72ca34993728b98a7140765aef1a4d9'
         - 'step-security/changed-files@v47.0.5'
         - 'step-security/harden-runner@v2.23.0'
     '.github/workflows/ci_server.yml':
@@ -66,7 +66,7 @@ workflows:
         - 'golangci/golangci-lint-action@v9.3.0'
         - 'step-security/harden-runner@v2.23.0'
     '.github/workflows/cleanup-pr-revision.yml':
-        - 'reearth/actions@aa5f70528d1adbe1047d282c4f47ea64ff8014d0'
+        - 'reearth/actions@8511a755c72ca34993728b98a7140765aef1a4d9'
         - 'step-security/harden-runner@v2.23.0'
     '.github/workflows/deploy_aws.yml':
         - 'actions/cache@v6.1.0'
@@ -246,9 +246,9 @@ dependencies:
         commit: 'sha1-339a81892b84b4eeb0f6e744e4574d79d0d9b8dd'
         owner_id: 5712756
         repo_id: 204020546
-    'reearth/actions@aa5f70528d1adbe1047d282c4f47ea64ff8014d0':
+    'reearth/actions@8511a755c72ca34993728b98a7140765aef1a4d9':
         ref: 'main'
-        commit: 'sha1-aa5f70528d1adbe1047d282c4f47ea64ff8014d0'
+        commit: 'sha1-8511a755c72ca34993728b98a7140765aef1a4d9'
         owner_id: 78837781
         repo_id: 902531715
         uses:
