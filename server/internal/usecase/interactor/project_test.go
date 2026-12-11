@@ -798,6 +798,19 @@ func TestProject_Create_GeneratedAlias(t *testing.T) {
 		assert.Equal(t, "p-"+p1.ID().String(), p1.Alias())
 		assert.Equal(t, "p-"+p2.ID().String(), p2.Alias())
 	})
+
+	t.Run("alias check error is returned as is", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := context.Background()
+		db := memory.New()
+		wantErr := errors.New("db unavailable")
+		memory.SetProjectError(db.Project, wantErr)
+		projectUC := NewProject(db, nil)
+
+		_, err := projectUC.Create(ctx, interfaces.CreateProjectParam{WorkspaceID: wid, Name: new("P001")}, op)
+		assert.Equal(t, wantErr, err)
+	})
 }
 
 func TestProject_Update(t *testing.T) {

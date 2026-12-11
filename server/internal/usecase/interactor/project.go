@@ -173,7 +173,11 @@ func (i *Project) Create(ctx context.Context, param interfaces.CreateProjectPara
 			if alias == "" {
 				alias = "p-" + pid.String()
 			}
-			if ok, _ := i.repos.Project.IsAliasAvailable(ctx, param.WorkspaceID, alias); !ok {
+			ok, err := i.repos.Project.IsAliasAvailable(ctx, param.WorkspaceID, alias)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
 				return nil, interfaces.ErrProjectAliasAlreadyUsed
 			}
 			pb = pb.Alias(alias)
@@ -273,7 +277,11 @@ func (i *Project) Update(ctx context.Context, param interfaces.UpdateProjectPara
 			}
 
 			if param.Alias != nil && *param.Alias != p.Alias() {
-				if ok, _ := i.repos.Project.IsAliasAvailable(ctx, p.Workspace(), *param.Alias); !ok {
+				ok, err := i.repos.Project.IsAliasAvailable(ctx, p.Workspace(), *param.Alias)
+				if err != nil {
+					return nil, err
+				}
+				if !ok {
 					return nil, interfaces.ErrProjectAliasAlreadyUsed
 				}
 
