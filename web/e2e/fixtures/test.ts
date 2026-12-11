@@ -1,11 +1,14 @@
 import { test as base } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { trackGraphQLRequests } from "@reearth-cms/e2e/helpers/graphql.helper";
+
 import { config, getAccessToken } from "../config/config";
 import type { Config } from "../config/config";
 import { AssetsPage } from "../pages/assets.page";
 import { ContentPage } from "../pages/content.page";
 import { FieldEditorPage } from "../pages/field-editor.page";
+import { GeometryEditorPage } from "../pages/geometry-editor.page";
 import { IntegrationsPage } from "../pages/integrations.page";
 import { LoginPage } from "../pages/login.page";
 import { MemberPage } from "../pages/member.page";
@@ -21,6 +24,7 @@ export type PageObjects = {
   loginPage: LoginPage;
   contentPage: ContentPage;
   fieldEditorPage: FieldEditorPage;
+  geometryEditorPage: GeometryEditorPage;
   integrationsPage: IntegrationsPage;
   memberPage: MemberPage;
   projectPage: ProjectPage;
@@ -44,6 +48,10 @@ export type Reearth = {
 type Fixtures = { reearth: Reearth; slowMarker: undefined } & PageObjects;
 
 export const test = base.extend<Fixtures>({
+  page: async ({ page }, use) => {
+    trackGraphQLRequests(page);
+    await use(page);
+  },
   reearth: async ({ page, request }, use) => {
     use({
       ...config,
@@ -103,6 +111,10 @@ export const test = base.extend<Fixtures>({
     await use(new FieldEditorPage(page));
   },
 
+  geometryEditorPage: async ({ page }, use) => {
+    await use(new GeometryEditorPage(page));
+  },
+
   memberPage: async ({ page }, use) => {
     await use(new MemberPage(page));
   },
@@ -136,4 +148,11 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-export { chromium, expect, type Page, type Locator, type Response } from "@playwright/test";
+export {
+  chromium,
+  expect,
+  type Page,
+  type Locator,
+  type Request,
+  type Response,
+} from "@playwright/test";

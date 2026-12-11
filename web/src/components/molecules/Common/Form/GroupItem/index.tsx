@@ -12,6 +12,7 @@ import {
 import { FIELD_TYPE_COMPONENT_MAP } from "@reearth-cms/components/molecules/Content/Form/fields/FieldTypesMap";
 import type { ReferenceProps } from "@reearth-cms/components/molecules/Content/Form/ReferenceFormItem";
 import type { Field, Group, GroupField } from "@reearth-cms/components/molecules/Schema/types";
+import { SchemaFieldUtils } from "@reearth-cms/utils/schemaField";
 
 const { Panel } = Collapse;
 
@@ -139,7 +140,7 @@ const GroupItem: React.FC<Props> = ({
               return (
                 <StyledFormItemWrapper
                   key={field.id}
-                  isFullWidth={field.type === "GeometryObject" || field.type === "GeometryEditor"}>
+                  isFullWidth={SchemaFieldUtils.isGeometryType(field.type)}>
                   <FieldComponent
                     field={field}
                     itemGroupId={itemGroupId}

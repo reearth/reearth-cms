@@ -278,6 +278,65 @@ export class ProjectPage extends BasePage {
     await expect(projectName).toHaveText(name);
   }
 
+  private async purgeProjectData(): Promise<void> {
+    const projectId = this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
+    if (!projectId) throw new Error(`not on a project page: ${this.page.url()}`);
+
+    const appRequest = this.page.waitForRequest(
+      req =>
+        req.method() === "POST" &&
+        req.url().includes("/graphql") &&
+        !!req.headers()["authorization"],
+      { timeout: 30_000 },
+    );
+    await this.page.reload({ waitUntil: "domcontentloaded" });
+    const captured = await appRequest;
+    const endpoint = captured.url();
+    const authorization = captured.headers()["authorization"];
+
+    const gql = async <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
+      const resp = await this.page.request.post(endpoint, {
+        data: { query, variables },
+        headers: { Authorization: authorization, "Content-Type": "application/json" },
+      });
+      const body = await resp.json();
+      if (!resp.ok() || body.errors) {
+        throw new Error(`GraphQL error: ${JSON.stringify(body.errors ?? body)}`);
+      }
+      return body.data as T;
+    };
+
+    const { models } = await gql<{ models: { nodes: ({ id: string } | null)[] } }>(
+      `query E2EModels($projectId: ID!) {
+        models(projectId: $projectId, pagination: { first: 100 }) { nodes { id } }
+      }`,
+      { projectId },
+    );
+    for (const model of models.nodes) {
+      if (!model) continue;
+      await gql(
+        `mutation E2EDeleteModel($id: ID!) { deleteModel(input: { modelId: $id }) { modelId } }`,
+        {
+          id: model.id,
+        },
+      );
+    }
+
+    const { groups } = await gql<{ groups: ({ id: string } | null)[] }>(
+      `query E2EGroups($projectId: ID!) { groups(projectId: $projectId) { id } }`,
+      { projectId },
+    );
+    for (const group of groups) {
+      if (!group) continue;
+      await gql(
+        `mutation E2EDeleteGroup($id: ID!) { deleteGroup(input: { groupId: $id }) { groupId } }`,
+        {
+          id: group.id,
+        },
+      );
+    }
+  }
+
   async deleteProject(): Promise<void> {
     try {
       // Close any open modals/dialogs before attempting to delete
@@ -324,6 +383,11 @@ export class ProjectPage extends BasePage {
         }
       }
 
+      try {
+        await this.purgeProjectData();
+      } catch (error) {
+        console.warn(`[E2E] deleteProject purge failed: ${error}`);
+      }
       await this.page.waitForLoadState("networkidle");
       await expect(this.getByText("Settings").first()).toBeVisible();
       await this.getByText("Settings").first().click();

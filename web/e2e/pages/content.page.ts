@@ -1,6 +1,7 @@
 // e2e/pages/content.page.ts
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -93,6 +94,10 @@ export class ContentPage extends BasePage {
   }
   cellEditButtonByIndex(index: number): Locator {
     return this.getByRole("cell").getByLabel("edit").locator("svg").nth(index);
+  }
+  /** The edit button of the list row that contains `content`, whatever the row order. */
+  editButtonOfRowWith(content: Locator): Locator {
+    return this.tableBodyRows.filter({ has: content }).getByLabel("edit").locator("svg");
   }
 
   // Link elements
@@ -472,6 +477,17 @@ export class ContentPage extends BasePage {
     return this.locator(".ant-row").getByRole("button").nth(index);
   }
 
+  /**
+   * Empties the legacy geometry editor with its trash button. Clicked at full speed, the old
+   * editor can write its previous value straight back, so retry until it stays empty.
+   */
+  async clearLegacyGeometryEditor(): Promise<void> {
+    await expect(async () => {
+      await this.antRowButton(1).click({ timeout: 1_000 });
+      await expect(this.viewLinesEditor).toHaveText("", { timeout: 1_000 });
+    }).toPass();
+  }
+
   // Unique field label
   uniqueFieldLabel(fieldName: string): Locator {
     return this.getByText(`${fieldName}(unique)`);
@@ -614,6 +630,37 @@ export class ContentPage extends BasePage {
       await expect(this.viewNameInput).toHaveValue(viewName);
     }).toPass({ timeout: 5_000 });
     await this.clickAndExpectSuccess(this.okButton);
+    await expect(this.getByRole("tab", { name: viewName })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  }
+
+  async waitForTableRows(count: number): Promise<void> {
+    await waitForGraphQLIdle(this.page, { quietMs: 500 });
+    await expect(this.locator(".ant-table-row")).toHaveCount(count);
+    await expect(this.locator(".ant-table-wrapper .ant-spin-spinning")).toHaveCount(0);
+  }
+
+  async openItem(editButton: Locator): Promise<void> {
+    await Promise.all([this.waitForItemLoad(), editButton.click()]);
+  }
+
+  async waitForItemLoad(): Promise<void> {
+    await this.page.waitForResponse(
+      resp =>
+        resp.url().includes("/graphql") &&
+        resp.request().method() === "POST" &&
+        (resp.request().postData() ?? "").includes('"operationName":"GetItem"'),
+      { timeout: 30_000 },
+    );
+    await waitForGraphQLIdle(this.page);
+    await this.page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
   }
 
   async renameView(newName: string): Promise<void> {
@@ -742,6 +789,11 @@ export class ContentPage extends BasePage {
 
   get tableContentFieldPopoverContent(): Locator {
     return this.getByTestId(DATA_TEST_ID.Content__List__ItemFieldPopoverContent);
+  }
+
+  /** A geometry field's popover shows a mini map, or the raw value when it can't be read. */
+  get geometryMiniMap(): Locator {
+    return this.tableContentFieldPopoverContent.getByTestId(DATA_TEST_ID.GeometryMiniMap__Map);
   }
 
   // ========== Import Content Actions ==========

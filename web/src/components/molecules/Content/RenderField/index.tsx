@@ -5,9 +5,11 @@ import Icon from "@reearth-cms/components/atoms/Icon";
 import Popover from "@reearth-cms/components/atoms/Popover";
 import Select from "@reearth-cms/components/atoms/Select";
 import Tag from "@reearth-cms/components/atoms/Tag";
+import GeometryMiniMap from "@reearth-cms/components/molecules/Common/Form/GeometryEditorV2/GeometryMiniMap";
 import { fieldTypes } from "@reearth-cms/components/molecules/Schema/fieldTypes";
 import type { Field } from "@reearth-cms/components/molecules/Schema/types";
 import { DATA_TEST_ID } from "@reearth-cms/test/utils";
+import { SchemaFieldUtils } from "@reearth-cms/utils/schemaField";
 import { AntdColor, AntdToken } from "@reearth-cms/utils/style";
 
 import ItemFormat from "./ItemFormat";
@@ -19,6 +21,7 @@ export const renderField = (
 ) => {
   const value = el.props.children;
   const items = Array.isArray(value) ? value : [value];
+  const isGeometry = SchemaFieldUtils.isGeometryType(field.type);
 
   if ((field.type === "Bool" || field.type === "Checkbox") && !field.multiple) {
     return <ItemFormat item={items[0]} field={field} update={update} />;
@@ -64,10 +67,9 @@ export const renderField = (
     items.length > 1 ||
     field.type === "TextArea" ||
     field.type === "MarkdownText" ||
-    field.type === "GeometryObject" ||
-    field.type === "GeometryEditor"
+    isGeometry
   ) {
-    const content = (
+    const text = (
       <>
         {items.map((item, index) => {
           return (
@@ -78,9 +80,18 @@ export const renderField = (
         })}
       </>
     );
+    const content = isGeometry ? (
+      <GeometryMiniMap
+        value={value}
+        multiple={field.multiple}
+        fallback={<GeometryFallback>{text}</GeometryFallback>}
+      />
+    ) : (
+      text
+    );
     return (
       <Popover
-        rootClassName="contentPopover"
+        rootClassName={isGeometry ? "contentPopover geometryPopover" : "contentPopover"}
         content={
           <div data-testid={DATA_TEST_ID.Content__List__ItemFieldPopoverContent}>{content}</div>
         }
@@ -97,6 +108,12 @@ export const renderField = (
     return <ItemFormat item={items[0]} field={field} update={update} />;
   }
 };
+
+const GeometryFallback = styled.div`
+  max-width: 20vw;
+  max-height: 20vh;
+  overflow: auto;
+`;
 
 const StyledButton = styled(Button)`
   align-items: center;
