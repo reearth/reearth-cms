@@ -743,12 +743,12 @@ func TestProject_Create(t *testing.T) {
 }
 
 func TestProject_Create_GeneratedAlias(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:             new(u.ID()),
-			OwningWorkspaces: []accountdomain.WorkspaceID{wid},
+			OwningWorkspaces: []id.WorkspaceID{wid},
 		},
 	}
 
