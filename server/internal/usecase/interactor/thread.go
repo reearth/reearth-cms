@@ -11,6 +11,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
 	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 )
 
@@ -103,6 +104,9 @@ func (i *Thread) linkThreadToResource(ctx context.Context, thID thread.ID, resou
 			return err
 		}
 		if itm != nil {
+			if itm.Value().IsMetadata() {
+				return interfaces.ErrMetadataItemThread
+			}
 			itm.Value().SetThread(thID)
 			return i.repos.Item.Save(ctx, itm.Value())
 		}
@@ -134,6 +138,9 @@ func (i *Thread) linkThreadToResource(ctx context.Context, thID thread.ID, resou
 			req.SetThread(thID)
 			return i.repos.Request.Save(ctx, req)
 		}
+
+	default:
+		return rerror.ErrInvalidParams
 	}
 
 	return nil
@@ -199,6 +206,10 @@ func (i *Thread) UpdateComment(ctx context.Context, thid id.ThreadID, cid id.Com
 				return nil, nil, err
 			}
 
+			if !canEditComment(op, th, cid) {
+				return nil, nil, interfaces.ErrOperationDenied
+			}
+
 			if err := th.UpdateComment(cid, content); err != nil {
 				return nil, nil, err
 			}
@@ -233,6 +244,10 @@ func (i *Thread) DeleteComment(ctx context.Context, thid id.ThreadID, cid id.Com
 				return nil, err
 			}
 
+			if !canEditComment(op, th, cid) {
+				return nil, interfaces.ErrOperationDenied
+			}
+
 			if err := th.DeleteComment(cid); err != nil {
 				return nil, err
 			}
@@ -244,4 +259,22 @@ func (i *Thread) DeleteComment(ctx context.Context, thid id.ThreadID, cid id.Com
 			return th, nil
 		},
 	)
+}
+
+// canEditComment reports whether op may update or delete the comment: its author
+// can, and so can workspace owners and maintainers. A missing comment is left to
+// the thread to report.
+func canEditComment(op *usecase.Operator, th *thread.Thread, cid id.CommentID) bool {
+	c := th.Comment(cid)
+	if c == nil {
+		return true
+	}
+	author := c.Author()
+	if u := author.User(); u != nil && op.AcOperator != nil && op.AcOperator.User != nil && *u == *op.AcOperator.User {
+		return true
+	}
+	if in := author.Integration(); in != nil && op.Integration != nil && *in == *op.Integration {
+		return true
+	}
+	return op.IsMaintainingWorkspace(th.Workspace())
 }

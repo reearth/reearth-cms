@@ -9,13 +9,13 @@ import Tooltip from "@reearth-cms/components/atoms/Tooltip";
 import ExperimentIcon from "@reearth-cms/components/molecules/ExperimentIcon";
 import type { Model } from "@reearth-cms/components/molecules/Model/types";
 import { ExportFormat } from "@reearth-cms/components/molecules/Model/types";
-import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import { useT } from "@reearth-cms/i18n";
 import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { ExportContentUtils } from "@reearth-cms/utils/exportContent";
 import { ExportSchemaUtils } from "@reearth-cms/utils/exportSchema";
 import { ImportContentUtils } from "@reearth-cms/utils/importContent";
 import { ImportSchemaUtils } from "@reearth-cms/utils/importSchema";
+import { SchemaFieldUtils } from "@reearth-cms/utils/schemaField";
 import { AntdToken } from "@reearth-cms/utils/style";
 
 export type Props = {
@@ -62,14 +62,9 @@ const ModelCard: React.FC<Props> = ({
     [model.schema.fields],
   );
 
-  const getGeometryFieldsCount = useMemo(
-    () =>
-      model.schema?.fields?.filter(
-        field =>
-          field.type === SchemaFieldType.GeometryEditor ||
-          field.type === SchemaFieldType.GeometryObject,
-      ).length ?? 0,
-    [model.schema?.fields],
+  const getGeometryFieldsCount = useMemo<number>(
+    () => SchemaFieldUtils.countGeometryFields(model.schema.fields),
+    [model.schema.fields],
   );
 
   const getImportSchemaUIMetadata = useMemo(

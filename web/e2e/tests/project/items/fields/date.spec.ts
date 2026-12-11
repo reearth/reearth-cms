@@ -38,7 +38,7 @@ test("@smoke Date field creating and updating has succeeded", async ({
   await contentPage.clickAndExpectSuccess(contentPage.saveButton);
   await contentPage.backButton.click();
   await expect(contentPage.tableBody).toContainText("2024-01-01");
-  await contentPage.editButton.click();
+  await contentPage.openItem(contentPage.editButton);
   await contentPage.closeDateButton.click();
   await contentPage.clickAndExpectSuccess(contentPage.saveButton);
   await contentPage.backButton.click();

@@ -3,6 +3,7 @@
 import type { GeoJSONPoint } from "ol/format/GeoJSON";
 import z from "zod";
 import type {
+  GeoJSONGeometry,
   GeoJSONGeometryCollection,
   GeoJSONLineString,
   GeoJSONMultiLineString,
@@ -12,6 +13,7 @@ import type {
 } from "zod-geojson";
 import {
   GeoJSONGeometryCollectionSchema,
+  GeoJSONGeometrySchema,
   GeoJSONLineStringSchema,
   GeoJSONMultiLineStringSchema,
   GeoJSONMultiPointSchema,
@@ -21,6 +23,7 @@ import {
 } from "zod-geojson";
 
 import type { TooltipProps } from "@reearth-cms/components/atoms/Tooltip";
+import { GeometryValidation } from "@reearth-cms/components/molecules/Common/Form/GeometryEditorV2/core/validation";
 import type {
   ObjectSupportedType,
   EditorSupportedType,
@@ -28,6 +31,7 @@ import type {
 import { ExportSchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import { t } from "@reearth-cms/i18n";
 
+import { ObjectUtils } from "./object";
 import { PerformanceTimer } from "./performance";
 
 interface FieldBase {
@@ -219,6 +223,18 @@ export interface FieldGeoObjectMulti<
   "x-defaultValue"?: SupportTypeToGeoJSON<S>[];
 }
 
+export interface FieldGeometry extends FieldBase {
+  "x-fieldType": ExportSchemaFieldType.Geometry;
+  "x-multiple"?: false;
+  "x-defaultValue"?: GeoJSONGeometry;
+}
+
+export interface FieldGeometryMulti extends FieldBase {
+  "x-fieldType": ExportSchemaFieldType.Geometry;
+  "x-multiple"?: true;
+  "x-defaultValue"?: GeoJSONGeometry[];
+}
+
 interface FieldGeoEditorPoint extends FieldGeoEditorBase {
   "x-defaultValue"?: GeoJSONPoint;
 }
@@ -274,7 +290,8 @@ export type ImportSchemaFieldSingle =
   | FieldBoolean
   | FieldDate
   | FieldGeoObject
-  | FieldGeoEditor;
+  | FieldGeoEditor
+  | FieldGeometry;
 
 export type ImportSchemaFieldMulti =
   | FieldTextMulti
@@ -288,7 +305,8 @@ export type ImportSchemaFieldMulti =
   | FieldBooleanMulti
   | FieldDateMulti
   | FieldGeoObjectMulti
-  | FieldGeoEditorMulti;
+  | FieldGeoEditorMulti
+  | FieldGeometryMulti;
 
 export type ImportSchemaField = ImportSchemaFieldSingle | ImportSchemaFieldMulti;
 
@@ -376,6 +394,54 @@ export abstract class ImportSchemaUtils {
     })
     .and(this.FIELD_BASE_VALIDATOR);
 
+  // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+  // The server stores Geometry Object / Geometry Editor values as JSON strings, so its schema
+  // export writes their defaults as strings; parse them so an exported schema can be re-imported.
+  private static parseJsonString(value: unknown): unknown {
+    if (typeof value !== "string") return value;
+
+    const result = ObjectUtils.parseJSONSync<unknown>(value);
+    return result.isValid ? result.data : value;
+  }
+
+  // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+  private static readonly GEO_OBJECT_DEFAULT_VALUE_VALIDATOR = z.preprocess(
+    value => this.parseJsonString(value),
+    z.union([
+      GeoJSONPointSchema,
+      GeoJSONMultiPointSchema,
+      GeoJSONLineStringSchema,
+      GeoJSONMultiLineStringSchema,
+      GeoJSONPolygonSchema,
+      GeoJSONMultiPolygonSchema,
+      GeoJSONGeometryCollectionSchema,
+    ]),
+  );
+
+  // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+  private static readonly GEO_EDITOR_POINT_DEFAULT_VALUE_VALIDATOR = z.preprocess(
+    value => this.parseJsonString(value),
+    GeoJSONPointSchema,
+  );
+
+  // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+  private static readonly GEO_EDITOR_LINE_STRING_DEFAULT_VALUE_VALIDATOR = z.preprocess(
+    value => this.parseJsonString(value),
+    GeoJSONLineStringSchema,
+  );
+
+  // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+  private static readonly GEO_EDITOR_POLYGON_DEFAULT_VALUE_VALIDATOR = z.preprocess(
+    value => this.parseJsonString(value),
+    GeoJSONPolygonSchema,
+  );
+
+  // TODO: temporary — remove once the Geometry Object and Geometry Editor fields are removed.
+  private static readonly GEO_EDITOR_ANY_DEFAULT_VALUE_VALIDATOR = z.preprocess(
+    value => this.parseJsonString(value),
+    z.union([GeoJSONPointSchema, GeoJSONLineStringSchema, GeoJSONPolygonSchema]),
+  );
+
   private static readonly FIELD_GEO_OBJECT_VALIDATOR: z.ZodType<FieldGeoObject> = z
     .object({
       "x-fieldType": z.literal(ExportSchemaFieldType.GeometryObject),
@@ -391,17 +457,7 @@ export abstract class ImportSchemaUtils {
           z.literal("GEOMETRYCOLLECTION"),
         ])
         .array(),
-      "x-defaultValue": z
-        .union([
-          GeoJSONPointSchema,
-          GeoJSONMultiPointSchema,
-          GeoJSONLineStringSchema,
-          GeoJSONMultiLineStringSchema,
-          GeoJSONPolygonSchema,
-          GeoJSONMultiPolygonSchema,
-          GeoJSONGeometryCollectionSchema,
-        ])
-        .optional(),
+      "x-defaultValue": this.GEO_OBJECT_DEFAULT_VALUE_VALIDATOR.optional(),
     })
     .superRefine((values, context) => {
       const { "x-geoSupportedTypes": geoSupportedTypes, "x-defaultValue": defaultValue } = values;
@@ -440,18 +496,7 @@ export abstract class ImportSchemaUtils {
           z.literal("GEOMETRYCOLLECTION"),
         ])
         .array(),
-      "x-defaultValue": z
-        .union([
-          GeoJSONPointSchema,
-          GeoJSONMultiPointSchema,
-          GeoJSONLineStringSchema,
-          GeoJSONMultiLineStringSchema,
-          GeoJSONPolygonSchema,
-          GeoJSONMultiPolygonSchema,
-          GeoJSONGeometryCollectionSchema,
-        ])
-        .array()
-        .optional(),
+      "x-defaultValue": this.GEO_OBJECT_DEFAULT_VALUE_VALIDATOR.array().optional(),
     })
     .superRefine((values, context) => {
       const { "x-geoSupportedTypes": geoSupportedTypes, "x-defaultValue": defaultValue } = values;
@@ -483,7 +528,7 @@ export abstract class ImportSchemaUtils {
         "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
         "x-multiple": z.literal(false).default(false).optional(),
         "x-geoSupportedType": z.literal("POINT"),
-        "x-defaultValue": GeoJSONPointSchema.optional(),
+        "x-defaultValue": this.GEO_EDITOR_POINT_DEFAULT_VALUE_VALIDATOR.optional(),
       })
       .and(this.FIELD_BASE_VALIDATOR),
     z
@@ -491,7 +536,7 @@ export abstract class ImportSchemaUtils {
         "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
         "x-multiple": z.literal(false).default(false).optional(),
         "x-geoSupportedType": z.literal("LINESTRING"),
-        "x-defaultValue": GeoJSONLineStringSchema.optional(),
+        "x-defaultValue": this.GEO_EDITOR_LINE_STRING_DEFAULT_VALUE_VALIDATOR.optional(),
       })
       .and(this.FIELD_BASE_VALIDATOR),
     z
@@ -499,7 +544,7 @@ export abstract class ImportSchemaUtils {
         "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
         "x-multiple": z.literal(false).default(false).optional(),
         "x-geoSupportedType": z.literal("POLYGON"),
-        "x-defaultValue": GeoJSONPolygonSchema.optional(),
+        "x-defaultValue": this.GEO_EDITOR_POLYGON_DEFAULT_VALUE_VALIDATOR.optional(),
       })
       .and(this.FIELD_BASE_VALIDATOR),
     z
@@ -507,9 +552,7 @@ export abstract class ImportSchemaUtils {
         "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
         "x-multiple": z.literal(false).default(false).optional(),
         "x-geoSupportedType": z.literal("ANY"),
-        "x-defaultValue": z
-          .union([GeoJSONPointSchema, GeoJSONLineStringSchema, GeoJSONPolygonSchema])
-          .optional(),
+        "x-defaultValue": this.GEO_EDITOR_ANY_DEFAULT_VALUE_VALIDATOR.optional(),
       })
       .and(this.FIELD_BASE_VALIDATOR),
   ]);
@@ -521,7 +564,7 @@ export abstract class ImportSchemaUtils {
           "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
           "x-multiple": z.literal(true).default(true).optional(),
           "x-geoSupportedType": z.literal("POINT"),
-          "x-defaultValue": GeoJSONPointSchema.array().optional(),
+          "x-defaultValue": this.GEO_EDITOR_POINT_DEFAULT_VALUE_VALIDATOR.array().optional(),
         })
         .and(this.FIELD_BASE_VALIDATOR),
       z
@@ -529,7 +572,7 @@ export abstract class ImportSchemaUtils {
           "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
           "x-multiple": z.literal(true).default(true).optional(),
           "x-geoSupportedType": z.literal("LINESTRING"),
-          "x-defaultValue": GeoJSONLineStringSchema.array().optional(),
+          "x-defaultValue": this.GEO_EDITOR_LINE_STRING_DEFAULT_VALUE_VALIDATOR.array().optional(),
         })
         .and(this.FIELD_BASE_VALIDATOR),
       z
@@ -537,7 +580,7 @@ export abstract class ImportSchemaUtils {
           "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
           "x-multiple": z.literal(true).default(true).optional(),
           "x-geoSupportedType": z.literal("POLYGON"),
-          "x-defaultValue": GeoJSONPolygonSchema.array().optional(),
+          "x-defaultValue": this.GEO_EDITOR_POLYGON_DEFAULT_VALUE_VALIDATOR.array().optional(),
         })
         .and(this.FIELD_BASE_VALIDATOR),
       z
@@ -545,13 +588,31 @@ export abstract class ImportSchemaUtils {
           "x-fieldType": z.literal(ExportSchemaFieldType.GeometryEditor),
           "x-multiple": z.literal(true).default(true).optional(),
           "x-geoSupportedType": z.literal("ANY"),
-          "x-defaultValue": z
-            .union([GeoJSONPointSchema, GeoJSONLineStringSchema, GeoJSONPolygonSchema])
-            .array()
-            .optional(),
+          "x-defaultValue": this.GEO_EDITOR_ANY_DEFAULT_VALUE_VALIDATOR.array().optional(),
         })
         .and(this.FIELD_BASE_VALIDATOR),
     ]);
+
+  private static readonly FIELD_GEOMETRY_VALIDATOR: z.ZodType<FieldGeometry> = z
+    .object({
+      "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
+      "x-multiple": z.literal(false).default(false).optional(),
+      // zod-geojson only checks the shape; these are the rules the server enforces.
+      "x-defaultValue": GeoJSONGeometrySchema.pipe(
+        GeometryValidation.zodSchema<GeoJSONGeometry>(false),
+      ).optional(),
+    })
+    .and(this.FIELD_BASE_VALIDATOR);
+
+  private static readonly FIELD_GEOMETRY_MULTI_VALIDATOR: z.ZodType<FieldGeometryMulti> = z
+    .object({
+      "x-fieldType": z.literal(ExportSchemaFieldType.Geometry),
+      "x-multiple": z.literal(true).default(true).optional(),
+      "x-defaultValue": GeoJSONGeometrySchema.array()
+        .pipe(GeometryValidation.zodSchema<GeoJSONGeometry[]>(true))
+        .optional(),
+    })
+    .and(this.FIELD_BASE_VALIDATOR);
 
   private static readonly IMPORT_SCHEMA_VALIDATOR: z.ZodType<ImportSchema> = z.object({
     properties: z.record(
@@ -831,6 +892,8 @@ export abstract class ImportSchemaUtils {
         this.FIELD_GEO_OBJECT_MULTI_VALIDATOR,
         this.FILED_GEO_EDITOR_VALIDATOR,
         this.FILED_GEO_EDITOR_MULTI_VALIDATOR,
+        this.FIELD_GEOMETRY_VALIDATOR,
+        this.FIELD_GEOMETRY_MULTI_VALIDATOR,
       ]),
     ),
   });

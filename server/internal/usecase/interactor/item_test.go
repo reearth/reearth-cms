@@ -3,21 +3,25 @@ package interactor
 import (
 	"context"
 	"errors"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
+	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/event"
 	"github.com/reearth/reearth-cms/server/pkg/group"
 	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/integration"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/model"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
+	"github.com/reearth/reearth-cms/server/pkg/task"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
@@ -170,6 +174,25 @@ func TestItem_FindByIDs(t *testing.T) {
 			assert.Equal(t, tc.want, got)
 		})
 	}
+}
+
+func TestItem_FindPublicByIDs(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db := memory.New()
+	newItem := func() *item.Item {
+		it := item.New().NewID().Schema(id.NewSchemaID()).Model(id.NewModelID()).Project(id.NewProjectID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
+		require.NoError(t, db.Item.Save(ctx, it))
+		return it
+	}
+	published := newItem()
+	draft := newItem()
+	require.NoError(t, db.Item.UpdateRef(ctx, published.ID(), version.Public, version.Latest.OrVersion().Ref()))
+
+	got, err := NewItem(db, nil).FindPublicByIDs(ctx, id.ItemIDList{published.ID(), draft.ID()}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []id.ItemID{published.ID()}, lo.Map(got, func(v item.Versioned, _ int) id.ItemID { return v.Value().ID() }))
 }
 
 func TestItem_FindBySchema(t *testing.T) {
@@ -2059,19 +2082,18 @@ func TestWorkFlow(t *testing.T) {
 	assert.Equal(t, map[id.ItemID]item.Status{i.ID(): item.StatusPublic}, status)
 }
 
-// recordingEventRepo records the events saved through it, and fails the save when err is set.
-type recordingEventRepo struct {
-	repo.Event
+// recordingTaskRunner records the webhook events dispatched through it, and fails the dispatch when err is set.
+type recordingTaskRunner struct {
+	gateway.TaskRunner
 	saved event.List
 	err   error
 }
 
-func (r *recordingEventRepo) SaveAll(ctx context.Context, evs event.List) error {
-	r.saved = append(r.saved, evs...)
-	if r.err != nil {
-		return r.err
+func (r *recordingTaskRunner) Run(_ context.Context, p task.Payload) error {
+	if p.Webhook != nil {
+		r.saved = append(r.saved, p.Webhook.Event)
 	}
-	return r.Event.SaveAll(ctx, evs)
+	return r.err
 }
 
 type publishState int
@@ -2084,7 +2106,7 @@ const (
 
 // setupPublishItems saves one item per state in a fresh workspace and returns the ids in order.
 // nil states return a nil id list, empty states an empty one.
-func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *recordingEventRepo, id.ItemIDList, *usecase.Operator) {
+func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *gateway.Container, *recordingTaskRunner, id.ItemIDList, *usecase.Operator) {
 	t.Helper()
 
 	wid := accountdomain.NewWorkspaceID()
@@ -2093,10 +2115,20 @@ func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *r
 	m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
+	// an integration subscribed to publish and unpublish, so every event is dispatched as a webhook
+	wh := integration.NewWebhookBuilder().NewID().Name("wh").
+		Url(lo.Must(url.Parse("https://example.com"))).Active(true).
+		Trigger(integration.WebhookTrigger{event.ItemPublish: true, event.ItemUnpublish: true}).MustBuild()
+	in := integration.New().NewID().Developer(u.ID()).Name("in").Webhook([]*integration.Webhook{wh}).MustBuild()
+	ws := workspace.New().ID(wid).MustBuild()
+	require.NoError(t, ws.Members().AddIntegration(lo.Must(accountdomain.IntegrationIDFrom(in.ID().String())), workspace.RoleOwner, u.ID()))
+
 	ctx := context.Background()
 	db := memory.New()
-	events := &recordingEventRepo{Event: db.Event}
-	db.Event = events
+	events := &recordingTaskRunner{}
+	gw := &gateway.Container{TaskRunner: events}
+	require.NoError(t, db.Workspace.Save(ctx, ws))
+	require.NoError(t, db.Integration.Save(ctx, in))
 	require.NoError(t, db.Project.Save(ctx, prj))
 	require.NoError(t, db.Schema.Save(ctx, s))
 	require.NoError(t, db.Model.Save(ctx, m))
@@ -2124,7 +2156,7 @@ func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *r
 			OwningWorkspaces: id.WorkspaceIDList{wid},
 		},
 	}
-	return db, events, ids, op
+	return db, gw, events, ids, op
 }
 
 func TestItem_Publish(t *testing.T) {
@@ -2153,11 +2185,11 @@ func TestItem_Publish(t *testing.T) {
 
 			// Arrange
 			ctx := context.Background()
-			db, events, ids, op := setupPublishItems(t, tt.states)
+			db, gw, events, ids, op := setupPublishItems(t, tt.states)
 			if tt.setDispatchErr {
 				events.err = errors.New("dispatch failed")
 			}
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, gw)
 
 			// Act
 			res, err := itemUC.Publish(ctx, ids, op)
@@ -2181,6 +2213,106 @@ func TestItem_Publish(t *testing.T) {
 			require.NoError(t, err)
 			for _, iid := range ids {
 				assert.Equal(t, item.StatusPublic, status[iid])
+			}
+		})
+	}
+}
+
+// setupPublishItemsInWorkspaces creates a draft item in two projects of workspace A and one in workspace B.
+// The operator is a writer in A and only a reader in B.
+func setupPublishItemsInWorkspaces(t *testing.T) (*repo.Container, *gateway.Container, *recordingTaskRunner, map[string]id.ItemID, *usecase.Operator) {
+	t.Helper()
+
+	ctx := context.Background()
+	db := memory.New()
+	events := &recordingTaskRunner{}
+	gw := &gateway.Container{TaskRunner: events}
+	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").MustBuild()
+
+	newWorkspace := func() accountdomain.WorkspaceID {
+		wh := integration.NewWebhookBuilder().NewID().Name("wh").
+			Url(lo.Must(url.Parse("https://example.com"))).Active(true).
+			Trigger(integration.WebhookTrigger{event.ItemPublish: true}).MustBuild()
+		in := integration.New().NewID().Developer(u.ID()).Name("in").Webhook([]*integration.Webhook{wh}).MustBuild()
+		ws := workspace.New().NewID().MustBuild()
+		require.NoError(t, ws.Members().AddIntegration(lo.Must(accountdomain.IntegrationIDFrom(in.ID().String())), workspace.RoleOwner, u.ID()))
+		require.NoError(t, db.Workspace.Save(ctx, ws))
+		require.NoError(t, db.Integration.Save(ctx, in))
+		return ws.ID()
+	}
+	newDraftItem := func(wid accountdomain.WorkspaceID) id.ItemID {
+		prj := project.New().NewID().Workspace(wid).MustBuild()
+		s := schema.New().NewID().Workspace(wid).Project(prj.ID()).MustBuild()
+		m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
+		it := item.New().NewID().Schema(s.ID()).Model(m.ID()).Project(prj.ID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
+		require.NoError(t, db.Project.Save(ctx, prj))
+		require.NoError(t, db.Schema.Save(ctx, s))
+		require.NoError(t, db.Model.Save(ctx, m))
+		require.NoError(t, db.Item.Save(ctx, it))
+		return it.ID()
+	}
+
+	wsA, wsB := newWorkspace(), newWorkspace()
+	items := map[string]id.ItemID{
+		"A1": newDraftItem(wsA),
+		"A2": newDraftItem(wsA),
+		"B":  newDraftItem(wsB),
+	}
+
+	op := &usecase.Operator{
+		AcOperator: &accountusecase.Operator{
+			User:               lo.ToPtr(u.ID()),
+			WritableWorkspaces: id.WorkspaceIDList{wsA},
+			ReadableWorkspaces: id.WorkspaceIDList{wsB},
+		},
+	}
+	return db, gw, events, items, op
+}
+
+func TestItem_Publish_Workspaces(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		items      []string
+		wantErr    error
+		wantEvents int
+	}{
+		{name: "two projects in one workspace", items: []string{"A1", "A2"}, wantEvents: 2},
+		{name: "writable workspace item first", items: []string{"A1", "B"}, wantErr: interfaces.ErrItemsShouldBeOnSameWorkspace},
+		{name: "readable workspace item first", items: []string{"B", "A1"}, wantErr: interfaces.ErrItemsShouldBeOnSameWorkspace},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Arrange
+			ctx := context.Background()
+			db, gw, events, items, op := setupPublishItemsInWorkspaces(t)
+			ids := id.ItemIDList(lo.Map(tt.items, func(k string, _ int) id.ItemID { return items[k] }))
+			itemUC := NewItem(db, gw)
+
+			// Act
+			res, err := itemUC.Publish(ctx, ids, op)
+
+			// Assert
+			assert.Len(t, events.saved, tt.wantEvents)
+			if tt.wantErr != nil {
+				assert.Nil(t, res)
+				assert.Equal(t, tt.wantErr, err)
+
+				// the whole call is refused: no item is published
+				published, err := db.Item.FindByIDs(ctx, ids, version.Public.Ref())
+				require.NoError(t, err)
+				assert.Empty(t, published)
+				return
+			}
+			require.NoError(t, err)
+
+			assert.ElementsMatch(t, ids, res.Unwrap().IDs())
+			for _, v := range res {
+				assert.True(t, v.Refs().Has(version.Public))
 			}
 		})
 	}
@@ -2212,11 +2344,11 @@ func TestItem_Unpublish(t *testing.T) {
 
 			// Arrange
 			ctx := context.Background()
-			db, events, ids, op := setupPublishItems(t, tt.states)
+			db, gw, events, ids, op := setupPublishItems(t, tt.states)
 			if tt.setDispatchErr {
 				events.err = errors.New("dispatch failed")
 			}
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, gw)
 
 			// Act
 			res, err := itemUC.Unpublish(ctx, ids, op)

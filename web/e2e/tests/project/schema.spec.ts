@@ -106,10 +106,8 @@ test.describe("Test import schema", () => {
         .getByTestId(DATA_TEST_ID.FileSelectionStep__FileSelect)
         .setInputFiles(IMPORT_SCHEMA_TEMPLATE_PATH);
       await expect(page.getByTestId(DATA_TEST_ID.SchemaPreviewStep__Wrapper)).toBeVisible();
-
-      await schemaPage.importSchemaModalImportButton.click();
+      await schemaPage.clickAndExpectSuccess(schemaPage.importSchemaModalImportButton);
       await expect(importModal).toBeHidden();
-      await schemaPage.closeNotification();
     });
 
     await test.step("Verify imported field is visible", async () => {
@@ -149,9 +147,9 @@ test.describe("Test import schema", () => {
     });
 
     await test.step("Import and verify unchecked field is skipped", async () => {
-      await schemaPage.importSchemaModalImportButton.click();
+      // As above: watch for the 2s notification from the click.
+      await schemaPage.clickAndExpectSuccess(schemaPage.importSchemaModalImportButton);
       await expect(schemaPage.importSchemaDialog).toBeHidden();
-      await schemaPage.closeNotification();
       await expect(schemaPage.getByText("#url-field-key", { exact: true })).toBeVisible();
       await expect(schemaPage.getByText("#text-field-key", { exact: true })).toHaveCount(0);
       await page.waitForLoadState("networkidle");

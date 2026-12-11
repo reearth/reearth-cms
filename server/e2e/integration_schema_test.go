@@ -286,6 +286,15 @@ func TestIntegrationFieldCreateAPI(t *testing.T) {
 		Expect().
 		Status(http.StatusBadRequest)
 
+	// an unknown field type is rejected
+	iAPIFieldCreate(e, wId0, pid, sid1).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"key": "unknown", "type": "unknown", "multiple": false, "required": false}).
+		Expect().
+		Status(http.StatusBadRequest).
+		JSON().
+		IsEqual(map[string]any{"error": "invalid type property"})
+
 	// region text
 	res := iAPIFieldCreate(e, wId0, pid, sid1).
 		WithHeader("authorization", "Bearer "+secret).

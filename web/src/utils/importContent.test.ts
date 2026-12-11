@@ -131,18 +131,9 @@ describe("Content import test", () => {
           typeProperty: {},
         },
         {
-          type: SchemaFieldType.GeometryObject,
-          key: "geo-object-key",
-          typeProperty: {
-            objectSupportedTypes: ["POINT"] as ObjectSupportedType[],
-          },
-        },
-        {
-          type: SchemaFieldType.GeometryEditor,
-          key: "geo-editor-key",
-          typeProperty: {
-            editorSupportedTypes: ["POINT"] as EditorSupportedType[],
-          },
+          type: SchemaFieldType.Geometry,
+          key: "geometry-key",
+          typeProperty: {},
         },
       ].map(({ type, key, typeProperty }) => ({
         ...DEFAULT_COMMON_FIELD,
@@ -825,6 +816,162 @@ describe("Content import test", () => {
         });
       });
 
+      describe("[Pass case] Geometry field value type match", () => {
+        test.each<{ name: string; multiple: boolean; value: GeoJSON | GeoJSON[] }>([
+          { name: "a point", multiple: false, value: Test.GEO_JSON_POINT },
+          {
+            name: "a point with altitude",
+            multiple: false,
+            value: Test.GEO_JSON_POINT_WITH_ALTITUDE,
+          },
+          {
+            name: "a polygon with a hole",
+            multiple: false,
+            value: Test.GEO_JSON_POLYGON_WITH_HOLE,
+          },
+          { name: "a geometry collection", multiple: false, value: Test.GEO_JSON_GEO_COLLECTION },
+          {
+            name: "a list of mixed geometry types",
+            multiple: true,
+            value: [Test.GEO_JSON_POINT, Test.GEO_JSON_LINE_STRING, Test.GEO_JSON_MULTI_POLYGON],
+          },
+        ])("Geometry field accepts $name", async ({ multiple, value }) => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": value }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+          expect(contentValidation.isValid).toBe(true);
+        });
+
+        test("Geometry field accepts a point at the edge of the valid range", async () => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple: false,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": { type: "Point", coordinates: [180, 90] } }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+          expect(contentValidation.isValid).toBe(true);
+        });
+      });
+
+      describe("[Fail case] Geometry field value breaks a server rule", () => {
+        test.each<{ name: string; value: unknown; message: string }>([
+          {
+            name: "swapped coordinates",
+            value: { type: "Point", coordinates: [35.6895, 139.6917] },
+            message: "Coordinates must be [longitude, latitude]",
+          },
+          {
+            name: "a nested geometry collection",
+            value: {
+              type: "GeometryCollection",
+              geometries: [{ type: "GeometryCollection", geometries: [Test.GEO_JSON_POINT] }],
+            },
+            message: "A GeometryCollection can't contain another GeometryCollection",
+          },
+          {
+            name: "an empty geometry",
+            value: { type: "MultiPoint", coordinates: [] },
+            message: "A geometry can't be empty",
+          },
+          {
+            name: "a value over the size limit",
+            value: {
+              type: "LineString",
+              coordinates: Array.from({ length: 1_000 }, (_, i) => [139.123456 + i / 1e6, 35.1]),
+            },
+            message: "This geometry is too large",
+          },
+        ])("Geometry field rejects $name", async ({ value, message }) => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple: false,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": value }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+
+          expect(contentValidation).toMatchObject({
+            isValid: false,
+            error: {
+              zodIssues: expect.arrayContaining([
+                expect.objectContaining({ message: expect.stringContaining(message) }),
+              ]),
+            },
+          });
+        });
+
+        test("Geometry field reports a shape error once, without the server-rule check", async () => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple: false,
+            },
+          ];
+          const unclosedRing = {
+            type: "Polygon",
+            coordinates: [
+              [
+                [139.69, 35.68],
+                [139.7, 35.68],
+                [139.7, 35.69],
+                [139.69, 35.69],
+              ],
+            ],
+          };
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": unclosedRing }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+
+          expect(contentValidation).toMatchObject({
+            isValid: false,
+            error: {
+              zodIssues: [
+                expect.objectContaining({ message: expect.stringContaining("Invalid polygon") }),
+              ],
+            },
+          });
+        });
+      });
+
       describe("[Pass case] GeoEditor field value type match", () => {
         const COMMON_SETUP = {
           key: "field-key",
@@ -1381,6 +1528,45 @@ describe("Content import test", () => {
           expect(exceedLimit).toBe(expectedResult.exceedLimit);
           expect(typeMismatchFieldKeys.size).toEqual(expectedResult.typeMismatchFieldKeysCount);
           expect(outOfRangeFieldKeys.size).toEqual(expectedResult.outOfRangeFieldKeysCount);
+        });
+      });
+
+      describe("[Fail case] Geometry field value type mismatch", () => {
+        test.each<{ name: string; multiple: boolean; value: unknown }>([
+          { name: "a string", multiple: false, value: "hello" },
+          {
+            name: "a Feature",
+            multiple: false,
+            value: { type: "Feature", geometry: Test.GEO_JSON_POINT, properties: {} },
+          },
+          {
+            name: "a single geometry for a multiple field",
+            multiple: true,
+            value: Test.GEO_JSON_POINT,
+          },
+        ])("Geometry field rejects $name", async ({ multiple, value }) => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": value }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+          expect(contentValidation.isValid).toBe(false);
+
+          if (contentValidation.isValid) return;
+
+          expect(contentValidation.error.typeMismatchFieldKeys.size).toBe(1);
+          expect(contentValidation.error.outOfRangeFieldKeys.size).toBe(0);
         });
       });
 
@@ -4368,11 +4554,12 @@ describe("Content import test", () => {
 
         const contentList = [{ "int-key": -5 }, { "int-key": 200 }];
 
+        // zod >=4.6 skips element validation once the array max check fails
         const contentValidation = await ImportContentUtils.validateContent(
           await parseAsImportedJSON(contentList),
           fields,
           "JSON",
-          Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          contentList.length,
         );
 
         expect(contentValidation.isValid).toBe(false);

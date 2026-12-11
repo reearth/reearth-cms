@@ -63,7 +63,12 @@ import {
   PaperClipOutlined,
   ExclamationCircleFilled,
   ExperimentOutlined,
+  ExportOutlined,
   DiscordOutlined,
+  UndoOutlined,
+  RedoOutlined,
+  AimOutlined,
+  SelectOutlined,
 } from "@ant-design/icons";
 
 import ArrowSquareOut from "./Icons/arrowSquareOut.svg";
@@ -220,6 +225,7 @@ const icons = {
   warningSolid: WarningSolid,
   importOutlined: ImportOutlined2,
   experimentOutlined: ExperimentOutlined,
+  exportOutlined: ExportOutlined,
   export: Export,
   dotsNine: DotsNine,
   logoReearth: LogoReearth,
@@ -227,6 +233,10 @@ const icons = {
   logoCms: LogoCms,
   logoNavara: LogoNavara,
   discord: DiscordOutlined,
+  undo: UndoOutlined,
+  redo: RedoOutlined,
+  aim: AimOutlined,
+  select: SelectOutlined,
 };
 
 export type IconName = keyof typeof icons;

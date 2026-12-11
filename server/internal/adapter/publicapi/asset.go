@@ -33,6 +33,9 @@ func (c *Controller) GetAsset(ctx context.Context, wsAlias, pAlias, i string) (A
 		}
 		return Asset{}, err
 	}
+	if a.Project() != wpm.Project.ID() {
+		return Asset{}, rerror.ErrNotFound
+	}
 
 	f, err := c.usecases.Asset.FindFileByID(ctx, iid, nil)
 	if err != nil {

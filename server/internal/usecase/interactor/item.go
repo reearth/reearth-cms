@@ -75,6 +75,10 @@ func (i Item) FindPublicByID(ctx context.Context, itemID id.ItemID, _ *usecase.O
 	return i.repos.Item.FindByID(ctx, itemID, version.Public.Ref())
 }
 
+func (i Item) FindPublicByIDs(ctx context.Context, ids id.ItemIDList, _ *usecase.Operator) (item.VersionedList, error) {
+	return i.repos.Item.FindByIDs(ctx, ids, version.Public.Ref())
+}
+
 func (i Item) FindByIDs(ctx context.Context, ids id.ItemIDList, _ *usecase.Operator) (item.VersionedList, error) {
 	items, err := i.repos.Item.FindByIDs(ctx, ids, nil)
 	if err != nil {
@@ -689,6 +693,19 @@ func (i Item) Publish(ctx context.Context, itemIDs id.ItemIDList, operator *usec
 		prj, err := i.repos.Project.FindByID(ctx, m.Project())
 		if err != nil {
 			return nil, err
+		}
+
+		// permissions are checked on one workspace below, so every item must belong to it
+		pids := items.Unwrap().Projects()
+		projects, err := i.repos.Project.FindByIDs(ctx, pids)
+		if err != nil {
+			return nil, err
+		}
+		if len(projects) != len(pids) {
+			return nil, interfaces.ErrItemMissing
+		}
+		if len(lo.Uniq(append(projects.Workspaces(), prj.Workspace()))) != 1 {
+			return nil, interfaces.ErrItemsShouldBeOnSameWorkspace
 		}
 
 		sch, err := i.repos.Schema.FindByID(ctx, m.Schema())
