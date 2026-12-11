@@ -46,13 +46,13 @@ func TestView(t *testing.T) {
 
 	// Create new settings for Setters
 	newCondition := Condition{ConditionType: ConditionTypeBasic, BasicCondition: &BasicCondition{}}
-	newSort := Sort{}           // assuming Sort struct or type exists
-	columns := ColumnList{}     // assuming FieldSelectorList struct or type exists
+	newSort := Sort{}       // assuming Sort struct or type exists
+	columns := ColumnList{} // assuming FieldSelectorList struct or type exists
 	updateTime := time.Now()
 
 	// Update fields using Setters
-	v.SetName("updatedName")   // Assuming name is "updatedName"
-	v.SetSort(&newSort)        // Assuming newSort has been set
+	v.SetName("updatedName") // Assuming name is "updatedName"
+	v.SetSort(&newSort)      // Assuming newSort has been set
 	assert.NoError(t, v.SetFilter(&newCondition))
 	v.SetColumns(&columns)     // Assuming newFields has been set
 	v.SetUpdatedAt(updateTime) // Assuming updateTime has been set

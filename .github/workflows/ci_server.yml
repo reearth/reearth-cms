@@ -53,11 +53,16 @@ jobs:
         run: |
           go generate ./pkg/integrationapi ./internal/adapter/integration
           git diff --exit-code ./pkg/integrationapi ./internal/adapter/integration
-      - name: Check go fmt
+      - name: Check gofmt
         working-directory: server
+        # Check every package; `go fmt ./` only covered the root package.
         run: |
-          go fmt ./
-          git diff --exit-code ./
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::These files need gofmt (run: gofmt -w <file>):"
+            echo "$unformatted"
+            exit 1
+          fi
   ci-server-i18n:
     name: i18n
     runs-on: ubuntu-latest
