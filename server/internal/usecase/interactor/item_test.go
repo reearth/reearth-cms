@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -1395,6 +1396,162 @@ func TestItem_CreateUpdate_ReportsAllErrors(t *testing.T) {
 			{Field: countField.ID().Ref(), Key: countField.Key().Ref(), Code: schema.FieldValidationCodeTypeMismatch, Detail: schema.ErrInvalidValue},
 			{Field: titleField.ID().Ref(), Key: titleField.Key().Ref(), Code: schema.FieldValidationCodeRequired, Detail: schema.ErrValueRequired},
 		}, fve)
+	})
+}
+
+func TestItem_ReferenceTargetModelValidation(t *testing.T) {
+	t.Parallel()
+
+	prj := project.New().NewID().MustBuild()
+	wid := accountdomain.NewWorkspaceID()
+	uid := accountdomain.NewUserID()
+
+	targetSchemaID, otherSchemaID, srcSchemaID := id.NewSchemaID(), id.NewSchemaID(), id.NewSchemaID()
+	targetModelID, otherModelID, srcModelID := id.NewModelID(), id.NewModelID(), id.NewModelID()
+	oneWayFieldID, twoWayFieldID, backFieldID := id.NewFieldID(), id.NewFieldID(), id.NewFieldID()
+
+	oneWayField := schema.NewField(schema.NewReference(targetModelID, targetSchemaID, nil, nil).TypeProperty()).
+		ID(oneWayFieldID).Name("ref").Key(id.NewKey("ref")).MustBuild()
+	twoWayField := schema.NewField(schema.NewReference(targetModelID, targetSchemaID, backFieldID.Ref(), nil).TypeProperty()).
+		ID(twoWayFieldID).Name("ref2").Key(id.NewKey("ref2")).MustBuild()
+	backField := schema.NewField(schema.NewReference(srcModelID, srcSchemaID, twoWayFieldID.Ref(), nil).TypeProperty()).
+		ID(backFieldID).Name("back").Key(id.NewKey("back")).MustBuild()
+
+	targetSchema := schema.New().ID(targetSchemaID).Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{backField}).MustBuild()
+	otherSchema := schema.New().ID(otherSchemaID).Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{}).MustBuild()
+	srcSchema := schema.New().ID(srcSchemaID).Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{oneWayField, twoWayField}).MustBuild()
+
+	targetModel := model.New().ID(targetModelID).Schema(targetSchemaID).Key(id.RandomKey()).Project(prj.ID()).MustBuild()
+	otherModel := model.New().ID(otherModelID).Schema(otherSchemaID).Key(id.RandomKey()).Project(prj.ID()).MustBuild()
+	srcModel := model.New().ID(srcModelID).Schema(srcSchemaID).Key(id.RandomKey()).Project(prj.ID()).MustBuild()
+
+	targetItem := item.New().NewID().Schema(targetSchemaID).Model(targetModelID).Project(prj.ID()).User(uid).MustBuild()
+	otherItem := item.New().NewID().Schema(otherSchemaID).Model(otherModelID).Project(prj.ID()).User(uid).MustBuild()
+	missingItemID := id.NewItemID()
+	// stored before validation existed: points at an item of another model
+	legacyItem := item.New().NewID().Schema(srcSchemaID).Model(srcModelID).Project(prj.ID()).User(uid).Fields([]*item.Field{
+		item.NewField(oneWayFieldID, value.TypeReference.Value(otherItem.ID()).AsMultiple(), nil),
+	}).MustBuild()
+
+	ctx := context.Background()
+	db := memory.New()
+	require.NoError(t, db.Project.Save(ctx, prj))
+	for _, s := range []*schema.Schema{targetSchema, otherSchema, srcSchema} {
+		require.NoError(t, db.Schema.Save(ctx, s))
+	}
+	for _, m := range []*model.Model{targetModel, otherModel, srcModel} {
+		require.NoError(t, db.Model.Save(ctx, m))
+	}
+	for _, i := range []*item.Item{targetItem, otherItem, legacyItem} {
+		require.NoError(t, db.Item.Save(ctx, i))
+	}
+	itemUC := NewItem(db, nil)
+	itemUC.ignoreEvent = true
+
+	op := &usecase.Operator{
+		AcOperator: &accountusecase.Operator{
+			User:               uid.Ref(),
+			WritableWorkspaces: []accountdomain.WorkspaceID{wid},
+		},
+		WritableProjects: []id.ProjectID{prj.ID()},
+	}
+
+	invalidRef := func(f *schema.Field) schema.FieldValidationErrors {
+		return schema.FieldValidationErrors{
+			{Field: f.ID().Ref(), Key: f.Key().Ref(), Code: schema.FieldValidationCodeInvalidReference, Detail: interfaces.ErrInvalidReference},
+		}
+	}
+
+	createTests := []struct {
+		name    string
+		field   *schema.Field
+		refID   id.ItemID
+		wantErr schema.FieldValidationErrors
+	}{
+		{name: "one-way reference to an item of the target model", field: oneWayField, refID: targetItem.ID()},
+		{name: "one-way reference to an item of another model", field: oneWayField, refID: otherItem.ID(), wantErr: invalidRef(oneWayField)},
+		{name: "one-way reference to a missing item", field: oneWayField, refID: missingItemID, wantErr: invalidRef(oneWayField)},
+		{name: "two-way reference to an item of another model", field: twoWayField, refID: otherItem.ID(), wantErr: invalidRef(twoWayField)},
+		{name: "two-way reference to a missing item", field: twoWayField, refID: missingItemID, wantErr: invalidRef(twoWayField)},
+	}
+	for _, tt := range createTests {
+		t.Run("create: "+tt.name, func(t *testing.T) {
+			got, err := itemUC.Create(ctx, interfaces.CreateItemParam{
+				SchemaID: srcSchemaID,
+				ModelID:  srcModelID,
+				Fields:   item.FieldInputList{{Field: tt.field.ID().Ref(), Value: tt.refID.String()}},
+			}, op)
+			if tt.wantErr == nil {
+				require.NoError(t, err)
+				assert.Equal(t, value.TypeReference.Value(tt.refID).AsMultiple(), got.Value().Field(tt.field.ID()).Value())
+				return
+			}
+			assert.Nil(t, got)
+			var fve schema.FieldValidationErrors
+			require.ErrorAs(t, err, &fve)
+			assert.Equal(t, tt.wantErr, fve)
+		})
+	}
+
+	// the other model's item must not get a back-reference from the rejected two-way write
+	t.Run("rejected two-way reference doesn't touch the referenced item", func(t *testing.T) {
+		got, err := db.Item.FindByID(ctx, otherItem.ID(), nil)
+		require.NoError(t, err)
+		assert.Nil(t, got.Value().Field(backFieldID))
+	})
+
+	t.Run("update: reference to an item of another model", func(t *testing.T) {
+		got, err := itemUC.Update(ctx, interfaces.UpdateItemParam{
+			ItemID: legacyItem.ID(),
+			Fields: item.FieldInputList{{Field: twoWayFieldID.Ref(), Value: otherItem.ID().String()}},
+		}, op)
+		assert.Nil(t, got)
+		var fve schema.FieldValidationErrors
+		require.ErrorAs(t, err, &fve)
+		assert.Equal(t, invalidRef(twoWayField), fve)
+	})
+
+	// like unique fields, only the values sent are checked, so stored bad references don't block other updates
+	t.Run("update: stored invalid reference isn't re-checked when the field isn't sent", func(t *testing.T) {
+		got, err := itemUC.Update(ctx, interfaces.UpdateItemParam{
+			ItemID: legacyItem.ID(),
+			Fields: item.FieldInputList{{Field: twoWayFieldID.Ref(), Value: targetItem.ID().String()}},
+		}, op)
+		require.NoError(t, err)
+		assert.Equal(t, value.TypeReference.Value(otherItem.ID()).AsMultiple(), got.Value().Field(oneWayFieldID).Value())
+	})
+
+	// the web UI sends every field on save, so an unchanged stored reference must not block the update
+	t.Run("update: stored invalid reference sent unchanged isn't re-checked", func(t *testing.T) {
+		got, err := itemUC.Update(ctx, interfaces.UpdateItemParam{
+			ItemID: legacyItem.ID(),
+			Fields: item.FieldInputList{
+				{Field: oneWayFieldID.Ref(), Value: otherItem.ID().String()},
+				{Field: twoWayFieldID.Ref(), Value: targetItem.ID().String()},
+			},
+		}, op)
+		require.NoError(t, err)
+		assert.Equal(t, value.TypeReference.Value(otherItem.ID()).AsMultiple(), got.Value().Field(oneWayFieldID).Value())
+	})
+
+	t.Run("import: reference to an item of another model", func(t *testing.T) {
+		_, err := itemUC.Import(ctx, interfaces.ImportItemsParam{
+			ModelID:  srcModelID,
+			SP:       *schema.NewPackage(srcSchema, nil, nil, nil),
+			Strategy: interfaces.ImportStrategyTypeInsert,
+			Format:   interfaces.ImportFormatTypeJSON,
+			Reader:   strings.NewReader(`[{"ref": "` + otherItem.ID().String() + `"}]`),
+		}, op)
+		var fve schema.FieldValidationErrors
+		require.ErrorAs(t, err, &fve)
+		assert.Equal(t, invalidRef(oneWayField), fve)
+
+		// only legacyItem stores that reference: the rejected import saved nothing
+		got, err := db.Item.FindByModelAndValue(ctx, srcModelID, []repo.FieldAndValue{
+			{Field: oneWayFieldID, Value: value.TypeReference.Value(otherItem.ID()).AsMultiple()},
+		}, nil)
+		require.NoError(t, err)
+		assert.Equal(t, []id.ItemID{legacyItem.ID()}, lo.Map(got, func(v item.Versioned, _ int) id.ItemID { return v.Value().ID() }))
 	})
 }
 

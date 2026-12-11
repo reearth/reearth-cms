@@ -1,0 +1,293 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/samber/lo"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+)
+
+// referenceFieldModelClearDangling also removes values that point at an item that doesn't exist.
+// They are only counted for now: readers already skip them, and the public API filter only needs wrong-model values gone.
+const referenceFieldModelClearDangling = false
+
+const referenceFieldModelBatchSize = 1000
+
+// ReferenceFieldModel removes reference field values that point at an item of another model than the field's target model,
+// in every version of every item. A field left without values is removed, like item.ClearField does.
+// Values that point at an item that doesn't exist are counted, and removed only when referenceFieldModelClearDangling is set.
+//
+// Dry run only reports the counts.
+func ReferenceFieldModel(ctx context.Context, dbURL, dbName string, wetRun bool) error {
+	client, err := mongo.Connect(ctx, options.Client().ApplyURI(dbURL))
+	if err != nil {
+		return fmt.Errorf("db: failed to init client err: %w", err)
+	}
+	defer func() {
+		if err := client.Disconnect(ctx); err != nil {
+			fmt.Printf("Warning: failed to disconnect client: %v\n", err)
+		}
+	}()
+
+	_, err = referenceFieldModel(ctx, client.Database(dbName), wetRun, referenceFieldModelClearDangling)
+	return err
+}
+
+type referenceFieldModelResult struct {
+	WrongModel int // values that point at an item of another model
+	Dangling   int // values that point at an item that doesn't exist
+	Versions   int // item version documents with at least one value to remove
+	Items      int // distinct items with at least one such version
+}
+
+func (r *referenceFieldModelResult) add(o referenceFieldModelResult) {
+	r.WrongModel += o.WrongModel
+	r.Dangling += o.Dangling
+	r.Versions += o.Versions
+	r.Items += o.Items
+}
+
+type referenceFieldModelItem struct {
+	OID     primitive.ObjectID `bson:"_id"`
+	ID      string             `bson:"id"`
+	Project string             `bson:"project"`
+	Fields  []bson.M           `bson:"fields"`
+}
+
+func referenceFieldModel(ctx context.Context, db *mongo.Database, wetRun, clearDangling bool) (referenceFieldModelResult, error) {
+	fmt.Println("=== Reference Field Model ===")
+
+	fieldModelMap, err := referenceFieldTargets(ctx, db.Collection("schema"))
+	if err != nil {
+		return referenceFieldModelResult{}, err
+	}
+	if len(fieldModelMap) == 0 {
+		fmt.Println("no reference fields found")
+		return referenceFieldModelResult{}, nil
+	}
+
+	itemCol := db.Collection("item")
+	cur, err := itemCol.Find(ctx,
+		bson.M{"fields": bson.M{"$elemMatch": bson.M{"f": bson.M{"$in": slices.Collect(maps.Keys(fieldModelMap))}, "v.t": "reference"}}},
+		options.Find().
+			SetProjection(bson.M{"_id": 1, "id": 1, "project": 1, "fields": 1}).
+			// walk the _id index so a document updated by a wet run isn't returned again
+			SetSort(bson.M{"_id": 1}).
+			SetBatchSize(referenceFieldModelBatchSize),
+	)
+	if err != nil {
+		return referenceFieldModelResult{}, fmt.Errorf("failed to find items: %w", err)
+	}
+	defer func() { _ = cur.Close(ctx) }()
+
+	itemModelMap := map[string]string{} // item id -> model id; "" when the item doesn't exist
+	processedItems := map[string]struct{}{}
+	projects := map[string]*referenceFieldModelResult{}
+
+	process := func(batch []referenceFieldModelItem) error {
+		if err := loadItemModels(ctx, itemCol, batch, fieldModelMap, itemModelMap); err != nil {
+			return err
+		}
+
+		var updates []mongo.WriteModel
+		for _, it := range batch {
+			fields, res := cleanReferenceFields(it.Fields, fieldModelMap, itemModelMap, clearDangling)
+			if res.Versions > 0 {
+				if _, ok := processedItems[it.ID]; !ok {
+					processedItems[it.ID] = struct{}{}
+					res.Items = 1
+				}
+				updates = append(updates, mongo.NewUpdateOneModel().
+					SetFilter(bson.M{"_id": it.OID}).
+					SetUpdate(bson.M{"$set": bson.M{"fields": fields}}))
+			}
+			if res == (referenceFieldModelResult{}) {
+				continue
+			}
+			if projects[it.Project] == nil {
+				projects[it.Project] = &referenceFieldModelResult{}
+			}
+			projects[it.Project].add(res)
+		}
+
+		if wetRun && len(updates) > 0 {
+			return executeBatch(ctx, itemCol, updates)
+		}
+		return nil
+	}
+
+	batch := make([]referenceFieldModelItem, 0, referenceFieldModelBatchSize)
+	for cur.Next(ctx) {
+		var it referenceFieldModelItem
+		if err := cur.Decode(&it); err != nil {
+			return referenceFieldModelResult{}, fmt.Errorf("failed to decode item: %w", err)
+		}
+		batch = append(batch, it)
+		if len(batch) == referenceFieldModelBatchSize {
+			if err := process(batch); err != nil {
+				return referenceFieldModelResult{}, err
+			}
+			batch = batch[:0]
+		}
+	}
+	if err := cur.Err(); err != nil {
+		return referenceFieldModelResult{}, fmt.Errorf("cursor error: %w", err)
+	}
+	if len(batch) > 0 {
+		if err := process(batch); err != nil {
+			return referenceFieldModelResult{}, err
+		}
+	}
+
+	var total referenceFieldModelResult
+	for _, p := range slices.Sorted(maps.Keys(projects)) {
+		r := projects[p]
+		fmt.Printf("project %s: wrong model: %d, dangling: %d, versions to update: %d, items: %d\n", p, r.WrongModel, r.Dangling, r.Versions, r.Items)
+		total.add(*r)
+	}
+	fmt.Printf("total: wrong model: %d, dangling: %d (cleared: %t), versions to update: %d, items: %d\n",
+		total.WrongModel, total.Dangling, clearDangling, total.Versions, total.Items)
+	if !wetRun {
+		fmt.Println("dry run: no changes made")
+	}
+	return total, nil
+}
+
+// referenceFieldTargets returns the target model of every reference field of every schema, by field id.
+func referenceFieldTargets(ctx context.Context, col *mongo.Collection) (map[string]string, error) {
+	cur, err := col.Find(ctx,
+		bson.M{"fields.typeproperty.type": "reference"},
+		options.Find().SetProjection(bson.M{"fields.id": 1, "fields.typeproperty": 1}),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find schemas: %w", err)
+	}
+	var schemas []Schema
+	if err := cur.All(ctx, &schemas); err != nil {
+		return nil, fmt.Errorf("failed to decode schemas: %w", err)
+	}
+
+	res := map[string]string{}
+	for _, s := range schemas {
+		for _, f := range s.Fields {
+			if f == nil || f.TypeProperty == nil || f.TypeProperty.Type != "reference" || f.TypeProperty.Reference == nil {
+				continue
+			}
+			res[f.ID] = f.TypeProperty.Reference.Model
+		}
+	}
+	return res, nil
+}
+
+// loadItemModels adds to itemModelMap the model of every item the batch references that isn't loaded yet.
+func loadItemModels(ctx context.Context, itemCol *mongo.Collection, batch []referenceFieldModelItem, fieldModelMap, itemModelMap map[string]string) error {
+	var ids []string
+	for _, it := range batch {
+		for _, f := range it.Fields {
+			vals, ok := referencedItemsIDs(f, fieldModelMap)
+			if !ok {
+				continue
+			}
+			for _, v := range vals {
+				if s, ok := v.(string); ok {
+					if _, loaded := itemModelMap[s]; !loaded {
+						ids = append(ids, s)
+					}
+				}
+			}
+		}
+	}
+	ids = lo.Uniq(ids)
+	if len(ids) == 0 {
+		return nil
+	}
+
+	cur, err := itemCol.Aggregate(ctx, mongo.Pipeline{
+		// archive markers share the item id but have no modelid
+		{{Key: "$match", Value: bson.M{"id": bson.M{"$in": ids}, "modelid": bson.M{"$type": "string"}}}},
+		{{Key: "$group", Value: bson.M{"_id": "$id", "model": bson.M{"$first": "$modelid"}}}},
+	})
+	if err != nil {
+		return fmt.Errorf("failed to find referenced items: %w", err)
+	}
+	var found []struct {
+		ID    string `bson:"_id"`
+		Model string `bson:"model"`
+	}
+	if err := cur.All(ctx, &found); err != nil {
+		return fmt.Errorf("failed to decode referenced items: %w", err)
+	}
+
+	for _, id := range ids {
+		itemModelMap[id] = ""
+	}
+	for _, f := range found {
+		itemModelMap[f.ID] = f.Model
+	}
+	return nil
+}
+
+// referencedItemsIDs returns the values of f when it is a value of a known reference field.
+func referencedItemsIDs(f bson.M, fieldModelMap map[string]string) (bson.A, bool) {
+	fid, _ := f["f"].(string)
+	if _, ok := fieldModelMap[fid]; !ok {
+		return nil, false
+	}
+	v, _ := f["v"].(bson.M)
+	if t, _ := v["t"].(string); t != "reference" {
+		return nil, false
+	}
+	vals, _ := v["v"].(bson.A)
+	return vals, true
+}
+
+// cleanReferenceFields returns fields without the values to remove, and counts the values.
+// Versions is 1 when something was removed.
+func cleanReferenceFields(fields []bson.M, fieldModelMap, itemModelMap map[string]string, clearDangling bool) ([]bson.M, referenceFieldModelResult) {
+	var res referenceFieldModelResult
+	out := make([]bson.M, 0, len(fields))
+	for _, f := range fields {
+		refItemsIDs, ok := referencedItemsIDs(f, fieldModelMap)
+		if !ok {
+			out = append(out, f)
+			continue
+		}
+		fieldModel := fieldModelMap[f["f"].(string)]
+
+		kept := make(bson.A, 0, len(refItemsIDs))
+		for _, v := range refItemsIDs {
+			s, ok := v.(string)
+			itemModel, loaded := itemModelMap[s]
+			switch {
+			case !ok || !loaded || itemModel == fieldModel:
+				kept = append(kept, v)
+			case itemModel == "":
+				res.Dangling++
+				if !clearDangling {
+					kept = append(kept, v)
+				}
+			default:
+				res.WrongModel++
+			}
+		}
+
+		switch {
+		case len(kept) == len(refItemsIDs):
+			out = append(out, f)
+		case len(kept) > 0:
+			v := f["v"].(bson.M)
+			v["v"] = kept
+			out = append(out, f)
+		}
+		if len(kept) != len(refItemsIDs) {
+			res.Versions = 1
+		}
+	}
+	return out, res
+}

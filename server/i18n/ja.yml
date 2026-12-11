@@ -128,6 +128,7 @@ projectID is required: プロジェクトIDは必須です。
 reference field direction can not be changed: 参照フィールドの方向は変更できません
 reference field model can not be changed: 参照フィールドのモデルは変更できません
 referenced field key exists: 参照フィールドのキーがすでに存在します
+referenced item does not exist in the field's target model: 参照先のアイテムがフィールドの参照先モデルに存在しません。
 reviewer should be owner or maintainer: レビュワーはオーナーもしくはメインテイナーである必要があります。
 schema is required for export: ""
 the first and last positions of a polygon ring must be equal: ポリゴンのリングの最初と最後の座標は同じである必要があります。

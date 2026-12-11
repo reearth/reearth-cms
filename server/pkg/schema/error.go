@@ -29,6 +29,7 @@ const (
 	FieldValidationCodeMaxLengthExceeded   FieldValidationCode = "MAX_LENGTH_EXCEEDED"
 	FieldValidationCodeMaxSizeExceeded     FieldValidationCode = "MAX_SIZE_EXCEEDED"
 	FieldValidationCodeInvalidGeoStructure FieldValidationCode = "INVALID_GEO_STRUCTURE"
+	FieldValidationCodeInvalidReference    FieldValidationCode = "INVALID_REFERENCE"
 )
 
 type FieldValidationError struct {
