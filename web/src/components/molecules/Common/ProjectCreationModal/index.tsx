@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import React, { useCallback, useState, useEffect, useRef } from "react";
+import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import Form from "@reearth-cms/components/atoms/Form";
@@ -7,11 +7,12 @@ import Input from "@reearth-cms/components/atoms/Input";
 import Modal from "@reearth-cms/components/atoms/Modal";
 import Radio from "@reearth-cms/components/atoms/Radio";
 import Select from "@reearth-cms/components/atoms/Select";
+import type { SelectProps } from "@reearth-cms/components/atoms/Select";
 import TextArea from "@reearth-cms/components/atoms/TextArea";
-import Tooltip from "@reearth-cms/components/atoms/Tooltip";
 import { keyAutoFill, keyReplace } from "@reearth-cms/components/molecules/Common/Form/utils";
+import LicenseOptionItem from "@reearth-cms/components/molecules/Common/LicenseOptionItem";
 import useHook from "@reearth-cms/components/molecules/ProjectSettings/hook";
-import { license_options, getLicenseContent } from "@reearth-cms/data/license";
+import { getGroupedLicenseOptions, getLicenseContent } from "@reearth-cms/data/license";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { useT } from "@reearth-cms/i18n";
 import { Constant } from "@reearth-cms/utils/constant";
@@ -25,6 +26,18 @@ export type FormValues = {
   license: string;
 };
 
+// license starts unset so the select shows its placeholder; it is normalized to "" on submit.
+type FormFields = Omit<FormValues, "license"> & { license?: string };
+
+// Covers both group entries (label + options) and selectable entries (value + description).
+type LicenseSelectOption = {
+  label: string;
+  value?: string | null;
+  description?: string;
+  url?: string;
+  options?: LicenseSelectOption[];
+};
+
 type Props = {
   privateProjectsAllowed?: boolean;
   open: boolean;
@@ -33,12 +46,13 @@ type Props = {
   onProjectAliasCheck: (alias: string) => Promise<boolean>;
 };
 
-const initialValues: FormValues = {
+const LICENSE_LIST_MAX_HEIGHT = 400;
+
+const initialValues: FormFields = {
   name: "",
   alias: "",
   visibility: ProjectVisibility.Public,
   description: "",
-  license: "",
 };
 
 const ProjectCreationModal: React.FC<Props> = ({
@@ -49,13 +63,13 @@ const ProjectCreationModal: React.FC<Props> = ({
   onProjectAliasCheck,
 }) => {
   const t = useT();
-  const [form] = Form.useForm<FormValues>();
+  const [form] = Form.useForm<FormFields>();
   const [isLoading, setIsLoading] = useState(false);
   const [isDisabled, setIsDisabled] = useState(true);
   const { aliasValidate } = useHook(onProjectAliasCheck);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const values = Form.useWatch<FormValues | undefined>([], form);
+  const values = Form.useWatch<FormFields | undefined>([], form);
   const isEmpty = !values?.name && !values?.alias;
   // Disable submit as soon as both fields are cleared (adjust state during render)
   if (isEmpty && !isDisabled) {
@@ -100,7 +114,7 @@ const ProjectCreationModal: React.FC<Props> = ({
     setIsDisabled(true);
     try {
       const values = await form.validateFields();
-      await onSubmit(values);
+      await onSubmit({ ...values, license: values.license ?? "" });
       onClose();
       form.resetFields();
     } catch (_) {
@@ -109,6 +123,36 @@ const ProjectCreationModal: React.FC<Props> = ({
       setIsLoading(false);
     }
   }, [form, onClose, onSubmit]);
+
+  const licenseOptions: LicenseSelectOption[] = useMemo(
+    () => [
+      {
+        value: "",
+        label: t("No license"),
+        description: t(
+          "Keep all rights reserved — you can select a license or create your own later.",
+        ),
+      },
+      ...getGroupedLicenseOptions().map(group => ({
+        label: t(group.label),
+        options: group.options.map(option => ({
+          value: getLicenseContent(option.value),
+          label: option.label,
+          description: t(option.description),
+          url: option.url,
+        })),
+      })),
+    ],
+    [t],
+  );
+
+  const renderLicenseOption: SelectProps<string, LicenseSelectOption>["optionRender"] = option => (
+    <LicenseOptionItem
+      label={option.data.label}
+      description={option.data.description ?? ""}
+      url={option.data.url}
+    />
+  );
 
   const handleClose = useCallback(() => {
     onClose();
@@ -173,16 +217,18 @@ const ProjectCreationModal: React.FC<Props> = ({
         <Form.Item name="description" label={t("Project description")}>
           <TextArea rows={4} />
         </Form.Item>
-        <Form.Item name="license" label={t("Project license")}>
-          <Select>
-            {license_options?.map(option => (
-              <Select.Option key={option.value} value={getLicenseContent(option.value)}>
-                <Tooltip title={option.description}>
-                  <span>{option.label}</span>
-                </Tooltip>
-              </Select.Option>
-            ))}
-          </Select>
+        <Form.Item
+          name="license"
+          label={t("Project license")}
+          extra={t(
+            "We strongly recommend selecting a license to clarify how others can use your work and to protect your rights as the creator.",
+          )}>
+          <Select<string, LicenseSelectOption>
+            placeholder={t("Select a license")}
+            options={licenseOptions}
+            optionRender={renderLicenseOption}
+            listHeight={LICENSE_LIST_MAX_HEIGHT}
+          />
         </Form.Item>
       </Form>
     </Modal>
