@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
@@ -197,7 +197,7 @@ func TestProject_Clone(t *testing.T) {
 	assert.NoError(t, err)
 	key := NewAPIKeyBuilder().NewID().GenerateKey().Name("key").
 		Publication(NewPublicationSettings(ModelIDList{NewModelID()}, true)).Build()
-	u1 := accountdomain.NewUserID()
+	u1 := id.NewUserID()
 
 	tests := []struct {
 		name string
@@ -205,7 +205,7 @@ func TestProject_Clone(t *testing.T) {
 	}{
 		{
 			name: "must clone a project with all fields",
-			p: New().NewID().Workspace(accountdomain.NewWorkspaceID()).
+			p: New().NewID().Workspace(id.NewWorkspaceID()).
 				Alias("alias-one").Name("name").Description("description").
 				Readme("readme").License("license").
 				ImageURL(lo.Must(url.Parse("https://example.com/image.png"))).
@@ -233,7 +233,7 @@ func TestProject_Clone(t *testing.T) {
 
 			// changing the clone must not change the original
 			want := tc.p.Clone()
-			got.Star(accountdomain.NewUserID())
+			got.Star(id.NewUserID())
 			got.SetTopics(append(got.Topics(), "topic3"))
 			got.SetRequestRoles(append(got.RequestRoles(), workspace.RoleReader))
 			if len(got.StarredBy()) > 1 {

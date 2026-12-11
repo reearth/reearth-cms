@@ -10,8 +10,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
@@ -54,7 +53,7 @@ func (i *Project) Fetch(ctx context.Context, ids []id.ProjectID, operator *useca
 	})
 }
 
-func (i *Project) FindByWorkspace(ctx context.Context, wid accountdomain.WorkspaceID, f *interfaces.ProjectFilter, operator *usecase.Operator) (project.List, *usecasex.PageInfo, error) {
+func (i *Project) FindByWorkspace(ctx context.Context, wid id.WorkspaceID, f *interfaces.ProjectFilter, operator *usecase.Operator) (project.List, *usecasex.PageInfo, error) {
 	return Run2(ctx, operator, i.repos,
 		Usecase().
 			WithPermission(i.authz(), rbac.ResourceProject, rbac.ActionList, wid).
@@ -64,7 +63,7 @@ func (i *Project) FindByWorkspace(ctx context.Context, wid accountdomain.Workspa
 				f = &interfaces.ProjectFilter{}
 			}
 			if f.WorkspaceIds == nil {
-				f.WorkspaceIds = &accountdomain.WorkspaceIDList{}
+				f.WorkspaceIds = &id.WorkspaceIDList{}
 			}
 			f.WorkspaceIds = new(append(*f.WorkspaceIds, wid))
 			return i.repos.Project.Search(ctx, *f)
@@ -91,8 +90,8 @@ func (i *Project) Search(ctx context.Context, f interfaces.ProjectFilter, operat
 	})
 }
 
-func (i *Project) FindByIDOrAlias(ctx context.Context, wsIdOrAlias accountdomain.WorkspaceIDOrAlias, idOrAlias project.IDOrAlias, operator *usecase.Operator) (*project.Project, error) {
-	w, err := i.repos.Workspace.FindByIDOrAlias(ctx, wsIdOrAlias)
+func (i *Project) FindByIDOrAlias(ctx context.Context, wsIdOrAlias id.WorkspaceIDOrAlias, idOrAlias project.IDOrAlias, operator *usecase.Operator) (*project.Project, error) {
+	w, err := i.gateways.Accounts.FindWorkspaceByIDOrAlias(ctx, workspace.IDOrAlias(wsIdOrAlias))
 	if err != nil {
 		return nil, err
 	}
@@ -344,7 +343,7 @@ func (i *Project) ensurePolicy(ctx context.Context, wID workspace.ID, checkType 
 	return nil
 }
 
-func (i *Project) CheckAlias(ctx context.Context, wId accountdomain.WorkspaceID, alias string) (bool, error) {
+func (i *Project) CheckAlias(ctx context.Context, wId id.WorkspaceID, alias string) (bool, error) {
 	return Run1(ctx, nil, i.repos, Usecase().Transaction(),
 		func(ctx context.Context) (bool, error) {
 			if !project.CheckAliasPattern(alias) {
@@ -562,7 +561,7 @@ func (i *Project) RegenerateAPIKeyKey(ctx context.Context, param interfaces.Rege
 		})
 }
 
-func (i *Project) CheckProjectLimits(ctx context.Context, workspaceID accountdomain.WorkspaceID, op *usecase.Operator) (*interfaces.ProjectLimitsResult, error) {
+func (i *Project) CheckProjectLimits(ctx context.Context, workspaceID id.WorkspaceID, op *usecase.Operator) (*interfaces.ProjectLimitsResult, error) {
 	if !op.IsUserOrIntegration() {
 		return nil, interfaces.ErrInvalidOperator
 	}
@@ -634,13 +633,13 @@ func (i *Project) CheckProjectLimits(ctx context.Context, workspaceID accountdom
 	return result, nil
 }
 
-func (i *Project) StarProject(ctx context.Context, wsIdOrAlias accountdomain.WorkspaceIDOrAlias, idOrAlias project.IDOrAlias, op *usecase.Operator) (_ *project.Project, err error) {
+func (i *Project) StarProject(ctx context.Context, wsIdOrAlias id.WorkspaceIDOrAlias, idOrAlias project.IDOrAlias, op *usecase.Operator) (_ *project.Project, err error) {
 	userID := op.AcOperator.User
 	if userID == nil {
 		return nil, interfaces.ErrInvalidOperator
 	}
 
-	w, err := i.repos.Workspace.FindByIDOrAlias(ctx, wsIdOrAlias)
+	w, err := i.gateways.Accounts.FindWorkspaceByIDOrAlias(ctx, workspace.IDOrAlias(wsIdOrAlias))
 	if err != nil {
 		return nil, err
 	}

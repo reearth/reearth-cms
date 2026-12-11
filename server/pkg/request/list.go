@@ -1,16 +1,16 @@
 package request
 
 import (
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/samber/lo"
 )
 
 type List []*Request
 
-func (l List) Workspaces() accountdomain.WorkspaceIDList {
-	return lo.Uniq(lo.FilterMap(l, func(r *Request, _ int) (accountdomain.WorkspaceID, bool) {
+func (l List) Workspaces() id.WorkspaceIDList {
+	return lo.Uniq(lo.FilterMap(l, func(r *Request, _ int) (id.WorkspaceID, bool) {
 		if r == nil {
-			return accountdomain.WorkspaceID{}, false
+			return id.WorkspaceID{}, false
 		}
 		return r.Workspace(), true
 	}))

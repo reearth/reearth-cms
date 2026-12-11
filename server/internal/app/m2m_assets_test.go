@@ -15,8 +15,8 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interactor"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/asset"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
@@ -35,8 +35,8 @@ func TestM2MEndpointIntegration(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	wid := accountdomain.NewWorkspaceID()
-	uid := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uid := id.NewUserID()
 
 	privProj := project.New().NewID().
 		Workspace(wid).

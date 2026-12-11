@@ -1,7 +1,6 @@
 package interfaces
 
 import (
-	"github.com/reearth/reearthx/account/accountusecase/accountinterfaces"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 )
@@ -17,9 +16,9 @@ var (
 
 type Container struct {
 	Asset             Asset
-	Workspace         accountinterfaces.Workspace
+	Workspace         Workspace
 	WorkspaceSettings WorkspaceSettings
-	User              accountinterfaces.User
+	User              User
 	Item              Item
 	View              View
 	Project           Project

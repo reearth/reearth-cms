@@ -8,7 +8,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/asset"
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/reearth/reearthx/mongox/mongotest"
 	"github.com/reearth/reearthx/rerror"
@@ -210,7 +209,7 @@ func TestAssetFileRepo_SaveFlat(t *testing.T) {
 		pid := id.NewProjectID()
 		ar := NewAsset(client).Filtered(repo.ProjectFilter{Readable: id.ProjectIDList{pid}, Writable: id.ProjectIDList{pid}})
 
-		a := asset.New().NewID().Project(pid).CreatedByUser(accountdomain.NewUserID()).Size(1).NewUUID().MustBuild()
+		a := asset.New().NewID().Project(pid).CreatedByUser(id.NewUserID()).Size(1).NewUUID().MustBuild()
 		assert.NoError(t, ar.Save(ctx, a))
 
 		parent := asset.NewFile().Name("root").Path("/").Build()

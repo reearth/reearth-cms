@@ -9,29 +9,20 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interactor"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountusecase/accountgateway"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 )
 
-func UsecaseMiddleware(r *repo.Container, g *gateway.Container, ar *accountrepo.Container, ag *accountgateway.Container, config interactor.ContainerConfig) echo.MiddlewareFunc {
+func UsecaseMiddleware(r *repo.Container, g *gateway.Container) echo.MiddlewareFunc {
 	return ContextMiddleware(func(ctx context.Context) context.Context {
-		var r2 *repo.Container
-		var ar2 *accountrepo.Container
+		r2 := r
 		if op := adapter.Operator(ctx); op != nil && r != nil {
 			// apply filters to repos
 			r2 = r.Filtered(repo.WorkspaceFilterFromOperator(op), repo.ProjectFilterFromOperator(op, false))
-			ar2 = ar.Filtered(accountrepo.WorkspaceFilterFromOperator(op.AcOperator))
-
-		} else {
-			r2 = r
-			ar2 = ar
 		}
 
-		uc := interactor.New(r2, g, ar2, ag, config)
-		ctx = adapter.AttachAcRepos(ctx, ar2)
+		uc := interactor.New(r2, g)
 		ctx = adapter.AttachUsecases(ctx, &uc)
 		ctx = adapter.AttachGateways(ctx, g)
-		ctx = publicapi.AttachController(ctx, publicapi.NewController(r2.Workspace, r2.Project, &uc))
+		ctx = publicapi.AttachController(ctx, publicapi.NewController(r2.Project, &uc))
 		return ctx
 	})
 }

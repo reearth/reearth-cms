@@ -2,10 +2,8 @@ package repo
 
 import (
 	"github.com/reearth/reearth-cms/server/internal/usecase"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
@@ -17,8 +15,6 @@ type Container struct {
 	AssetFile         AssetFile
 	AssetUpload       AssetUpload
 	Lock              Lock
-	User              accountrepo.User
-	Workspace         accountrepo.Workspace
 	Project           Project
 	Model             Model
 	Schema            Schema
@@ -47,8 +43,6 @@ func (c *Container) Filtered(workspace WorkspaceFilter, project ProjectFilter) *
 		AssetUpload:       c.AssetUpload,
 		Lock:              c.Lock,
 		Transaction:       c.Transaction,
-		Workspace:         c.Workspace,
-		User:              c.User,
 		Request:           c.Request.Filtered(project),
 		Group:             c.Group.Filtered(project),
 		Item:              c.Item.Filtered(project),
@@ -64,8 +58,8 @@ func (c *Container) Filtered(workspace WorkspaceFilter, project ProjectFilter) *
 }
 
 type WorkspaceFilter struct {
-	Readable user.WorkspaceIDList
-	Writable user.WorkspaceIDList
+	Readable id.WorkspaceIDList
+	Writable id.WorkspaceIDList
 }
 
 func WorkspaceFilterFromOperator(o *usecase.Operator) WorkspaceFilter {
@@ -90,7 +84,7 @@ func (f WorkspaceFilter) Clone() WorkspaceFilter {
 }
 
 func (f WorkspaceFilter) Merge(g WorkspaceFilter) WorkspaceFilter {
-	var r, w user.WorkspaceIDList
+	var r, w id.WorkspaceIDList
 	if f.Readable != nil || g.Readable != nil {
 		if f.Readable == nil {
 			r = g.Readable.Clone()
@@ -111,15 +105,15 @@ func (f WorkspaceFilter) Merge(g WorkspaceFilter) WorkspaceFilter {
 	}
 }
 
-func (f WorkspaceFilter) ReadableIDs() user.WorkspaceIDList {
+func (f WorkspaceFilter) ReadableIDs() id.WorkspaceIDList {
 	return append(f.Readable, f.Writable...)
 }
 
-func (f WorkspaceFilter) CanRead(id accountdomain.WorkspaceID) bool {
+func (f WorkspaceFilter) CanRead(id id.WorkspaceID) bool {
 	return f.Readable == nil || f.Readable.Has(id) || f.CanWrite(id)
 }
 
-func (f WorkspaceFilter) CanWrite(id accountdomain.WorkspaceID) bool {
+func (f WorkspaceFilter) CanWrite(id id.WorkspaceID) bool {
 	return f.Writable == nil || f.Writable.Has(id)
 }
 

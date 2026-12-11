@@ -10,7 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
@@ -38,13 +37,13 @@ func newRequest(pid id.ProjectID, iids ...id.ItemID) *request.Builder {
 	if len(iids) == 0 {
 		iids = id.ItemIDList{id.NewItemID()}
 	}
-	return request.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(pid).
-		CreatedBy(accountdomain.NewUserID()).Title("request").
+	return request.New().NewID().Workspace(id.NewWorkspaceID()).Project(pid).
+		CreatedBy(id.NewUserID()).Title("request").
 		Items(lo.Map(iids, func(iid id.ItemID, _ int) *request.Item {
 			return newRequestItem(iid, version.New().OrRef())
 		})).
 		// mongo reads nil reviewers back as an empty list
-		Reviewers(accountdomain.UserIDList{}).
+		Reviewers(id.UserIDList{}).
 		UpdatedAt(newRequestTime(0))
 }
 
@@ -166,7 +165,7 @@ func testRequestFiltered(t *testing.T, newRepo requestFactory) {
 func testRequestFindByID(t *testing.T, newRepo requestFactory) {
 	ctx := context.Background()
 	p1, p2 := id.NewProjectID(), id.NewProjectID()
-	p1r1 := newRequest(p1).Description("description").Reviewers(accountdomain.UserIDList{accountdomain.NewUserID()}).
+	p1r1 := newRequest(p1).Description("description").Reviewers(id.UserIDList{id.NewUserID()}).
 		State(request.StateApproved).ApprovedAt(new(newRequestTime(time.Hour))).Thread(id.NewThreadID().Ref()).MustBuild()
 	p1r2 := newRequest(p1).MustBuild()
 	p2r1 := newRequest(p2).MustBuild()
@@ -331,22 +330,22 @@ func testRequestFindByIDs(t *testing.T, newRepo requestFactory) {
 func testRequestFindByProject(t *testing.T, newRepo requestFactory) {
 	ctx := context.Background()
 	p1, p2 := id.NewProjectID(), id.NewProjectID()
-	u1, u2 := accountdomain.NewUserID(), accountdomain.NewUserID()
+	u1, u2 := id.NewUserID(), id.NewUserID()
 	i1, i2, i3 := id.NewItemID(), id.NewItemID(), id.NewItemID()
 
 	bs := newOrderedRequests(p1, 4)
 	p1r1 := bs[0].Title("Alpha request").Description("the first one").CreatedBy(u1).
-		Reviewers(accountdomain.UserIDList{u2}).State(request.StateWaiting).
+		Reviewers(id.UserIDList{u2}).State(request.StateWaiting).
 		Items(request.ItemList{newRequestItem(i1, version.New().OrRef())}).MustBuild()
 	p1r2 := bs[1].Title("beta (v1.0)").Description("mentions ALPHA").CreatedBy(u2).
-		Reviewers(accountdomain.UserIDList{u1, u2}).State(request.StateApproved).
+		Reviewers(id.UserIDList{u1, u2}).State(request.StateApproved).
 		Items(request.ItemList{newRequestItem(i1, version.New().OrRef()), newRequestItem(i2, version.Latest.OrVersion())}).MustBuild()
 	p1r3 := bs[2].Title("gamma").CreatedBy(u1).State(request.StateDraft).
 		Items(request.ItemList{newRequestItem(i3, version.New().OrRef())}).MustBuild()
-	p1r4 := bs[3].Title("delta").CreatedBy(u2).Reviewers(accountdomain.UserIDList{u1}).State(request.StateClosed).
+	p1r4 := bs[3].Title("delta").CreatedBy(u2).Reviewers(id.UserIDList{u1}).State(request.StateClosed).
 		Items(request.ItemList{newRequestItem(i2, version.New().OrRef())}).MustBuild()
 	// a matching request of another project is excluded from the results and the count
-	p2r1 := newRequest(p2, i1).Title("alpha").CreatedBy(u1).Reviewers(accountdomain.UserIDList{u1, u2}).MustBuild()
+	p2r1 := newRequest(p2, i1).Title("alpha").CreatedBy(u1).Reviewers(id.UserIDList{u1, u2}).MustBuild()
 	seeds := request.List{p1r1, p1r2, p1r3, p1r4, p2r1}
 	all := request.List{p1r1, p1r2, p1r3, p1r4}
 
@@ -393,7 +392,7 @@ func testRequestFindByProject(t *testing.T, newRepo requestFactory) {
 		{
 			name: "must find nothing for an unknown reviewer",
 			pid:  p1,
-			args: repo.RequestFilter{Reviewer: new(accountdomain.NewUserID())},
+			args: repo.RequestFilter{Reviewer: new(id.NewUserID())},
 		},
 		{
 			name: "must find all requests with an empty keyword",
@@ -734,11 +733,11 @@ func testRequestFindByProjectPagination(t *testing.T, newRepo requestFactory) {
 func testRequestFindByItems(t *testing.T, newRepo requestFactory) {
 	ctx := context.Background()
 	p1, p2 := id.NewProjectID(), id.NewProjectID()
-	u1, u2 := accountdomain.NewUserID(), accountdomain.NewUserID()
+	u1, u2 := id.NewUserID(), id.NewUserID()
 	i1, i2, i3 := id.NewItemID(), id.NewItemID(), id.NewItemID()
-	p1r1 := newRequest(p1, i1).Title("Alpha").CreatedBy(u1).Reviewers(accountdomain.UserIDList{u2}).MustBuild()
+	p1r1 := newRequest(p1, i1).Title("Alpha").CreatedBy(u1).Reviewers(id.UserIDList{u2}).MustBuild()
 	p1r2 := newRequest(p1, i1, i2).Title("beta").CreatedBy(u2).
-		Reviewers(accountdomain.UserIDList{u1}).State(request.StateApproved).MustBuild()
+		Reviewers(id.UserIDList{u1}).State(request.StateApproved).MustBuild()
 	p1r3 := newRequest(p1, i3).Title("alpha beta").CreatedBy(u1).State(request.StateDraft).MustBuild()
 	p2r1 := newRequest(p2, i2).Title("alpha").CreatedBy(u1).MustBuild()
 	seeds := request.List{p1r1, p1r2, p1r3, p2r1}
@@ -862,7 +861,7 @@ func testRequestFields(t *testing.T, newRepo requestFactory) {
 		{
 			name: "must keep all fields",
 			args: newRequest(pid).Description("description").
-				Reviewers(accountdomain.UserIDList{accountdomain.NewUserID(), accountdomain.NewUserID()}).
+				Reviewers(id.UserIDList{id.NewUserID(), id.NewUserID()}).
 				State(request.StateClosed).UpdatedAt(newRequestTime(3 * time.Hour)).
 				ApprovedAt(new(newRequestTime(time.Hour))).ClosedAt(new(newRequestTime(2 * time.Hour))).
 				Thread(id.NewThreadID().Ref()).MustBuild(),
@@ -949,7 +948,7 @@ func testRequestIsolation(t *testing.T, newRepo requestFactory) {
 			change: func(t *testing.T, r repo.Request, _ *request.Request) {
 				found, _, err := r.FindByProject(ctx, pid, repo.RequestFilter{}, nil, first(10))
 				require.NoError(t, err)
-				found[0].SetReviewers(accountdomain.UserIDList{accountdomain.NewUserID()})
+				found[0].SetReviewers(id.UserIDList{id.NewUserID()})
 				found[0].Items()[0].SetPointer(version.Latest.OrVersion())
 			},
 		},

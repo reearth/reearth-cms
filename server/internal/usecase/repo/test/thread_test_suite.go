@@ -9,7 +9,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/operator"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,12 +28,12 @@ func TestThreadRepo(t *testing.T, newRepo threadFactory) {
 	t.Run("RemoveByIDs", func(t *testing.T) { testThreadRemoveByIDs(t, newRepo) })
 }
 
-func newThread(wid accountdomain.WorkspaceID, comments ...*thread.Comment) *thread.Thread {
+func newThread(wid id.WorkspaceID, comments ...*thread.Comment) *thread.Thread {
 	return thread.New().NewID().Workspace(wid).Comments(comments).MustBuild()
 }
 
 func newComment(content string) *thread.Comment {
-	return thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(accountdomain.NewUserID()), content)
+	return thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(id.NewUserID()), content)
 }
 
 func storedThreads(t *testing.T, r repo.Thread, ids id.ThreadIDList) thread.List {
@@ -53,7 +52,7 @@ func storedThreads(t *testing.T, r repo.Thread, ids id.ThreadIDList) thread.List
 
 func testThreadFiltered(t *testing.T, newRepo threadFactory) {
 	ctx := context.Background()
-	w1, w2, w3 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2, w3 := id.NewWorkspaceID(), id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1t1 := newThread(w1)
 	w2t1 := newThread(w2)
 	w3t1 := newThread(w3)
@@ -63,27 +62,27 @@ func testThreadFiltered(t *testing.T, newRepo threadFactory) {
 		name      string
 		filter    func(r repo.Thread) repo.Thread
 		wantRead  thread.List
-		wantWrite accountdomain.WorkspaceIDList // workspaces Save must accept
-		wantDeny  accountdomain.WorkspaceIDList // workspaces Save must reject
+		wantWrite id.WorkspaceIDList // workspaces Save must accept
+		wantDeny  id.WorkspaceIDList // workspaces Save must reject
 	}{
 		{
 			name: "must merge readable workspaces of chained filters",
 			filter: func(r repo.Thread) repo.Thread {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w2}, nil))
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, nil)).
+					Filtered(wsFilter(id.WorkspaceIDList{w2}, nil))
 			},
 			wantRead: thread.List{w1t1, w2t1},
-			wantDeny: accountdomain.WorkspaceIDList{w1, w2, w3},
+			wantDeny: id.WorkspaceIDList{w1, w2, w3},
 		},
 		{
 			name: "must merge writable workspaces of chained filters",
 			filter: func(r repo.Thread) repo.Thread {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, accountdomain.WorkspaceIDList{w1})).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w2}, accountdomain.WorkspaceIDList{w2}))
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, id.WorkspaceIDList{w1})).
+					Filtered(wsFilter(id.WorkspaceIDList{w2}, id.WorkspaceIDList{w2}))
 			},
 			wantRead:  thread.List{w1t1, w2t1},
-			wantWrite: accountdomain.WorkspaceIDList{w1, w2},
-			wantDeny:  accountdomain.WorkspaceIDList{w3},
+			wantWrite: id.WorkspaceIDList{w1, w2},
+			wantDeny:  id.WorkspaceIDList{w3},
 		},
 		{
 			name: "must keep an unrestricted repository unrestricted with empty filters",
@@ -91,7 +90,7 @@ func testThreadFiltered(t *testing.T, newRepo threadFactory) {
 				return r.Filtered(repo.WorkspaceFilter{}).Filtered(repo.WorkspaceFilter{})
 			},
 			wantRead:  seeds,
-			wantWrite: accountdomain.WorkspaceIDList{w1, w2, w3},
+			wantWrite: id.WorkspaceIDList{w1, w2, w3},
 		},
 	}
 
@@ -119,7 +118,7 @@ func testThreadFiltered(t *testing.T, newRepo threadFactory) {
 
 func testThreadFindByID(t *testing.T, newRepo threadFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1t1 := newThread(w1, newComment("a"), newComment("b"))
 	w1t2 := newThread(w1)
 	w2t1 := newThread(w2)
@@ -148,14 +147,14 @@ func testThreadFindByID(t *testing.T, newRepo threadFactory) {
 		{
 			name:   "must find a thread of a readable workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(accountdomain.WorkspaceIDList{w2}, nil)),
+			filter: new(wsFilter(id.WorkspaceIDList{w2}, nil)),
 			args:   w2t1.ID(),
 			want:   w2t1,
 		},
 		{
 			name:   "must find a thread of any workspace when only writable workspaces are scoped",
 			seeds:  seeds,
-			filter: &repo.WorkspaceFilter{Writable: accountdomain.WorkspaceIDList{w2}},
+			filter: &repo.WorkspaceFilter{Writable: id.WorkspaceIDList{w2}},
 			args:   w1t1.ID(),
 			want:   w1t1,
 		},
@@ -173,7 +172,7 @@ func testThreadFindByID(t *testing.T, newRepo threadFactory) {
 		{
 			name:    "must not find a thread of an unreadable workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w2}, accountdomain.WorkspaceIDList{w2})),
+			filter:  new(wsFilter(id.WorkspaceIDList{w2}, id.WorkspaceIDList{w2})),
 			args:    w1t1.ID(),
 			wantErr: rerror.ErrNotFound,
 		},
@@ -182,7 +181,7 @@ func testThreadFindByID(t *testing.T, newRepo threadFactory) {
 			// WorkspaceFilter.CanRead treats writable workspaces as readable
 			name:    "must not find a thread of a writable-only workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:    w1t1.ID(),
 			wantErr: rerror.ErrNotFound,
 		},
@@ -207,7 +206,7 @@ func testThreadFindByID(t *testing.T, newRepo threadFactory) {
 
 func testThreadFindByIDs(t *testing.T, newRepo threadFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1t1 := newThread(w1)
 	w1t2 := newThread(w1)
 	w2t1 := newThread(w2)
@@ -241,7 +240,7 @@ func testThreadFindByIDs(t *testing.T, newRepo threadFactory) {
 		{
 			name:   "must find threads of readable workspaces",
 			seeds:  seeds,
-			filter: new(wsFilter(accountdomain.WorkspaceIDList{w1, w2}, nil)),
+			filter: new(wsFilter(id.WorkspaceIDList{w1, w2}, nil)),
 			args:   id.ThreadIDList{w2t1.ID(), w1t1.ID()},
 			want:   []*thread.Thread{w2t1, w1t1},
 		},
@@ -283,7 +282,7 @@ func testThreadComments(t *testing.T, newRepo threadFactory) {
 		},
 		{
 			name:     "must keep a comment by a user",
-			comments: []*thread.Comment{thread.NewComment(cid(), operator.OperatorFromUser(accountdomain.NewUserID()), "user")},
+			comments: []*thread.Comment{thread.NewComment(cid(), operator.OperatorFromUser(id.NewUserID()), "user")},
 		},
 		{
 			name:     "must keep a comment by an integration",
@@ -312,7 +311,7 @@ func testThreadComments(t *testing.T, newRepo threadFactory) {
 			t.Parallel()
 
 			r := newRepo(t)
-			th := newThread(accountdomain.NewWorkspaceID(), tc.comments...)
+			th := newThread(id.NewWorkspaceID(), tc.comments...)
 			require.NoError(t, r.Save(ctx, th))
 
 			got, err := r.FindByID(ctx, th.ID())
@@ -352,7 +351,7 @@ func testThreadIsolation(t *testing.T, newRepo threadFactory) {
 			t.Parallel()
 
 			r := newRepo(t)
-			saved := newThread(accountdomain.NewWorkspaceID(), newComment("original"))
+			saved := newThread(id.NewWorkspaceID(), newComment("original"))
 			want := saved.Clone()
 			require.NoError(t, r.Save(ctx, saved))
 			found, err := r.FindByID(ctx, saved.ID())
@@ -371,7 +370,7 @@ func testThreadIsolation(t *testing.T, newRepo threadFactory) {
 
 func testThreadSave(t *testing.T, newRepo threadFactory) {
 	ctx := context.Background()
-	w1 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
 	w1t1 := newThread(w1)
 	w1t1Updated := thread.New().ID(w1t1.ID()).Workspace(w1).Comments([]*thread.Comment{newComment("a")}).MustBuild()
 
@@ -396,20 +395,20 @@ func testThreadSave(t *testing.T, newRepo threadFactory) {
 		},
 		{
 			name:   "must save a thread in a writable workspace",
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:   w1t1,
 			want:   w1t1,
 		},
 		{
 			name:    "must not save a thread in a readable-only workspace",
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			filter:  new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			args:    w1t1,
 			wantErr: repo.ErrOperationDenied,
 		},
 		{
 			name:    "must not overwrite a thread outside writable workspaces",
 			seeds:   thread.List{w1t1},
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()})),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{id.NewWorkspaceID()})),
 			args:    w1t1Updated,
 			want:    w1t1, // unchanged
 			wantErr: repo.ErrOperationDenied,
@@ -443,7 +442,7 @@ func testThreadSave(t *testing.T, newRepo threadFactory) {
 
 func testThreadSaveAll(t *testing.T, newRepo threadFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1t1 := newThread(w1)
 	w1t2 := newThread(w1)
 	w2t1 := newThread(w2)
@@ -475,13 +474,13 @@ func testThreadSaveAll(t *testing.T, newRepo threadFactory) {
 		},
 		{
 			name:   "must save threads in a writable workspace",
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:   thread.List{w1t1, w1t2},
 			want:   thread.List{w1t1, w1t2},
 		},
 		{
 			name:    "must save nothing when any thread is outside writable workspaces",
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:    thread.List{w1t1, w2t1},
 			wantErr: repo.ErrOperationDenied,
 		},
@@ -508,7 +507,7 @@ func testThreadSaveAll(t *testing.T, newRepo threadFactory) {
 
 func testThreadRemove(t *testing.T, newRepo threadFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1t1 := newThread(w1)
 	w1t2 := newThread(w1)
 	w2t1 := newThread(w2)
@@ -543,7 +542,7 @@ func testThreadRemove(t *testing.T, newRepo threadFactory) {
 		{
 			name:   "must remove a thread in a writable workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w2})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w2})),
 			args:   w2t1.ID(),
 			want:   thread.List{w1t1, w1t2},
 		},
@@ -571,7 +570,7 @@ func testThreadRemove(t *testing.T, newRepo threadFactory) {
 
 func testThreadRemoveByIDs(t *testing.T, newRepo threadFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1t1 := newThread(w1)
 	w1t2 := newThread(w1)
 	w2t1 := newThread(w2)
@@ -609,7 +608,7 @@ func testThreadRemoveByIDs(t *testing.T, newRepo threadFactory) {
 		{
 			name:   "must remove threads in a writable workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:   id.ThreadIDList{w1t1.ID(), w1t2.ID()},
 			want:   thread.List{w2t1},
 		},

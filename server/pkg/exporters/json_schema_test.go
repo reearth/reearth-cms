@@ -9,13 +9,12 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/types"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestBuildProperties(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 
 	// text field
@@ -151,7 +150,7 @@ func TestDetermineTypeAndFormat(t *testing.T) {
 }
 
 func TestBuildGroupSchemaMap(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 
 	textFieldID := id.NewFieldID()
@@ -343,7 +342,7 @@ func TestBuildPropertiesExtended(t *testing.T) {
 func TestNewJSONSchema_Target(t *testing.T) {
 	t.Parallel()
 
-	ws := accountdomain.NewWorkspaceID()
+	ws := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	f := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("title")).MustBuild()
 	s := schema.New().NewID().Workspace(ws).Project(pid).Fields(schema.FieldList{f}).MustBuild()

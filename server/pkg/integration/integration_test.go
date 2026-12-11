@@ -7,14 +7,13 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestIntegration_Clone(t *testing.T) {
 	iId := id.NewIntegrationID()
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 	wId := id.NewWebhookID()
 	now := time.Now()
 	tests := []struct {
@@ -168,7 +167,7 @@ func TestIntegration_Description(t *testing.T) {
 }
 
 func TestIntegration_Developer(t *testing.T) {
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 	type fields struct {
 		id          ID
 		name        string
@@ -391,7 +390,7 @@ func TestIntegration_SetDescription(t *testing.T) {
 }
 
 func TestIntegration_SetDeveloper(t *testing.T) {
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 	type fields struct {
 		id          ID
 		name        string
@@ -1318,11 +1317,11 @@ func TestIntegration_Validate(t *testing.T) {
 	}{
 		{
 			name: "must accept an integration with an ID and a developer",
-			args: &Integration{id: NewID(), developer: accountdomain.NewUserID()},
+			args: &Integration{id: NewID(), developer: id.NewUserID()},
 		},
 		{
 			name:    "must reject an integration without an ID",
-			args:    &Integration{developer: accountdomain.NewUserID()},
+			args:    &Integration{developer: id.NewUserID()},
 			wantErr: ErrInvalidID,
 		},
 		{

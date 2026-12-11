@@ -17,8 +17,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/samber/lo"
 )
 
@@ -37,15 +36,15 @@ var (
 //   - item 2: only the top-level geometry is set
 //
 // and a second model with a unified Geometry field and one item.
-func geoExportSeeder(ctx context.Context, r *repo.Container, _ *gateway.Container) error {
-	uid := accountdomain.NewUserID()
+func geoExportSeeder(ctx context.Context, r *repo.Container, gw *gateway.Container) error {
+	uid := id.NewUserID()
 
 	/// Workspace
-	wid := accountdomain.NewWorkspaceID()
-	w := workspace.New().ID(wid).Name("Geo Export Workspace").Alias(geoExpW1Alias).Members(map[accountdomain.UserID]workspace.Member{
-		uid: {Role: workspace.RoleOwner, InvitedBy: uid},
+	wid := id.NewWorkspaceID()
+	w := workspace.New().ID(wid).Name("Geo Export Workspace").Alias(geoExpW1Alias).Users(map[id.UserID]workspace.UserMember{
+		uid: {Role: workspace.RoleOwner},
 	}).MustBuild()
-	lo.Must0(r.Workspace.Save(ctx, w))
+	lo.Must0(accounts(gw).SaveWorkspaces(ctx, w))
 
 	/// Project (Public)
 	p1 := project.New().NewID().Workspace(wid).Alias(geoExpP1Alias).Accessibility(project.NewPublicAccessibility()).MustBuild()

@@ -10,37 +10,36 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/job"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 )
 
 func TestGQLJob_ProjectScope(t *testing.T) {
 	pid := id.NewProjectID()
 	jid := id.NewJobID()
-	outsider := accountdomain.NewUserID()
-	outsiderWs := accountdomain.NewWorkspaceID()
-	writer := accountdomain.NewUserID()
-	jobWs := accountdomain.NewWorkspaceID()
+	outsider := id.NewUserID()
+	outsiderWs := id.NewWorkspaceID()
+	writer := id.NewUserID()
+	jobWs := id.NewWorkspaceID()
 	e := StartServer(t, &app.Config{}, false, func(ctx context.Context, r *repo.Container, g *gateway.Container) error {
 		if err := baseSeederWorkspace(ctx, r, g); err != nil {
 			return err
 		}
-		if err := r.User.Save(ctx, user.New().ID(outsider).Name("outsider").Email("outsider@e2e.com").Workspace(outsiderWs).MustBuild()); err != nil {
+		if err := accounts(g).SaveUsers(ctx, user.New().ID(outsider).Name("outsider").Email("outsider@e2e.com").Workspace(outsiderWs).MustBuild()); err != nil {
 			return err
 		}
-		if err := r.Workspace.Save(ctx, workspace.New().ID(outsiderWs).Name("outsider").Members(map[accountdomain.UserID]workspace.Member{
-			outsider: {Role: workspace.RoleOwner, InvitedBy: outsider},
+		if err := accounts(g).SaveWorkspaces(ctx, workspace.New().ID(outsiderWs).Name("outsider").Users(map[id.UserID]workspace.UserMember{
+			outsider: {Role: workspace.RoleOwner},
 		}).MustBuild()); err != nil {
 			return err
 		}
-		if err := r.User.Save(ctx, user.New().ID(writer).Name("writer").Email("writer@e2e.com").Workspace(jobWs).MustBuild()); err != nil {
+		if err := accounts(g).SaveUsers(ctx, user.New().ID(writer).Name("writer").Email("writer@e2e.com").Workspace(jobWs).MustBuild()); err != nil {
 			return err
 		}
-		if err := r.Workspace.Save(ctx, workspace.New().ID(jobWs).Name("job-scope").Members(map[accountdomain.UserID]workspace.Member{
-			uId1:   {Role: workspace.RoleOwner, InvitedBy: uId1},
-			uId3:   {Role: workspace.RoleReader, InvitedBy: uId1},
-			writer: {Role: workspace.RoleWriter, InvitedBy: uId1},
+		if err := accounts(g).SaveWorkspaces(ctx, workspace.New().ID(jobWs).Name("job-scope").Users(map[id.UserID]workspace.UserMember{
+			uId1:   {Role: workspace.RoleOwner},
+			uId3:   {Role: workspace.RoleReader},
+			writer: {Role: workspace.RoleWriter},
 		}).MustBuild()); err != nil {
 			return err
 		}

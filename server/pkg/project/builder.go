@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 )
 
 type Builder struct {
@@ -97,7 +97,7 @@ func (b *Builder) ImageURL(imageURL *url.URL) *Builder {
 	return b
 }
 
-func (b *Builder) Workspace(team accountdomain.WorkspaceID) *Builder {
+func (b *Builder) Workspace(team id.WorkspaceID) *Builder {
 	b.p.workspaceID = team
 	return b
 }

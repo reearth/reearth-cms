@@ -11,8 +11,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/operator"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -21,7 +19,7 @@ import (
 
 func TestThread_FindByID(t *testing.T) {
 	id1 := id.NewThreadID()
-	wid1 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
 	comments := []*thread.Comment{}
 	th1 := thread.New().ID(id1).Workspace(wid1).Comments(comments).MustBuild()
 
@@ -100,7 +98,7 @@ func TestThread_FindByID(t *testing.T) {
 				err := db.Thread.Save(ctx, a.Clone())
 				assert.NoError(t, err)
 			}
-			threadUC := NewThread(db, nil)
+			threadUC := NewThread(db, withAccounts(nil))
 
 			got, err := threadUC.FindByID(ctx, tc.args.id, tc.args.operator)
 			if tc.wantErr != nil {
@@ -115,12 +113,12 @@ func TestThread_FindByID(t *testing.T) {
 
 func TestThread_FindByIDs(t *testing.T) {
 	id1 := id.NewThreadID()
-	wid1 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
 	comments1 := []*thread.Comment{}
 	th1 := thread.New().ID(id1).Workspace(wid1).Comments(comments1).MustBuild()
 
 	id2 := id.NewThreadID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 	comments2 := []*thread.Comment{}
 	th2 := thread.New().ID(id2).Workspace(wid2).Comments(comments2).MustBuild()
 
@@ -141,7 +139,7 @@ func TestThread_FindByIDs(t *testing.T) {
 		{
 			name: "0 count with thread for another workspaces",
 			seeds: thread.List{
-				thread.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
+				thread.New().NewID().Workspace(id.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
 			},
 			arg:     []id.ThreadID{},
 			want:    nil,
@@ -160,8 +158,8 @@ func TestThread_FindByIDs(t *testing.T) {
 			name: "1 count with multi threads",
 			seeds: thread.List{
 				th1,
-				thread.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
-				thread.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
+				thread.New().NewID().Workspace(id.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
+				thread.New().NewID().Workspace(id.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
 			},
 			arg:     []id.ThreadID{id1},
 			want:    thread.List{th1},
@@ -172,8 +170,8 @@ func TestThread_FindByIDs(t *testing.T) {
 			seeds: thread.List{
 				th1,
 				th2,
-				thread.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
-				thread.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
+				thread.New().NewID().Workspace(id.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
+				thread.New().NewID().Workspace(id.NewWorkspaceID()).Comments([]*thread.Comment{}).MustBuild(),
 			},
 			arg:     []id.ThreadID{id1, id2},
 			want:    thread.List{th1, th2},
@@ -192,9 +190,9 @@ func TestThread_FindByIDs(t *testing.T) {
 				err := db.Thread.Save(ctx, a.Clone())
 				assert.NoError(t, err)
 			}
-			threadUC := NewThread(db, nil)
+			threadUC := NewThread(db, withAccounts(nil))
 
-			got, err := threadUC.FindByIDs(ctx, tc.arg, &usecase.Operator{AcOperator: &accountusecase.Operator{}})
+			got, err := threadUC.FindByIDs(ctx, tc.arg, &usecase.Operator{AcOperator: &usecase.AccountOperator{}})
 			if tc.wantErr != nil {
 				assert.Equal(t, tc.wantErr, err)
 				return
@@ -206,20 +204,20 @@ func TestThread_FindByIDs(t *testing.T) {
 }
 
 func TestThreadRepo_CreateThreadWithComment(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.WorkspaceID{}
+	wid := id.NewWorkspaceID()
+	wid2 := id.WorkspaceID{}
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	i := item.New().NewID().Schema(id.NewSchemaID()).Model(id.NewModelID()).Project(pid).Anonymous(true).MustBuild()
 	mi := item.New().NewID().Schema(id.NewSchemaID()).Model(id.NewModelID()).Project(pid).IsMetadata(true).Anonymous(true).MustBuild()
 	rt := interfaces.ResourceTypeItem
 	content := "content"
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               &uid,
 			ReadableWorkspaces: nil,
 			WritableWorkspaces: nil,
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid},
+			OwningWorkspaces:   []id.WorkspaceID{wid},
 		},
 	}
 
@@ -242,11 +240,11 @@ func TestThreadRepo_CreateThreadWithComment(t *testing.T) {
 			seeds: item.List{i},
 			arg:   interfaces.CreateThreadWithCommentInput{WorkspaceID: wid2, ResourceID: i.ID().String(), ResourceType: rt, Content: content},
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               &uid,
 					ReadableWorkspaces: nil,
 					WritableWorkspaces: nil,
-					OwningWorkspaces:   []accountdomain.WorkspaceID{wid2}},
+					OwningWorkspaces:   []id.WorkspaceID{wid2}},
 			},
 			wantErr: thread.ErrNoWorkspaceID,
 		},
@@ -255,7 +253,7 @@ func TestThreadRepo_CreateThreadWithComment(t *testing.T) {
 			seeds: item.List{i},
 			arg:   interfaces.CreateThreadWithCommentInput{},
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			wantErr: interfaces.ErrOperationDenied,
 		},
@@ -291,7 +289,7 @@ func TestThreadRepo_CreateThreadWithComment(t *testing.T) {
 				require.NoError(t, db.Item.Save(ctx, s.Clone()))
 			}
 
-			threadUC := NewThread(db, nil)
+			threadUC := NewThread(db, withAccounts(nil))
 			th, _, err := threadUC.CreateThreadWithComment(ctx, interfaces.CreateThreadWithCommentInput{
 				WorkspaceID:  tc.arg.WorkspaceID,
 				ResourceID:   tc.arg.ResourceID,
@@ -320,16 +318,16 @@ func TestThreadRepo_CreateThreadWithComment(t *testing.T) {
 }
 
 func TestThread_AddComment(t *testing.T) {
-	c1 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(accountdomain.NewUserID()), "aaa")
-	wid := accountdomain.NewWorkspaceID()
+	c1 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(id.NewUserID()), "aaa")
+	wid := id.NewWorkspaceID()
 	th1 := thread.New().NewID().Workspace(wid).Comments([]*thread.Comment{}).MustBuild()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               &uid,
 			ReadableWorkspaces: nil,
 			WritableWorkspaces: nil,
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid}},
+			OwningWorkspaces:   []id.WorkspaceID{wid}},
 	}
 
 	type args struct {
@@ -350,7 +348,7 @@ func TestThread_AddComment(t *testing.T) {
 			args: args{
 				content: c1.Content(),
 				operator: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{},
+					AcOperator: &usecase.AccountOperator{},
 				},
 			},
 			wantErr: interfaces.ErrInvalidOperator,
@@ -396,7 +394,7 @@ func TestThread_AddComment(t *testing.T) {
 			err := db.Thread.Save(ctx, thread)
 			assert.NoError(t, err)
 
-			threadUC := NewThread(db, nil)
+			threadUC := NewThread(db, withAccounts(nil))
 			if tc.mockError && tc.wantErr != nil {
 				thid := id.NewThreadID()
 				_, _, err := threadUC.AddComment(ctx, thid, tc.args.content, tc.args.operator)
@@ -424,17 +422,17 @@ func TestThread_AddComment(t *testing.T) {
 }
 
 func TestThread_UpdateComment(t *testing.T) {
-	c1 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(accountdomain.NewUserID()), "aaa")
-	c2 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(accountdomain.NewUserID()), "test")
-	wid := accountdomain.NewWorkspaceID()
+	c1 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(id.NewUserID()), "aaa")
+	c2 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(id.NewUserID()), "test")
+	wid := id.NewWorkspaceID()
 	th1 := thread.New().NewID().Workspace(wid).Comments([]*thread.Comment{c1, c2}).MustBuild()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               &uid,
 			ReadableWorkspaces: nil,
 			WritableWorkspaces: nil,
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid}},
+			OwningWorkspaces:   []id.WorkspaceID{wid}},
 	}
 
 	type args struct {
@@ -458,7 +456,7 @@ func TestThread_UpdateComment(t *testing.T) {
 				comment: c1,
 				content: "updated",
 				operator: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{},
+					AcOperator: &usecase.AccountOperator{},
 				},
 			},
 			wantErr: interfaces.ErrInvalidOperator,
@@ -507,7 +505,7 @@ func TestThread_UpdateComment(t *testing.T) {
 			err := db.Thread.Save(ctx, thread)
 			assert.NoError(t, err)
 
-			threadUC := NewThread(db, nil)
+			threadUC := NewThread(db, withAccounts(nil))
 			if tc.mockError && tc.wantErr != nil {
 				thid := id.NewThreadID()
 				_, _, err := threadUC.UpdateComment(ctx, thid, tc.args.comment.ID(), tc.args.content, tc.args.operator)
@@ -529,17 +527,17 @@ func TestThread_UpdateComment(t *testing.T) {
 }
 
 func TestThread_DeleteComment(t *testing.T) {
-	c1 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(accountdomain.NewUserID()), "aaa")
-	c2 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(accountdomain.NewUserID()), "test")
-	wid := accountdomain.NewWorkspaceID()
+	c1 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(id.NewUserID()), "aaa")
+	c2 := thread.NewComment(thread.NewCommentID(), operator.OperatorFromUser(id.NewUserID()), "test")
+	wid := id.NewWorkspaceID()
 	th1 := thread.New().NewID().Workspace(wid).Comments([]*thread.Comment{c1, c2}).MustBuild()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               &uid,
 			ReadableWorkspaces: nil,
 			WritableWorkspaces: nil,
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid}},
+			OwningWorkspaces:   []id.WorkspaceID{wid}},
 	}
 
 	type args struct {
@@ -559,7 +557,7 @@ func TestThread_DeleteComment(t *testing.T) {
 			name: "workspaces operation denied",
 			seed: th1,
 			args: args{commentId: c1.ID(), operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			}},
 			wantErr: interfaces.ErrInvalidOperator,
 		},
@@ -595,7 +593,7 @@ func TestThread_DeleteComment(t *testing.T) {
 			err := db.Thread.Save(ctx, thread1)
 			assert.NoError(t, err)
 
-			threadUC := NewThread(db, nil)
+			threadUC := NewThread(db, withAccounts(nil))
 			if tc.mockError && tc.wantErr != nil {
 				thid := id.NewThreadID()
 				_, err := threadUC.DeleteComment(ctx, thid, tc.args.commentId, tc.args.operator)
@@ -620,20 +618,20 @@ func TestThread_DeleteComment(t *testing.T) {
 }
 
 func TestThread_CommentOwnership(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
-	author := accountdomain.NewUserID()
-	otherWriter := accountdomain.NewUserID()
-	maintainer := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	author := id.NewUserID()
+	otherWriter := id.NewUserID()
+	maintainer := id.NewUserID()
 
-	writerOp := func(uid accountdomain.UserID) *usecase.Operator {
-		return &usecase.Operator{AcOperator: &accountusecase.Operator{
+	writerOp := func(uid id.UserID) *usecase.Operator {
+		return &usecase.Operator{AcOperator: &usecase.AccountOperator{
 			User:               &uid,
-			WritableWorkspaces: []accountdomain.WorkspaceID{wid},
+			WritableWorkspaces: id.WorkspaceIDList{wid},
 		}}
 	}
-	maintainerOp := &usecase.Operator{AcOperator: &accountusecase.Operator{
+	maintainerOp := &usecase.Operator{AcOperator: &usecase.AccountOperator{
 		User:                   &maintainer,
-		MaintainableWorkspaces: []accountdomain.WorkspaceID{wid},
+		MaintainableWorkspaces: id.WorkspaceIDList{wid},
 	}}
 
 	tests := []struct {

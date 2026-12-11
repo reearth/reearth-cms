@@ -5,7 +5,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -395,10 +394,10 @@ func TestSchema_ID(t *testing.T) {
 }
 
 func TestSchema_SetWorkspace(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	tests := []struct {
 		name string
-		wid  accountdomain.WorkspaceID
+		wid  id.WorkspaceID
 		want *Schema
 	}{
 		{
@@ -420,15 +419,15 @@ func TestSchema_SetWorkspace(t *testing.T) {
 }
 
 func TestSchema_Workspace(t *testing.T) {
-	wId := accountdomain.NewWorkspaceID()
+	wId := id.NewWorkspaceID()
 	tests := []struct {
 		name string
 		s    Schema
-		want accountdomain.WorkspaceID
+		want id.WorkspaceID
 	}{
 		{
 			name: "id",
-			want: accountdomain.WorkspaceID{},
+			want: id.WorkspaceID{},
 		},
 		{
 			name: "id",
@@ -504,7 +503,7 @@ func TestSchema_TitleField(t *testing.T) {
 func TestSchema_SetTitleField(t *testing.T) {
 	sf := NewField(NewBool().TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
 	f := FieldList{sf}
-	s := New().NewID().Project(id.NewProjectID()).Workspace(accountdomain.NewWorkspaceID()).Fields(f).MustBuild()
+	s := New().NewID().Project(id.NewProjectID()).Workspace(id.NewWorkspaceID()).Fields(f).MustBuild()
 
 	err := s.SetTitleField(id.NewFieldID().Ref())
 	assert.ErrorIs(t, err, ErrInvalidTitleField)
@@ -514,11 +513,11 @@ func TestSchema_SetTitleField(t *testing.T) {
 	assert.Equal(t, sf.ID().Ref(), s.TitleField().Ref())
 
 	f2 := FieldList{}
-	s2 := New().NewID().Project(id.NewProjectID()).Workspace(accountdomain.NewWorkspaceID()).Fields(f2).MustBuild()
+	s2 := New().NewID().Project(id.NewProjectID()).Workspace(id.NewWorkspaceID()).Fields(f2).MustBuild()
 	err = s2.SetTitleField(id.NewFieldID().Ref())
 	assert.ErrorIs(t, err, ErrInvalidTitleField)
 
-	s3 := New().NewID().Project(id.NewProjectID()).Workspace(accountdomain.NewWorkspaceID()).Fields(nil).MustBuild()
+	s3 := New().NewID().Project(id.NewProjectID()).Workspace(id.NewWorkspaceID()).Fields(nil).MustBuild()
 	err = s3.SetTitleField(id.NewFieldID().Ref())
 	assert.ErrorIs(t, err, ErrInvalidTitleField)
 }

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearthx/util"
 )
 
@@ -13,7 +13,7 @@ type Job struct {
 	jobType     Type
 	status      Status
 	projectID   ProjectID
-	user        *accountdomain.UserID
+	user        *id.UserID
 	integration *IntegrationID
 	progress    Progress
 	payload     json.RawMessage
@@ -40,7 +40,7 @@ func (j *Job) ProjectID() ProjectID {
 	return j.projectID
 }
 
-func (j *Job) User() *accountdomain.UserID {
+func (j *Job) User() *id.UserID {
 	return j.user
 }
 

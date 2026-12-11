@@ -9,7 +9,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -19,13 +18,13 @@ func TestToItem(t *testing.T) {
 	iid := id.NewItemID()
 	sid := id.NewSchemaID()
 	mid := id.NewModelID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	nid := id.NewIntegrationID()
 	tid := id.NewThreadID()
 	pid := id.NewProjectID()
 	sf1 := schema.NewField(schema.NewText(new(10)).TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
 	sf := []*schema.Field{sf1}
-	s := schema.New().ID(sid).Fields(sf).Workspace(accountdomain.NewWorkspaceID()).TitleField(sf1.ID().Ref()).Project(pid).MustBuild()
+	s := schema.New().ID(sid).Fields(sf).Workspace(id.NewWorkspaceID()).TitleField(sf1.ID().Ref()).Project(pid).MustBuild()
 	i := item.New().
 		ID(iid).
 		Schema(sid).
@@ -87,19 +86,19 @@ func TestToItem_GroupFields(t *testing.T) {
 	iid := id.NewItemID()
 	sid := id.NewSchemaID()
 	mid := id.NewModelID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	tid := id.NewThreadID()
 
 	// group schema with two fields: "data" (asset) and "key" (text)
 	gsid := id.NewSchemaID()
 	sfData := schema.NewField(schema.NewAsset().TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
 	sfKey := schema.NewField(schema.NewText(new(10)).TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
-	gs := schema.New().ID(gsid).Fields([]*schema.Field{sfData, sfKey}).Workspace(accountdomain.NewWorkspaceID()).Project(pid).MustBuild()
+	gs := schema.New().ID(gsid).Fields([]*schema.Field{sfData, sfKey}).Workspace(id.NewWorkspaceID()).Project(pid).MustBuild()
 
 	// main schema with a group field
 	gid := id.NewGroupID()
 	sfGroup := schema.NewField(schema.NewGroup(gid).TypeProperty()).NewID().Key(id.RandomKey()).Multiple(true).MustBuild()
-	s := schema.New().ID(sid).Fields([]*schema.Field{sfGroup}).Workspace(accountdomain.NewWorkspaceID()).Project(pid).MustBuild()
+	s := schema.New().ID(sid).Fields([]*schema.Field{sfGroup}).Workspace(id.NewWorkspaceID()).Project(pid).MustBuild()
 
 	// create 3 groups
 	gid1, gid2, gid3 := id.NewItemGroupID(), id.NewItemGroupID(), id.NewItemGroupID()
@@ -204,7 +203,7 @@ func TestToVersionedItem(t *testing.T) {
 	ref := "a"
 	sf1 := schema.NewField(schema.NewBool().TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
 	sf := []*schema.Field{sf1}
-	s := schema.New().ID(sid).Fields(sf).Workspace(accountdomain.NewWorkspaceID()).Project(pId).MustBuild()
+	s := schema.New().ID(sid).Fields(sf).Workspace(id.NewWorkspaceID()).Project(pId).MustBuild()
 	fs := []*item.Field{item.NewField(sf1.ID(), value.TypeBool.Value(true).AsMultiple(), nil)}
 	i := item.New().ID(iid).Schema(sid).Model(id.NewModelID()).Project(pId).Fields(fs).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
 	vx, vy := version.New(), version.New()

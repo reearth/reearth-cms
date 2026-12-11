@@ -11,7 +11,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
@@ -20,7 +19,7 @@ func TestNewItem(t *testing.T) {
 	as := asset.New().
 		NewID().
 		Project(id.NewProjectID()).
-		CreatedByUser(accountdomain.NewUserID()).
+		CreatedByUser(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Size(1).
 		NewUUID().
@@ -35,7 +34,7 @@ func TestNewItem(t *testing.T) {
 	s2 := schema.New().
 		NewID().
 		Project(id.NewProjectID()).
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Fields([]*schema.Field{
 			schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("test1")).MustBuild(),
 		}).
@@ -52,7 +51,7 @@ func TestNewItem(t *testing.T) {
 	s := schema.New().
 		NewID().
 		Project(id.NewProjectID()).
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Fields([]*schema.Field{
 			schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("aaaaa")).MustBuild(),
 			schema.NewField(schema.NewAsset().TypeProperty()).NewID().Key(id.NewKey("bbbbb")).MustBuild(),
@@ -109,7 +108,7 @@ func TestNewItem_Multiple(t *testing.T) {
 	as := asset.New().
 		NewID().
 		Project(id.NewProjectID()).
-		CreatedByUser(accountdomain.NewUserID()).
+		CreatedByUser(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Size(1).
 		NewUUID().
@@ -124,7 +123,7 @@ func TestNewItem_Multiple(t *testing.T) {
 	s := schema.New().
 		NewID().
 		Project(id.NewProjectID()).
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Fields([]*schema.Field{
 			schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("aaaaa")).Multiple(true).MustBuild(),
 			schema.NewField(schema.NewAsset().TypeProperty()).NewID().Key(id.NewKey("bbbbb")).Multiple(true).MustBuild(),

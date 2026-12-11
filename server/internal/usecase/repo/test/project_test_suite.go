@@ -13,9 +13,7 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
@@ -43,7 +41,7 @@ func TestProjectRepo(t *testing.T, newRepo projectFactory) {
 	t.Run("Remove", func(t *testing.T) { testProjectRemove(t, newRepo) })
 }
 
-func newProject(wid accountdomain.WorkspaceID) *project.Builder {
+func newProject(wid id.WorkspaceID) *project.Builder {
 	return project.New().NewID().Workspace(wid).
 		UpdatedAt(util.Now().Truncate(time.Millisecond).UTC()).Topics([]string{})
 }
@@ -63,10 +61,10 @@ func seedProjects(t *testing.T, r repo.Project, ps project.List) {
 	}
 }
 
-func wsFilter(readable, writable accountdomain.WorkspaceIDList) repo.WorkspaceFilter {
+func wsFilter(readable, writable id.WorkspaceIDList) repo.WorkspaceFilter {
 	return repo.WorkspaceFilter{
-		Readable: lo.Ternary(readable == nil, accountdomain.WorkspaceIDList{}, readable),
-		Writable: lo.Ternary(writable == nil, accountdomain.WorkspaceIDList{}, writable),
+		Readable: lo.Ternary(readable == nil, id.WorkspaceIDList{}, readable),
+		Writable: lo.Ternary(writable == nil, id.WorkspaceIDList{}, writable),
 	}
 }
 
@@ -78,7 +76,7 @@ func pjFilter(readable, writable id.ProjectIDList) repo.ProjectFilter {
 }
 
 func anonymousFilters(attachPublic bool) (*repo.WorkspaceFilter, *repo.ProjectFilter) {
-	op := &usecase.Operator{AcOperator: &accountusecase.Operator{}, Anonymous: true}
+	op := &usecase.Operator{AcOperator: &usecase.AccountOperator{}, Anonymous: true}
 	return new(repo.WorkspaceFilterFromOperator(op)), new(repo.ProjectFilterFromOperator(op, attachPublic))
 }
 
@@ -88,7 +86,7 @@ func first(n int64) *usecasex.Pagination {
 
 func testProjectReadFilter(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1Pub := newProject(w1).Alias("w1-public").Accessibility(accessibility(project.VisibilityPublic, newAPIKey())).MustBuild()
 	w1p2Prv := newProject(w1).Alias("w1-private").Accessibility(accessibility(project.VisibilityPrivate, newAPIKey())).MustBuild()
 	w2p1Pub := newProject(w2).Alias("w2-public").Accessibility(accessibility(project.VisibilityPublic, newAPIKey())).MustBuild()
@@ -109,17 +107,17 @@ func testProjectReadFilter(t *testing.T, newRepo projectFactory) {
 		},
 		{
 			name:     "must read projects of readable workspaces",
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			want:     project.List{w1p1Pub, w1p2Prv},
 		},
 		{
 			name:     "must read projects of writable workspaces",
-			wsFilter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			wsFilter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			want:     project.List{w1p1Pub, w1p2Prv},
 		},
 		{
 			name:     "must read nothing with unrelated workspaces",
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{id.NewWorkspaceID()}, nil)),
 		},
 		{
 			name:     "must read nothing, not even public projects, with empty scopes",
@@ -128,7 +126,7 @@ func testProjectReadFilter(t *testing.T, newRepo projectFactory) {
 		},
 		{
 			name:     "must read readable projects outside readable workspaces",
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			pjFilter: new(pjFilter(id.ProjectIDList{w2p2Prv.ID()}, nil)),
 			want:     project.List{w1p1Pub, w1p2Prv, w2p2Prv},
 		},
@@ -145,7 +143,7 @@ func testProjectReadFilter(t *testing.T, newRepo projectFactory) {
 		},
 		{
 			name:     "must attach public projects of other workspaces",
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			pjFilter: &repo.ProjectFilter{AttachPublic: true},
 			want:     project.List{w1p1Pub, w1p2Prv, w2p1Pub},
 		},
@@ -157,7 +155,7 @@ func testProjectReadFilter(t *testing.T, newRepo projectFactory) {
 		{
 			// an access scope is only defined when both lists are non-nil
 			name:     "must not restrict reads with a partially defined workspace scope",
-			wsFilter: &repo.WorkspaceFilter{Readable: accountdomain.WorkspaceIDList{w1}},
+			wsFilter: &repo.WorkspaceFilter{Readable: id.WorkspaceIDList{w1}},
 			want:     seeds,
 		},
 		{
@@ -210,7 +208,7 @@ func testProjectReadFilter(t *testing.T, newRepo projectFactory) {
 			assert.NoError(t, err)
 			assert.ElementsMatch(t, readable, res.IDs(), "Search")
 
-			for _, w := range []accountdomain.WorkspaceID{w1, w2} {
+			for _, w := range []id.WorkspaceID{w1, w2} {
 				count, err := r.CountByWorkspace(ctx, w)
 				assert.NoError(t, err)
 				want := lo.CountBy(tc.want, func(p *project.Project) bool { return p.Workspace() == w })
@@ -234,7 +232,7 @@ func assertProjectFound(t *testing.T, want, got *project.Project, err error, msg
 
 func testProjectFiltered(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2, w3 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2, w3 := id.NewWorkspaceID(), id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1Prv := newProject(w1).Accessibility(accessibility(project.VisibilityPrivate)).MustBuild()
 	w2p1Prv := newProject(w2).Accessibility(accessibility(project.VisibilityPrivate)).MustBuild()
 	w3p1Pub := newProject(w3).Accessibility(accessibility(project.VisibilityPublic)).MustBuild()
@@ -244,33 +242,33 @@ func testProjectFiltered(t *testing.T, newRepo projectFactory) {
 		name      string
 		filter    func(r repo.Project) repo.Project
 		wantRead  project.List
-		wantWrite []accountdomain.WorkspaceID // workspaces Save must accept
-		wantDeny  []accountdomain.WorkspaceID // workspaces Save must reject
+		wantWrite []id.WorkspaceID // workspaces Save must accept
+		wantDeny  []id.WorkspaceID // workspaces Save must reject
 	}{
 		{
 			name: "must merge readable workspaces of chained filters",
 			filter: func(r repo.Project) repo.Project {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, nil), repo.ProjectFilter{}).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w2}, nil), repo.ProjectFilter{})
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, nil), repo.ProjectFilter{}).
+					Filtered(wsFilter(id.WorkspaceIDList{w2}, nil), repo.ProjectFilter{})
 			},
 			wantRead: project.List{w1p1Prv, w2p1Prv},
-			wantDeny: []accountdomain.WorkspaceID{w1, w2, w3},
+			wantDeny: []id.WorkspaceID{w1, w2, w3},
 		},
 		{
 			name: "must merge writable workspaces of chained filters",
 			filter: func(r repo.Project) repo.Project {
-				return r.Filtered(wsFilter(nil, accountdomain.WorkspaceIDList{w1}), repo.ProjectFilter{}).
-					Filtered(wsFilter(nil, accountdomain.WorkspaceIDList{w2}), repo.ProjectFilter{})
+				return r.Filtered(wsFilter(nil, id.WorkspaceIDList{w1}), repo.ProjectFilter{}).
+					Filtered(wsFilter(nil, id.WorkspaceIDList{w2}), repo.ProjectFilter{})
 			},
 			wantRead:  project.List{w1p1Prv, w2p1Prv},
-			wantWrite: []accountdomain.WorkspaceID{w1, w2},
-			wantDeny:  []accountdomain.WorkspaceID{w3},
+			wantWrite: []id.WorkspaceID{w1, w2},
+			wantDeny:  []id.WorkspaceID{w3},
 		},
 		{
 			name: "must keep attached public projects of a previous filter",
 			filter: func(r repo.Project) repo.Project {
 				return r.Filtered(repo.WorkspaceFilter{}, repo.ProjectFilter{AttachPublic: true}).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, nil), repo.ProjectFilter{})
+					Filtered(wsFilter(id.WorkspaceIDList{w1}, nil), repo.ProjectFilter{})
 			},
 			wantRead: project.List{w1p1Prv, w3p1Pub},
 		},
@@ -313,7 +311,7 @@ func testProjectFiltered(t *testing.T, newRepo projectFactory) {
 
 func testProjectFindByID(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	posting := lo.Must(project.NewPostingSettings(false, []string{"https://example.com"}))
 	key := project.NewAPIKeyBuilder().NewID().GenerateKey().Name("key").Description("desc").
 		Publication(project.NewPublicationSettings(id.ModelIDList{id.NewModelID()}, true)).Build()
@@ -326,7 +324,7 @@ func testProjectFindByID(t *testing.T, newRepo projectFactory) {
 		ImageURL(lo.Must(url.Parse("https://example.com/image.png"))).
 		Topics([]string{"topic1", "topic2"}).
 		StarCount(1).
-		StarredBy([]string{accountdomain.NewUserID().String()}).
+		StarredBy([]string{id.NewUserID().String()}).
 		RequestRoles([]workspace.Role{workspace.RoleOwner, workspace.RoleMaintainer}).
 		Accessibility(project.NewAccessibility(project.VisibilityPrivate,
 			project.NewPublicationSettings(id.ModelIDList{id.NewModelID()}, true), posting, project.APIKeys{key})).
@@ -388,7 +386,7 @@ func testProjectFindByID(t *testing.T, newRepo projectFactory) {
 
 func testProjectFindByIDs(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1 := newProject(w1).MustBuild()
 	w1p2 := newProject(w1).MustBuild()
 	w2p1 := newProject(w2).MustBuild()
@@ -448,7 +446,7 @@ func testProjectFindByIDs(t *testing.T, newRepo projectFactory) {
 
 func testProjectFindByIDOrAlias(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1 := newProject(w1).Alias("alias-one").MustBuild()
 	w2p1 := newProject(w2).Alias("alias-one").MustBuild()
 	w1p2 := newProject(w1).Alias("alias-two").MustBuild()
@@ -456,7 +454,7 @@ func testProjectFindByIDOrAlias(t *testing.T, newRepo projectFactory) {
 	seeds := project.List{w1p1, w2p1, w1p2, w1p3}
 
 	type args struct {
-		workspace accountdomain.WorkspaceID
+		workspace id.WorkspaceID
 		idOrAlias project.IDOrAlias
 	}
 
@@ -551,13 +549,13 @@ func testProjectFindByIDOrAlias(t *testing.T, newRepo projectFactory) {
 
 func testProjectIsAliasAvailable(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1 := newProject(w1).Alias("alias-one").MustBuild()
 	w2p1 := newProject(w2).Alias("alias-two").MustBuild()
 	seeds := project.List{w1p1, w2p1}
 
 	type args struct {
-		workspace accountdomain.WorkspaceID
+		workspace id.WorkspaceID
 		alias     string
 	}
 
@@ -606,7 +604,7 @@ func testProjectIsAliasAvailable(t *testing.T, newRepo projectFactory) {
 		{
 			name:     "must ignore the read filter",
 			seeds:    seeds,
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{id.NewWorkspaceID()}, nil)),
 			args:     args{w1, "alias-one"},
 			want:     false,
 		},
@@ -631,7 +629,7 @@ func testProjectIsAliasAvailable(t *testing.T, newRepo projectFactory) {
 
 func testProjectCountByWorkspace(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1 := newProject(w1).MustBuild()
 	w1p2 := newProject(w1).MustBuild()
 	w2p1 := newProject(w2).MustBuild()
@@ -642,7 +640,7 @@ func testProjectCountByWorkspace(t *testing.T, newRepo projectFactory) {
 		seeds    project.List
 		wsFilter *repo.WorkspaceFilter
 		pjFilter *repo.ProjectFilter
-		args     accountdomain.WorkspaceID
+		args     id.WorkspaceID
 		want     int
 	}{
 		{
@@ -659,7 +657,7 @@ func testProjectCountByWorkspace(t *testing.T, newRepo projectFactory) {
 		{
 			name:  "must count nothing for an unknown workspace",
 			seeds: seeds,
-			args:  accountdomain.NewWorkspaceID(),
+			args:  id.NewWorkspaceID(),
 			want:  0,
 		},
 		{
@@ -673,7 +671,7 @@ func testProjectCountByWorkspace(t *testing.T, newRepo projectFactory) {
 		{
 			name:     "must count nothing in an unreadable workspace",
 			seeds:    seeds,
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w2}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w2}, nil)),
 			args:     w1,
 			want:     0,
 		},
@@ -699,7 +697,7 @@ func testProjectCountByWorkspace(t *testing.T, newRepo projectFactory) {
 func testProjectFindByPublicAPIKey(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
 	k1, k2 := newAPIKey(), newAPIKey()
-	w1 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
 	w1p1 := newProject(w1).Accessibility(accessibility(project.VisibilityPrivate, k1, k2)).MustBuild()
 	w1p2 := newProject(w1).MustBuild()
 	seeds := project.List{w1p1, w1p2}
@@ -764,7 +762,7 @@ func testProjectFindByPublicAPIKey(t *testing.T, newRepo projectFactory) {
 
 func testProjectSearch(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1 := newProject(w1).Name("Test Project Alpha").Description("A test project for searching").
 		Alias("alpha-test").Topics([]string{"topic1", "abc"}).
 		Accessibility(accessibility(project.VisibilityPublic)).MustBuild()
@@ -799,25 +797,25 @@ func testProjectSearch(t *testing.T, newRepo projectFactory) {
 		{
 			name:  "must find all projects with an empty workspace list",
 			seeds: seeds,
-			args:  interfaces.ProjectFilter{WorkspaceIds: &accountdomain.WorkspaceIDList{}},
+			args:  interfaces.ProjectFilter{WorkspaceIds: &id.WorkspaceIDList{}},
 			want:  seeds,
 		},
 		{
 			name:  "must find projects of a workspace",
 			seeds: seeds,
-			args:  interfaces.ProjectFilter{WorkspaceIds: &accountdomain.WorkspaceIDList{w1}},
+			args:  interfaces.ProjectFilter{WorkspaceIds: &id.WorkspaceIDList{w1}},
 			want:  project.List{w1p1, w1p2, w1p3},
 		},
 		{
 			name:  "must find projects of multiple workspaces",
 			seeds: seeds,
-			args:  interfaces.ProjectFilter{WorkspaceIds: &accountdomain.WorkspaceIDList{w1, w2}},
+			args:  interfaces.ProjectFilter{WorkspaceIds: &id.WorkspaceIDList{w1, w2}},
 			want:  seeds,
 		},
 		{
 			name:  "must find nothing for an unknown workspace",
 			seeds: seeds,
-			args:  interfaces.ProjectFilter{WorkspaceIds: &accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()}},
+			args:  interfaces.ProjectFilter{WorkspaceIds: &id.WorkspaceIDList{id.NewWorkspaceID()}},
 		},
 		{
 			name:  "must find public projects",
@@ -927,7 +925,7 @@ func testProjectSearch(t *testing.T, newRepo projectFactory) {
 			name:  "must combine workspace and visibility conditions",
 			seeds: seeds,
 			args: interfaces.ProjectFilter{
-				WorkspaceIds: &accountdomain.WorkspaceIDList{w1},
+				WorkspaceIds: &id.WorkspaceIDList{w1},
 				Visibility:   lo.ToPtr(project.VisibilityPublic),
 			},
 			want: project.List{w1p1, w1p3},
@@ -936,7 +934,7 @@ func testProjectSearch(t *testing.T, newRepo projectFactory) {
 			name:  "must combine workspace and keyword conditions",
 			seeds: seeds,
 			args: interfaces.ProjectFilter{
-				WorkspaceIds: &accountdomain.WorkspaceIDList{w1},
+				WorkspaceIds: &id.WorkspaceIDList{w1},
 				Keyword:      new("project"),
 			},
 			want: project.List{w1p1, w1p2},
@@ -945,7 +943,7 @@ func testProjectSearch(t *testing.T, newRepo projectFactory) {
 			name:  "must combine workspace and topic conditions",
 			seeds: seeds,
 			args: interfaces.ProjectFilter{
-				WorkspaceIds: &accountdomain.WorkspaceIDList{w1},
+				WorkspaceIds: &id.WorkspaceIDList{w1},
 				Topics:       []string{"abc"},
 			},
 			want: project.List{w1p1},
@@ -954,7 +952,7 @@ func testProjectSearch(t *testing.T, newRepo projectFactory) {
 			name:  "must combine all conditions",
 			seeds: seeds,
 			args: interfaces.ProjectFilter{
-				WorkspaceIds: &accountdomain.WorkspaceIDList{w1},
+				WorkspaceIds: &id.WorkspaceIDList{w1},
 				Visibility:   lo.ToPtr(project.VisibilityPublic),
 				Keyword:      new("alpha"),
 				Topics:       []string{"xyz"},
@@ -981,7 +979,7 @@ func testProjectSearch(t *testing.T, newRepo projectFactory) {
 
 func testProjectSearchPagination(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	now := time.Now().Truncate(time.Millisecond).UTC()
 
 	// IDs ascend from w1p1 to w1p4 while update times descend, so sorting by the
@@ -1146,7 +1144,7 @@ func testProjectSearchPagination(t *testing.T, newRepo projectFactory) {
 			seedProjects(t, r, seeds)
 
 			got, pi, err := r.Search(ctx, interfaces.ProjectFilter{
-				WorkspaceIds: &accountdomain.WorkspaceIDList{w1},
+				WorkspaceIds: &id.WorkspaceIDList{w1},
 				Sort:         tc.sort,
 				Pagination:   tc.pagination,
 			})
@@ -1175,7 +1173,7 @@ func testProjectSearchPagination(t *testing.T, newRepo projectFactory) {
 
 func testProjectSearchSortPrecision(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
 	base := time.Now().Truncate(time.Millisecond).UTC()
 
 	// both update times fall in the same millisecond, the precision mongo
@@ -1224,7 +1222,7 @@ func testProjectSearchSortPrecision(t *testing.T, newRepo projectFactory) {
 			seedProjects(t, r, project.List{w1p1, w1p2})
 
 			got, _, err := r.Search(ctx, interfaces.ProjectFilter{
-				WorkspaceIds: &accountdomain.WorkspaceIDList{w1},
+				WorkspaceIds: &id.WorkspaceIDList{w1},
 				Sort:         tc.sort,
 				Pagination:   tc.pagination,
 			})
@@ -1236,7 +1234,7 @@ func testProjectSearchSortPrecision(t *testing.T, newRepo projectFactory) {
 
 func testProjectSave(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
 	w1p1 := newProject(w1).Name("before").MustBuild()
 	w1p1Updated := project.New().ID(w1p1.ID()).Workspace(w1).UpdatedAt(w1p1.UpdatedAt().Add(time.Hour)).
 		Topics([]string{"updated"}).Name("after").MustBuild()
@@ -1263,13 +1261,13 @@ func testProjectSave(t *testing.T, newRepo projectFactory) {
 		},
 		{
 			name:     "must save a project in a readable and writable workspace",
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, accountdomain.WorkspaceIDList{w1})),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w1}, id.WorkspaceIDList{w1})),
 			args:     w1p1,
 			want:     w1p1,
 		},
 		{
 			name:     "must save a project in a writable-only workspace",
-			wsFilter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			wsFilter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:     w1p1,
 			want:     w1p1,
 		},
@@ -1281,14 +1279,14 @@ func testProjectSave(t *testing.T, newRepo projectFactory) {
 		},
 		{
 			name:     "must not save a project outside writable workspaces",
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			args:     w1p1,
 			wantErr:  repo.ErrOperationDenied,
 		},
 		{
 			name:     "must not overwrite a project outside writable workspaces",
 			seeds:    project.List{w1p1},
-			wsFilter: new(wsFilter(nil, accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()})),
+			wsFilter: new(wsFilter(nil, id.WorkspaceIDList{id.NewWorkspaceID()})),
 			args:     w1p1Updated,
 			want:     w1p1, // unchanged
 			wantErr:  repo.ErrOperationDenied,
@@ -1332,8 +1330,8 @@ func testProjectSave(t *testing.T, newRepo projectFactory) {
 
 func testProjectStar(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	u1, u2 := accountdomain.NewUserID(), accountdomain.NewUserID()
-	w1 := accountdomain.NewWorkspaceID()
+	u1, u2 := id.NewUserID(), id.NewUserID()
+	w1 := id.NewWorkspaceID()
 	w1p1Pub := newProject(w1).Accessibility(accessibility(project.VisibilityPublic)).MustBuild()
 	w1p2Prv := newProject(w1).Accessibility(accessibility(project.VisibilityPrivate)).MustBuild()
 	seeds := project.List{w1p1Pub, w1p2Prv}
@@ -1345,51 +1343,51 @@ func testProjectStar(t *testing.T, newRepo projectFactory) {
 		wsFilter *repo.WorkspaceFilter
 		pjFilter *repo.ProjectFilter
 		args     id.ProjectID
-		users    []accountdomain.UserID // users starring in turn
-		want     []string               // users starring the project afterwards
+		users    []id.UserID // users starring in turn
+		want     []string    // users starring the project afterwards
 		wantErr  error
 	}{
 		{
 			name:  "must star a project",
 			seeds: seeds,
 			args:  w1p1Pub.ID(),
-			users: []accountdomain.UserID{u1},
+			users: []id.UserID{u1},
 			want:  []string{u1.String()},
 		},
 		{
 			name:  "must unstar a project starred by the same user",
 			seeds: seeds,
 			args:  w1p1Pub.ID(),
-			users: []accountdomain.UserID{u1, u1},
+			users: []id.UserID{u1, u1},
 			want:  []string{},
 		},
 		{
 			name:  "must star a project by multiple users",
 			seeds: seeds,
 			args:  w1p1Pub.ID(),
-			users: []accountdomain.UserID{u1, u2},
+			users: []id.UserID{u1, u2},
 			want:  []string{u1.String(), u2.String()},
 		},
 		{
 			name:  "must unstar only the given user",
 			seeds: seeds,
 			args:  w1p1Pub.ID(),
-			users: []accountdomain.UserID{u1, u2, u1},
+			users: []id.UserID{u1, u2, u1},
 			want:  []string{u2.String()},
 		},
 		{
 			name:    "must not star an unknown project",
 			seeds:   seeds,
 			args:    id.NewProjectID(),
-			users:   []accountdomain.UserID{u1},
+			users:   []id.UserID{u1},
 			wantErr: rerror.ErrNotFound,
 		},
 		{
 			name:     "must star a private project in a readable workspace",
 			seeds:    seeds,
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			args:     w1p2Prv.ID(),
-			users:    []accountdomain.UserID{u1},
+			users:    []id.UserID{u1},
 			want:     []string{u1.String()},
 		},
 		{
@@ -1398,7 +1396,7 @@ func testProjectStar(t *testing.T, newRepo projectFactory) {
 			wsFilter: new(wsFilter(nil, nil)),
 			pjFilter: new(pjFilter(id.ProjectIDList{w1p2Prv.ID()}, nil)),
 			args:     w1p2Prv.ID(),
-			users:    []accountdomain.UserID{u1},
+			users:    []id.UserID{u1},
 			want:     []string{u1.String()},
 		},
 		{
@@ -1407,7 +1405,7 @@ func testProjectStar(t *testing.T, newRepo projectFactory) {
 			wsFilter: new(wsFilter(nil, nil)),
 			pjFilter: new(pjFilter(nil, nil)),
 			args:     w1p1Pub.ID(),
-			users:    []accountdomain.UserID{u1},
+			users:    []id.UserID{u1},
 			want:     []string{u1.String()},
 		},
 		{
@@ -1416,7 +1414,7 @@ func testProjectStar(t *testing.T, newRepo projectFactory) {
 			wsFilter: new(wsFilter(nil, nil)),
 			pjFilter: new(pjFilter(nil, nil)),
 			args:     w1p2Prv.ID(),
-			users:    []accountdomain.UserID{u1},
+			users:    []id.UserID{u1},
 			wantErr:  repo.ErrOperationDenied,
 		},
 		{
@@ -1425,7 +1423,7 @@ func testProjectStar(t *testing.T, newRepo projectFactory) {
 			wsFilter: anonWsFilter,
 			pjFilter: anonPjFilter,
 			args:     w1p1Pub.ID(),
-			users:    []accountdomain.UserID{u1},
+			users:    []id.UserID{u1},
 			want:     []string{u1.String()},
 		},
 		{
@@ -1436,7 +1434,7 @@ func testProjectStar(t *testing.T, newRepo projectFactory) {
 			wsFilter: anonWsFilter,
 			pjFilter: anonPjFilter,
 			args:     w1p2Prv.ID(),
-			users:    []accountdomain.UserID{u1},
+			users:    []id.UserID{u1},
 			want:     []string{u1.String()},
 		},
 	}
@@ -1483,7 +1481,7 @@ func testProjectStar(t *testing.T, newRepo projectFactory) {
 
 func testProjectRemove(t *testing.T, newRepo projectFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1 := newProject(w1).MustBuild()
 	w1p2 := newProject(w1).MustBuild()
 	w2p1 := newProject(w2).MustBuild()
@@ -1519,14 +1517,14 @@ func testProjectRemove(t *testing.T, newRepo projectFactory) {
 		{
 			name:     "must remove a project in a writable workspace",
 			seeds:    seeds,
-			wsFilter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w2})),
+			wsFilter: new(wsFilter(nil, id.WorkspaceIDList{w2})),
 			args:     w2p1.ID(),
 			want:     id.ProjectIDList{w1p1.ID(), w1p2.ID()},
 		},
 		{
 			name:     "must not remove a project outside writable workspaces",
 			seeds:    seeds,
-			wsFilter: new(wsFilter(accountdomain.WorkspaceIDList{w1}, accountdomain.WorkspaceIDList{w2})),
+			wsFilter: new(wsFilter(id.WorkspaceIDList{w1}, id.WorkspaceIDList{w2})),
 			args:     w1p1.ID(),
 			want:     id.ProjectIDList{w1p1.ID(), w1p2.ID(), w2p1.ID()},
 			wantErr:  rerror.ErrNotFound,

@@ -3,7 +3,7 @@ package gateway
 import (
 	"context"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 )
 
 type PolicyCheckType string
@@ -21,9 +21,9 @@ const (
 )
 
 type PolicyCheckRequest struct {
-	WorkspaceID accountdomain.WorkspaceID `json:"workspace_id"`
-	CheckType   PolicyCheckType           `json:"check_type"`
-	Value       int64                     `json:"value"`
+	WorkspaceID id.WorkspaceID  `json:"workspace_id"`
+	CheckType   PolicyCheckType `json:"check_type"`
+	Value       int64           `json:"value"`
 }
 
 type PolicyCheckResponse struct {

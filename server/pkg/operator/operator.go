@@ -1,15 +1,15 @@
 package operator
 
-import "github.com/reearth/reearthx/account/accountdomain"
+import "github.com/reearth/reearth-cms/server/pkg/id"
 
 type Operator struct {
-	user        *accountdomain.UserID
+	user        *id.UserID
 	integration *IntegrationID
 	isMachine   bool
 	isAnonymous bool
 }
 
-func OperatorFromUser(user accountdomain.UserID) Operator {
+func OperatorFromUser(user id.UserID) Operator {
 	return Operator{
 		user: &user,
 	}
@@ -33,7 +33,7 @@ func OperatorFromAnonymous() Operator {
 	}
 }
 
-func (o Operator) User() *accountdomain.UserID {
+func (o Operator) User() *id.UserID {
 	return o.user.CloneRef()
 }
 

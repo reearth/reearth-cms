@@ -15,7 +15,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
@@ -39,7 +38,7 @@ func NewRequest(r *repo.Container, g *gateway.Container) *Request {
 // checkPermissions enforces a Cerbos check on the request resource for the given
 // workspaces. When no workspace is supplied there is nothing to authorize
 // (e.g. an empty result set), so the check is skipped.
-func (r Request) checkPermissions(ctx context.Context, action rbac.Action, workspaceIDs ...accountdomain.WorkspaceID) error {
+func (r Request) checkPermissions(ctx context.Context, action rbac.Action, workspaceIDs ...id.WorkspaceID) error {
 	if len(workspaceIDs) == 0 {
 		return nil
 	}
@@ -114,7 +113,7 @@ func (r Request) Create(ctx context.Context, param interfaces.CreateRequestParam
 		if err != nil {
 			return nil, err
 		}
-		ws, err := r.repos.Workspace.FindByID(ctx, p.Workspace())
+		ws, err := r.gateways.Accounts.FindWorkspaceByID(ctx, p.Workspace())
 		if err != nil {
 			return nil, err
 		}
@@ -147,7 +146,7 @@ func (r Request) Create(ctx context.Context, param interfaces.CreateRequestParam
 		}
 		if param.Reviewers != nil && param.Reviewers.Len() > 0 {
 			for _, rev := range param.Reviewers {
-				if !ws.Members().IsOwnerOrMaintainer(rev) {
+				if !ws.IsOwnerOrMaintainer(rev) {
 					return nil, rerror.NewE(i18n.T("reviewer should be owner or maintainer"))
 				}
 			}
@@ -178,7 +177,7 @@ func (r Request) Update(ctx context.Context, param interfaces.UpdateRequestParam
 			return nil, err
 		}
 
-		ws, err := r.repos.Workspace.FindByID(ctx, req.Workspace())
+		ws, err := r.gateways.Accounts.FindWorkspaceByID(ctx, req.Workspace())
 		if err != nil {
 			return nil, err
 		}
@@ -188,7 +187,7 @@ func (r Request) Update(ctx context.Context, param interfaces.UpdateRequestParam
 		}
 
 		// only owners, maintainers, and the request creator can update requests
-		canUpdate := *operator.AcOperator.User == req.CreatedBy() || ws.Members().IsOwnerOrMaintainer(*operator.AcOperator.User)
+		canUpdate := *operator.AcOperator.User == req.CreatedBy() || ws.IsOwnerOrMaintainer(*operator.AcOperator.User)
 		if !operator.IsWritableWorkspace(req.Workspace()) || !canUpdate {
 			return nil, interfaces.ErrOperationDenied
 		}
@@ -213,7 +212,7 @@ func (r Request) Update(ctx context.Context, param interfaces.UpdateRequestParam
 
 		if param.Reviewers != nil && param.Reviewers.Len() > 0 {
 			for _, rev := range param.Reviewers {
-				if !ws.Members().IsOwnerOrMaintainer(rev) {
+				if !ws.IsOwnerOrMaintainer(rev) {
 					return nil, rerror.NewE(i18n.T("reviewer should be owner or maintainer"))
 				}
 			}

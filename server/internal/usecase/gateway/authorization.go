@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 )
 
 // Authorization handles permission checks via Cerbos

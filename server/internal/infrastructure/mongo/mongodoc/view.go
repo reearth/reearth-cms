@@ -5,7 +5,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item/view"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/samber/lo"
 )
@@ -387,7 +386,7 @@ func (d *ViewDocument) Model() (*view.View, error) {
 		return nil, err
 	}
 
-	uID, err := accountdomain.UserIDFrom(d.User)
+	uID, err := id.UserIDFrom(d.User)
 	if err != nil {
 		return nil, err
 	}
