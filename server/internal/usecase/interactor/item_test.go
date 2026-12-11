@@ -2224,21 +2224,22 @@ func setupPublishItemsInWorkspaces(t *testing.T) (*repo.Container, *gateway.Cont
 	ctx := context.Background()
 	db := memory.New()
 	events := &recordingTaskRunner{}
-	gw := &gateway.Container{TaskRunner: events}
+	gw := withAccounts(&gateway.Container{TaskRunner: events})
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").MustBuild()
 
-	newWorkspace := func() accountdomain.WorkspaceID {
+	newWorkspace := func() id.WorkspaceID {
 		wh := integration.NewWebhookBuilder().NewID().Name("wh").
 			Url(lo.Must(url.Parse("https://example.com"))).Active(true).
 			Trigger(integration.WebhookTrigger{event.ItemPublish: true}).MustBuild()
 		in := integration.New().NewID().Developer(u.ID()).Name("in").Webhook([]*integration.Webhook{wh}).MustBuild()
-		ws := workspace.New().NewID().MustBuild()
-		require.NoError(t, ws.Members().AddIntegration(lo.Must(accountdomain.IntegrationIDFrom(in.ID().String())), workspace.RoleOwner, u.ID()))
-		require.NoError(t, db.Workspace.Save(ctx, ws))
+		ws := workspace.New().NewID().Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			in.ID(): {Role: workspace.RoleOwner, Active: true, InvitedBy: u.ID()},
+		}).MustBuild()
+		require.NoError(t, accounts(gw).SaveWorkspaces(ctx, ws))
 		require.NoError(t, db.Integration.Save(ctx, in))
 		return ws.ID()
 	}
-	newDraftItem := func(wid accountdomain.WorkspaceID) id.ItemID {
+	newDraftItem := func(wid id.WorkspaceID) id.ItemID {
 		prj := project.New().NewID().Workspace(wid).MustBuild()
 		s := schema.New().NewID().Workspace(wid).Project(prj.ID()).MustBuild()
 		m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
@@ -2258,7 +2259,7 @@ func setupPublishItemsInWorkspaces(t *testing.T) (*repo.Container, *gateway.Cont
 	}
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               lo.ToPtr(u.ID()),
 			WritableWorkspaces: id.WorkspaceIDList{wsA},
 			ReadableWorkspaces: id.WorkspaceIDList{wsB},

@@ -23,7 +23,7 @@ const (
 	ContextM2MAuthInfo ContextKey = "m2m-auth-info"
 	contextUsecases    ContextKey = "usecases"
 	contextGateways    ContextKey = "gateways"
-	contextJWTToken ContextKey = "jwtToken"
+	contextJWTToken    ContextKey = "jwtToken"
 )
 
 func AttachUser(ctx context.Context, u *user.User) context.Context {
