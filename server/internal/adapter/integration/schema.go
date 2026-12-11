@@ -111,19 +111,15 @@ func (s *Server) FieldUpdate(ctx context.Context, request FieldUpdateRequestObje
 		return FieldUpdate404Response{}, rerror.ErrNotFound
 	}
 
+	// partial update: only the values sent in the body are changed
 	param := interfaces.UpdateFieldParam{
-		FieldID:      f.ID(),
-		ModelID:      m.ID().Ref(),
-		SchemaID:     sch.ID(),
-		Name:         request.Body.Key,
-		Description:  nil,
-		Key:          request.Body.Key,
-		Multiple:     request.Body.Multiple,
-		Unique:       new(false),
-		Required:     request.Body.Required,
-		IsTitle:      new(false),
-		TypeProperty: nil,
-		DefaultValue: nil,
+		FieldID:  f.ID(),
+		ModelID:  m.ID().Ref(),
+		SchemaID: sch.ID(),
+		Type:     fieldUpdateType(request.Body.Type, f.Type()),
+		Key:      request.Body.Key,
+		Multiple: request.Body.Multiple,
+		Required: request.Body.Required,
 	}
 	f, err = uc.Schema.UpdateField(ctx, param, op)
 	if err != nil {
@@ -131,6 +127,20 @@ func (s *Server) FieldUpdate(ctx context.Context, request FieldUpdateRequestObje
 	}
 
 	return FieldUpdate200JSONResponse(integrationapi.NewSchemaField(f)), err
+}
+
+// fieldUpdateType converts the type sent in a FieldUpdate body to a value.Type.
+// The current type is accepted both as the API enum (e.g. "date") and as the raw
+// type the API returns for a field (e.g. "datetime").
+func fieldUpdateType(t *integrationapi.ValueType, current value.Type) *value.Type {
+	if t == nil {
+		return nil
+	}
+	if *t == integrationapi.ToValueType(current) || string(*t) == string(current) {
+		return &current
+	}
+	vt := integrationapi.FromValueType(t)
+	return &vt
 }
 
 func (s *Server) FieldDelete(ctx context.Context, request FieldDeleteRequestObject) (FieldDeleteResponseObject, error) {

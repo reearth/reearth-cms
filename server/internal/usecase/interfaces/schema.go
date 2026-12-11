@@ -31,6 +31,7 @@ type UpdateFieldParam struct {
 	ModelID      *id.ModelID
 	SchemaID     id.SchemaID
 	FieldID      id.FieldID
+	Type         *value.Type
 	Name         *string
 	Description  *string
 	Order        *int
@@ -64,6 +65,7 @@ var (
 	ErrReferencedFiledKeyExists                    = rerror.NewE(i18n.T("referenced field key exists"))
 	ErrReferenceDirectionChanged                   = rerror.NewE(i18n.T("reference field direction can not be changed"))
 	ErrReferenceModelChanged                       = rerror.NewE(i18n.T("reference field model can not be changed"))
+	ErrFieldTypeChanged                            = rerror.NewE(i18n.T("field type can not be changed"))
 	ErrFieldNotFound                               = rerror.NewE(i18n.T("field not found"))
 	ErrInvalidValue                                = rerror.NewE(i18n.T("invalid value"))
 	ErrEitherModelOrGroup                          = rerror.NewE(i18n.T("either model or group should be provided"))
