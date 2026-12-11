@@ -11,16 +11,10 @@ import (
 	"net/url"
 	"path"
 	"strconv"
-	"time"
 
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 )
-
-// urlFetchClient enforces a hard timeout on user-supplied URL fetches
-var urlFetchClient = &http.Client{
-	Timeout: 5 * time.Minute,
-}
 
 type File struct {
 	Content         io.ReadCloser
@@ -65,6 +59,9 @@ func FromMultipart(multipartReader *multipart.Reader, formName string) (*File, e
 func FromURL(ctx context.Context, rawURL string) (*File, error) {
 	URL, err := url.Parse(rawURL)
 	if err != nil {
+		return nil, ErrInvalidURL
+	}
+	if err := validateURL(URL); err != nil {
 		return nil, err
 	}
 
@@ -78,7 +75,7 @@ func FromURL(ctx context.Context, rawURL string) (*File, error) {
 
 	res, err := urlFetchClient.Do(req)
 	if err != nil {
-		return nil, rerror.ErrInternalBy(err)
+		return nil, fetchError(err)
 	}
 
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
