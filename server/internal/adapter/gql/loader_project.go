@@ -7,7 +7,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -45,7 +44,7 @@ func (c *ProjectLoader) Fetch(ctx context.Context, ids []gqlmodel.ID) ([]*gqlmod
 }
 
 func (c *ProjectLoader) FindByWorkspace(ctx context.Context, workspaceId gqlmodel.ID, k *string, s *gqlmodel.Sort, p *gqlmodel.Pagination) (*gqlmodel.ProjectConnection, error) {
-	wid, err := gqlmodel.ToID[accountdomain.Workspace](workspaceId)
+	wid, err := gqlmodel.ToID[id.Workspace](workspaceId)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +79,7 @@ func (c *ProjectLoader) FindByWorkspace(ctx context.Context, workspaceId gqlmode
 }
 
 func (c *ProjectLoader) CheckAlias(ctx context.Context, workspaceId gqlmodel.ID, alias string) (*gqlmodel.ProjectAliasAvailability, error) {
-	wId, err := gqlmodel.ToID[accountdomain.Workspace](workspaceId)
+	wId, err := gqlmodel.ToID[id.Workspace](workspaceId)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +93,7 @@ func (c *ProjectLoader) CheckAlias(ctx context.Context, workspaceId gqlmodel.ID,
 }
 
 func (c *ProjectLoader) CheckWorkspaceProjectLimits(ctx context.Context, workspaceID gqlmodel.ID) (*gqlmodel.WorkspaceProjectLimits, error) {
-	wid, err := gqlmodel.ToID[accountdomain.Workspace](workspaceID)
+	wid, err := gqlmodel.ToID[id.Workspace](workspaceID)
 	if err != nil {
 		return nil, err
 	}

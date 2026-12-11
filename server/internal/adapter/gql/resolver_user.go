@@ -7,13 +7,10 @@ package gql
 
 import (
 	"context"
-	"errors"
 
-	user_api "github.com/reearth/reearth-accounts/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountusecase/accountinterfaces"
+	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 )
 
 // Workspaces is the resolver for the workspaces field.
@@ -33,18 +30,15 @@ func (r *meResolver) Integrations(ctx context.Context, obj *gqlmodel.Me) ([]*gql
 
 // UpdateMe is the resolver for the updateMe field.
 func (r *mutationResolver) UpdateMe(ctx context.Context, input gqlmodel.UpdateMeInput) (*gqlmodel.UpdateMePayload, error) {
-	var theme *user.Theme
-	if input.Theme != nil {
-		theme = new(user.ThemeFrom(input.Theme.String()))
-	}
-	res, err := usecases(ctx).User.UpdateMe(ctx, accountinterfaces.UpdateMeParam{
+	theme := gqlmodel.ToTheme(input.Theme)
+	res, err := usecases(ctx).User.UpdateMe(ctx, interfaces.UpdateMeParam{
 		Name:                 input.Name,
 		Email:                input.Email,
 		Lang:                 input.Lang,
 		Theme:                theme,
 		Password:             input.Password,
 		PasswordConfirmation: input.PasswordConfirmation,
-	}, getAcOperator(ctx))
+	}, getOperator(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +48,7 @@ func (r *mutationResolver) UpdateMe(ctx context.Context, input gqlmodel.UpdateMe
 
 // RemoveMyAuth is the resolver for the removeMyAuth field.
 func (r *mutationResolver) RemoveMyAuth(ctx context.Context, input gqlmodel.RemoveMyAuthInput) (*gqlmodel.UpdateMePayload, error) {
-	res, err := usecases(ctx).User.RemoveMyAuth(ctx, input.Auth, getAcOperator(ctx))
+	res, err := usecases(ctx).User.RemoveMyAuth(ctx, input.Auth, getOperator(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -64,12 +58,12 @@ func (r *mutationResolver) RemoveMyAuth(ctx context.Context, input gqlmodel.Remo
 
 // DeleteMe is the resolver for the deleteMe field.
 func (r *mutationResolver) DeleteMe(ctx context.Context, input gqlmodel.DeleteMeInput) (*gqlmodel.DeleteMePayload, error) {
-	uid, err := gqlmodel.ToID[accountdomain.User](input.UserID)
+	uid, err := gqlmodel.ToID[id.User](input.UserID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := usecases(ctx).User.DeleteMe(ctx, uid, getAcOperator(ctx)); err != nil {
+	if err := usecases(ctx).User.DeleteMe(ctx, uid, getOperator(ctx)); err != nil {
 		return nil, err
 	}
 
@@ -78,18 +72,11 @@ func (r *mutationResolver) DeleteMe(ctx context.Context, input gqlmodel.DeleteMe
 
 // Me is the resolver for the me field.
 func (r *queryResolver) Me(ctx context.Context) (*gqlmodel.Me, error) {
-	var err error
-	var usr *user_api.User
-	g := gateways(ctx)
-	if g == nil {
-		return nil, errors.New("no gateways available")
-	}
-
-	usr, err = g.Accounts.FindMe(ctx)
+	usr, err := usecases(ctx).User.FindMe(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return gqlmodel.ToMeFromAPI(usr), err
+	return gqlmodel.ToMe(usr), nil
 }
 
 // UserSearch is the resolver for the userSearch field.

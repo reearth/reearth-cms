@@ -6,7 +6,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/request"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
@@ -21,7 +20,7 @@ type CreateRequestParam struct {
 	Title       string
 	Description *string
 	State       *request.State
-	Reviewers   accountdomain.UserIDList
+	Reviewers   id.UserIDList
 	Items       request.ItemList
 }
 
@@ -30,15 +29,15 @@ type UpdateRequestParam struct {
 	Title       *string
 	Description *string
 	State       *request.State
-	Reviewers   accountdomain.UserIDList
+	Reviewers   id.UserIDList
 	Items       request.ItemList
 }
 
 type RequestFilter struct {
 	Keyword   *string
 	State     []request.State
-	Reviewer  *accountdomain.UserID
-	CreatedBy *accountdomain.UserID
+	Reviewer  *id.UserID
+	CreatedBy *id.UserID
 }
 
 type Request interface {

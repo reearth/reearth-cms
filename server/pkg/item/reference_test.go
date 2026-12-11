@@ -7,7 +7,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -31,9 +30,9 @@ func Test_AreItemsReferenced(t *testing.T) {
 	f1 := schema.NewField(schema.NewReference(mid2, sid1, fid2.Ref(), cf1).TypeProperty()).ID(fid1).Key(id.RandomKey()).MustBuild()
 	f2 := schema.NewField(schema.NewReference(mid1, sid2, fid1.Ref(), cf2).TypeProperty()).ID(fid2).Key(id.RandomKey()).MustBuild()
 	f3 := schema.NewField(schema.NewReference(mid3, sid3, nil, nil).TypeProperty()).ID(fid3).Key(id.RandomKey()).MustBuild()
-	s1 := schema.New().ID(sid1).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{f1}).MustBuild()
-	s2 := schema.New().ID(sid2).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{f2}).MustBuild()
-	s3 := schema.New().ID(sid3).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{f3}).MustBuild()
+	s1 := schema.New().ID(sid1).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{f1}).MustBuild()
+	s2 := schema.New().ID(sid2).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{f2}).MustBuild()
+	s3 := schema.New().ID(sid3).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{f3}).MustBuild()
 	iid1, iid2, iid3 := id.NewItemID(), id.NewItemID(), id.NewItemID()
 	if1 := NewField(fid1, value.TypeReference.Value(iid2.String()).AsMultiple(), nil)
 	if2 := NewField(fid2, value.TypeReference.Value(iid1.String()).AsMultiple(), nil)

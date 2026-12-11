@@ -8,7 +8,7 @@ import (
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/stretchr/testify/require"
 )
 
@@ -17,7 +17,7 @@ import (
 
 type rmRole struct {
 	name string
-	id   accountdomain.UserID
+	id   user.ID
 }
 
 var (
@@ -120,7 +120,7 @@ func rmGet(m map[string]any, path ...string) string {
 }
 
 // rmUploadAs creates an asset as the given user with a multipart upload.
-func rmUploadAs(e *httpexpect.Expect, userID accountdomain.UserID, projectID string) map[string]any {
+func rmUploadAs(e *httpexpect.Expect, userID user.ID, projectID string) map[string]any {
 	ops := fmt.Sprintf(`{"query":"mutation($input: CreateAssetInput!) { createAsset(input: $input) { asset { id } } }","variables":{"input":{"projectId":%q,"file":null,"skipDecompression":true}}}`, projectID)
 	return e.POST("/api/graphql").
 		WithHeader("Origin", "https://example.com").
@@ -140,7 +140,7 @@ type rmAction struct {
 	query   string
 	vars    func(f rmFixture) map[string]any
 	// run replaces query and vars for actions that are not a plain JSON request.
-	run     func(e *httpexpect.Expect, as accountdomain.UserID, f rmFixture) map[string]any
+	run     func(e *httpexpect.Expect, as user.ID, f rmFixture) map[string]any
 	allowed []rmRole
 	// errors lists roles that currently get a non-permission error (a known bug).
 	errors []rmRole
@@ -360,7 +360,7 @@ var rmActions = []rmAction{
 	// ---- Asset ----
 	{
 		usecase: "asset", name: "upload an asset",
-		run: func(e *httpexpect.Expect, as accountdomain.UserID, f rmFixture) map[string]any {
+		run: func(e *httpexpect.Expect, as user.ID, f rmFixture) map[string]any {
 			return rmUploadAs(e, as, f.projectID)
 		},
 		allowed: rmWriterUp,

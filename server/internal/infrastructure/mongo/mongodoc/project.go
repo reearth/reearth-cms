@@ -6,8 +6,7 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/samber/lo"
 )
@@ -138,7 +137,7 @@ func (d *ProjectDocument) Model() (*project.Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	tid, err := accountdomain.WorkspaceIDFrom(d.Workspace)
+	tid, err := id.WorkspaceIDFrom(d.Workspace)
 	if err != nil {
 		return nil, err
 	}

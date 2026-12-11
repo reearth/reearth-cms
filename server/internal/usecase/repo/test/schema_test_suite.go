@@ -10,7 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -30,7 +29,7 @@ func TestSchemaRepo(t *testing.T, newRepo schemaFactory) {
 	t.Run("Remove", func(t *testing.T) { testSchemaRemove(t, newRepo) })
 }
 
-func newSchema(wid accountdomain.WorkspaceID) *schema.Builder {
+func newSchema(wid id.WorkspaceID) *schema.Builder {
 	return schema.New().NewID().Workspace(wid).Project(id.NewProjectID())
 }
 
@@ -54,7 +53,7 @@ func storedSchemas(t *testing.T, r repo.Schema, ids id.SchemaIDList) schema.List
 
 func testSchemaFiltered(t *testing.T, newRepo schemaFactory) {
 	ctx := context.Background()
-	w1, w2, w3 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2, w3 := id.NewWorkspaceID(), id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s1 := newSchema(w1).MustBuild()
 	w2s1 := newSchema(w2).MustBuild()
 	w3s1 := newSchema(w3).MustBuild()
@@ -64,27 +63,27 @@ func testSchemaFiltered(t *testing.T, newRepo schemaFactory) {
 		name      string
 		filter    func(r repo.Schema) repo.Schema
 		wantRead  schema.List
-		wantWrite accountdomain.WorkspaceIDList // workspaces Save must accept
-		wantDeny  accountdomain.WorkspaceIDList // workspaces Save must reject
+		wantWrite id.WorkspaceIDList // workspaces Save must accept
+		wantDeny  id.WorkspaceIDList // workspaces Save must reject
 	}{
 		{
 			name: "must merge readable workspaces of chained filters",
 			filter: func(r repo.Schema) repo.Schema {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w2}, nil))
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, nil)).
+					Filtered(wsFilter(id.WorkspaceIDList{w2}, nil))
 			},
 			wantRead: schema.List{w1s1, w2s1},
-			wantDeny: accountdomain.WorkspaceIDList{w1, w2, w3},
+			wantDeny: id.WorkspaceIDList{w1, w2, w3},
 		},
 		{
 			name: "must merge writable workspaces of chained filters",
 			filter: func(r repo.Schema) repo.Schema {
-				return r.Filtered(wsFilter(accountdomain.WorkspaceIDList{w1}, accountdomain.WorkspaceIDList{w1})).
-					Filtered(wsFilter(accountdomain.WorkspaceIDList{w2}, accountdomain.WorkspaceIDList{w2}))
+				return r.Filtered(wsFilter(id.WorkspaceIDList{w1}, id.WorkspaceIDList{w1})).
+					Filtered(wsFilter(id.WorkspaceIDList{w2}, id.WorkspaceIDList{w2}))
 			},
 			wantRead:  schema.List{w1s1, w2s1},
-			wantWrite: accountdomain.WorkspaceIDList{w1, w2},
-			wantDeny:  accountdomain.WorkspaceIDList{w3},
+			wantWrite: id.WorkspaceIDList{w1, w2},
+			wantDeny:  id.WorkspaceIDList{w3},
 		},
 		{
 			name: "must keep an unrestricted repository unrestricted with empty filters",
@@ -92,7 +91,7 @@ func testSchemaFiltered(t *testing.T, newRepo schemaFactory) {
 				return r.Filtered(repo.WorkspaceFilter{}).Filtered(repo.WorkspaceFilter{})
 			},
 			wantRead:  seeds,
-			wantWrite: accountdomain.WorkspaceIDList{w1, w2, w3},
+			wantWrite: id.WorkspaceIDList{w1, w2, w3},
 		},
 	}
 
@@ -120,7 +119,7 @@ func testSchemaFiltered(t *testing.T, newRepo schemaFactory) {
 
 func testSchemaFindByID(t *testing.T, newRepo schemaFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	f1 := newSchemaField(schema.NewText(nil).TypeProperty()).MustBuild()
 	f2 := newSchemaField(schema.NewBool().TypeProperty()).MustBuild()
 	w1s1 := newSchema(w1).Fields(schema.FieldList{f1, f2}).TitleField(f1.ID().Ref()).MustBuild()
@@ -151,14 +150,14 @@ func testSchemaFindByID(t *testing.T, newRepo schemaFactory) {
 		{
 			name:   "must find a schema of a readable workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(accountdomain.WorkspaceIDList{w2}, nil)),
+			filter: new(wsFilter(id.WorkspaceIDList{w2}, nil)),
 			args:   w2s1.ID(),
 			want:   w2s1,
 		},
 		{
 			name:   "must find a schema of any workspace when only writable workspaces are scoped",
 			seeds:  seeds,
-			filter: &repo.WorkspaceFilter{Writable: accountdomain.WorkspaceIDList{w2}},
+			filter: &repo.WorkspaceFilter{Writable: id.WorkspaceIDList{w2}},
 			args:   w1s1.ID(),
 			want:   w1s1,
 		},
@@ -176,7 +175,7 @@ func testSchemaFindByID(t *testing.T, newRepo schemaFactory) {
 		{
 			name:    "must not find a schema of an unreadable workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w2}, accountdomain.WorkspaceIDList{w2})),
+			filter:  new(wsFilter(id.WorkspaceIDList{w2}, id.WorkspaceIDList{w2})),
 			args:    w1s1.ID(),
 			wantErr: rerror.ErrNotFound,
 		},
@@ -185,7 +184,7 @@ func testSchemaFindByID(t *testing.T, newRepo schemaFactory) {
 			// WorkspaceFilter.CanRead treats writable workspaces as readable
 			name:    "must not find a schema of a writable-only workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:    w1s1.ID(),
 			wantErr: rerror.ErrNotFound,
 		},
@@ -210,7 +209,7 @@ func testSchemaFindByID(t *testing.T, newRepo schemaFactory) {
 
 func testSchemaFindByIDs(t *testing.T, newRepo schemaFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s1 := newSchema(w1).MustBuild()
 	w1s2 := newSchema(w1).MustBuild()
 	w2s1 := newSchema(w2).MustBuild()
@@ -244,7 +243,7 @@ func testSchemaFindByIDs(t *testing.T, newRepo schemaFactory) {
 		{
 			name:   "must find schemas of readable workspaces",
 			seeds:  seeds,
-			filter: new(wsFilter(accountdomain.WorkspaceIDList{w1, w2}, nil)),
+			filter: new(wsFilter(id.WorkspaceIDList{w1, w2}, nil)),
 			args:   id.SchemaIDList{w2s1.ID(), w1s1.ID()},
 			want:   schema.List{w2s1, w1s1},
 		},
@@ -385,7 +384,7 @@ func testSchemaFields(t *testing.T, newRepo schemaFactory) {
 			t.Parallel()
 
 			r := newRepo(t)
-			s := newSchema(accountdomain.NewWorkspaceID()).Fields(schema.FieldList{tc.field}).MustBuild()
+			s := newSchema(id.NewWorkspaceID()).Fields(schema.FieldList{tc.field}).MustBuild()
 			require.NoError(t, r.Save(ctx, s))
 
 			got, err := r.FindByID(ctx, s.ID())
@@ -397,7 +396,7 @@ func testSchemaFields(t *testing.T, newRepo schemaFactory) {
 
 func testSchemaSave(t *testing.T, newRepo schemaFactory) {
 	ctx := context.Background()
-	w1 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
 	f1 := newSchemaField(schema.NewText(nil).TypeProperty()).MustBuild()
 	w1s1 := newSchema(w1).MustBuild()
 	w1s1Updated := schema.New().ID(w1s1.ID()).Workspace(w1).Project(w1s1.Project()).
@@ -424,20 +423,20 @@ func testSchemaSave(t *testing.T, newRepo schemaFactory) {
 		},
 		{
 			name:   "must save a schema in a writable workspace",
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:   w1s1,
 			want:   w1s1,
 		},
 		{
 			name:    "must not save a schema in a readable-only workspace",
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w1}, nil)),
+			filter:  new(wsFilter(id.WorkspaceIDList{w1}, nil)),
 			args:    w1s1,
 			wantErr: repo.ErrOperationDenied,
 		},
 		{
 			name:    "must not overwrite a schema outside writable workspaces",
 			seeds:   schema.List{w1s1},
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()})),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{id.NewWorkspaceID()})),
 			args:    w1s1Updated,
 			want:    w1s1, // unchanged
 			wantErr: repo.ErrOperationDenied,
@@ -471,7 +470,7 @@ func testSchemaSave(t *testing.T, newRepo schemaFactory) {
 
 func testSchemaSaveAll(t *testing.T, newRepo schemaFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s1 := newSchema(w1).MustBuild()
 	w1s2 := newSchema(w1).MustBuild()
 	w2s1 := newSchema(w2).MustBuild()
@@ -510,13 +509,13 @@ func testSchemaSaveAll(t *testing.T, newRepo schemaFactory) {
 		},
 		{
 			name:   "must save schemas in a writable workspace",
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:   schema.List{w1s1, w1s2},
 			want:   schema.List{w1s1, w1s2},
 		},
 		{
 			name:    "must save nothing when any schema is outside writable workspaces",
-			filter:  new(wsFilter(nil, accountdomain.WorkspaceIDList{w1})),
+			filter:  new(wsFilter(nil, id.WorkspaceIDList{w1})),
 			args:    schema.List{w1s1, w2s1},
 			wantErr: repo.ErrOperationDenied,
 		},
@@ -543,7 +542,7 @@ func testSchemaSaveAll(t *testing.T, newRepo schemaFactory) {
 
 func testSchemaRemove(t *testing.T, newRepo schemaFactory) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1s1 := newSchema(w1).MustBuild()
 	w1s2 := newSchema(w1).MustBuild()
 	w2s1 := newSchema(w2).MustBuild()
@@ -578,7 +577,7 @@ func testSchemaRemove(t *testing.T, newRepo schemaFactory) {
 		{
 			name:   "must remove a schema in a writable workspace",
 			seeds:  seeds,
-			filter: new(wsFilter(nil, accountdomain.WorkspaceIDList{w2})),
+			filter: new(wsFilter(nil, id.WorkspaceIDList{w2})),
 			args:   w2s1.ID(),
 			want:   schema.List{w1s1, w1s2},
 		},
@@ -586,7 +585,7 @@ func testSchemaRemove(t *testing.T, newRepo schemaFactory) {
 			// TODO: should return ErrOperationDenied instead of ErrNotFound
 			name:    "must not remove a schema in a readable-only workspace",
 			seeds:   seeds,
-			filter:  new(wsFilter(accountdomain.WorkspaceIDList{w1}, accountdomain.WorkspaceIDList{w2})),
+			filter:  new(wsFilter(id.WorkspaceIDList{w1}, id.WorkspaceIDList{w2})),
 			args:    w1s1.ID(),
 			want:    seeds,
 			wantErr: rerror.ErrNotFound,

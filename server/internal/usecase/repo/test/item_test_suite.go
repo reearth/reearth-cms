@@ -18,7 +18,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
@@ -731,8 +730,8 @@ func testItemSearch(t *testing.T, newRepo itemFactory) {
 	mid := id.NewModelID()
 	sf1 := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().RandomKey().MustBuild()
 	sf2 := schema.NewField(lo.Must1(schema.NewInteger(nil, nil)).TypeProperty()).NewID().RandomKey().MustBuild()
-	s1 := schema.New().NewID().Project(pid).Workspace(accountdomain.NewWorkspaceID()).Fields([]*schema.Field{sf1, sf2}).MustBuild()
-	s2 := schema.New().NewID().Project(pid).Workspace(accountdomain.NewWorkspaceID()).Fields([]*schema.Field{sf1, sf2}).MustBuild()
+	s1 := schema.New().NewID().Project(pid).Workspace(id.NewWorkspaceID()).Fields([]*schema.Field{sf1, sf2}).MustBuild()
+	s2 := schema.New().NewID().Project(pid).Workspace(id.NewWorkspaceID()).Fields([]*schema.Field{sf1, sf2}).MustBuild()
 	f1 := item.NewField(sf1.ID(), value.TypeText.Value("foo").AsMultiple(), nil)
 	f2 := item.NewField(sf2.ID(), value.TypeInteger.Value(2).AsMultiple(), nil)
 	i1 := item.New().NewID().Schema(s1.ID()).Model(mid).Fields([]*item.Field{f1}).Project(pid).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
@@ -1258,7 +1257,7 @@ func testItemSearchPagination(t *testing.T, newRepo itemFactory) {
 		return &view.Sort{Field: view.FieldSelector{Type: view.FieldTypeId}, Direction: d}
 	}
 	testItemPagination(t, newRepo, func(ctx context.Context, r repo.Item, pid id.ProjectID, mid id.ModelID, sid id.SchemaID, ref *version.Ref, s *usecasex.Sort, p *usecasex.Pagination) (item.VersionedList, *usecasex.PageInfo, error) {
-		sc := schema.New().ID(sid).Project(pid).Workspace(accountdomain.NewWorkspaceID()).MustBuild()
+		sc := schema.New().ID(sid).Project(pid).Workspace(id.NewWorkspaceID()).MustBuild()
 		sp := schema.NewPackage(sc, nil, nil, nil)
 		return r.Search(ctx, *sp, item.NewQuery(pid, mid, nil, "", ref).WithSort(toViewSort(s)), p)
 	})

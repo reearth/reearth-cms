@@ -3,27 +3,22 @@ package gqlmodel
 import (
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/idx"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestToWorkspace(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
-	uid := accountdomain.NewUserID()
-	iid := accountdomain.NewIntegrationID()
-	roleOwner := workspace.Member{
-		Role:      workspace.RoleOwner,
-		InvitedBy: uid,
-	}
+	wid := id.NewWorkspaceID()
+	uid := id.NewUserID()
+	iid := id.NewIntegrationID()
 	w := workspace.New().ID(wid).
 		Name("workspace").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uid: roleOwner,
+		Users(map[workspace.UserID]workspace.UserMember{
+			uid: {Role: workspace.RoleOwner},
 		}).
-		Integrations(map[idx.ID[accountdomain.Integration]]workspace.Member{
-			iid: roleOwner,
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			iid: {Role: workspace.RoleOwner, Active: true, InvitedBy: uid},
 		}).
 		MustBuild()
 	tests := []struct {
@@ -41,11 +36,11 @@ func TestToWorkspace(t *testing.T) {
 				Members: []WorkspaceMember{
 					&WorkspaceUserMember{
 						UserID: IDFrom(uid),
-						Role:   ToRole(workspace.RoleOwner),
+						Role:   RoleOwner,
 					},
 					&WorkspaceIntegrationMember{
 						IntegrationID: IDFrom(iid),
-						Role:          ToRole(workspace.RoleOwner),
+						Role:          RoleOwner,
 						Active:        true,
 						InvitedByID:   IDFrom(uid),
 						InvitedBy:     nil,

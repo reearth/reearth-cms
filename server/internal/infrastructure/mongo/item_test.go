@@ -10,7 +10,6 @@ import (
 	repotest "github.com/reearth/reearth-cms/server/internal/usecase/repo/test"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/task"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/reearth/reearthx/mongox/mongotest"
 	"github.com/stretchr/testify/assert"
@@ -76,7 +75,7 @@ func TestItem_MongoSpecific_Copy(t *testing.T) {
 	s2 := id.NewSchemaID()
 	m2 := id.NewModelID()
 	timestamp := time.Now()
-	uid := accountdomain.NewUserID().Ref().StringRef()
+	uid := id.NewUserID().Ref().StringRef()
 	params := repo.CopyParams{
 		OldSchema:   s1,
 		NewSchema:   s2,

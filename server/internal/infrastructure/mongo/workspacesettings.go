@@ -5,8 +5,8 @@ import (
 
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/mongo/mongodoc"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
@@ -38,7 +38,7 @@ func (r *WorkspaceSettingsRepo) Filtered(f repo.WorkspaceFilter) repo.WorkspaceS
 	}
 }
 
-func (r *WorkspaceSettingsRepo) FindByID(ctx context.Context, wid accountdomain.WorkspaceID) (*workspacesettings.WorkspaceSettings, error) {
+func (r *WorkspaceSettingsRepo) FindByID(ctx context.Context, wid id.WorkspaceID) (*workspacesettings.WorkspaceSettings, error) {
 	if !r.f.CanRead(wid) {
 		return nil, repo.ErrOperationDenied
 	}
@@ -52,8 +52,8 @@ func (r *WorkspaceSettingsRepo) FindByID(ctx context.Context, wid accountdomain.
 	return res, nil
 }
 
-func (r *WorkspaceSettingsRepo) FindByIDs(ctx context.Context, ids accountdomain.WorkspaceIDList) (workspacesettings.List, error) {
-	if ok := lo.EveryBy(ids, func(wid accountdomain.WorkspaceID) bool {
+func (r *WorkspaceSettingsRepo) FindByIDs(ctx context.Context, ids id.WorkspaceIDList) (workspacesettings.List, error) {
+	if ok := lo.EveryBy(ids, func(wid id.WorkspaceID) bool {
 		return r.f.CanRead(wid)
 	}); !ok {
 		return nil, repo.ErrOperationDenied
@@ -64,7 +64,7 @@ func (r *WorkspaceSettingsRepo) FindByIDs(ctx context.Context, ids accountdomain
 
 	filter := bson.M{
 		"id": bson.M{
-			"$in": util.Map(ids, func(id accountdomain.WorkspaceID) string {
+			"$in": util.Map(ids, func(id id.WorkspaceID) string {
 				return id.String()
 			}),
 		},
@@ -87,7 +87,7 @@ func (r *WorkspaceSettingsRepo) Save(ctx context.Context, ws *workspacesettings.
 	return r.client.SaveOne(ctx, wid, doc)
 }
 
-func (r *WorkspaceSettingsRepo) Remove(ctx context.Context, wid accountdomain.WorkspaceID) error {
+func (r *WorkspaceSettingsRepo) Remove(ctx context.Context, wid id.WorkspaceID) error {
 	if !r.f.CanWrite(wid) {
 		return repo.ErrOperationDenied
 	}
@@ -110,7 +110,7 @@ func (r *WorkspaceSettingsRepo) findOne(ctx context.Context, filter any) (*works
 	return c.Result[0], nil
 }
 
-func filterWorkspaceSettings(ids []accountdomain.WorkspaceID, rows []*workspacesettings.WorkspaceSettings) []*workspacesettings.WorkspaceSettings {
+func filterWorkspaceSettings(ids []id.WorkspaceID, rows []*workspacesettings.WorkspaceSettings) []*workspacesettings.WorkspaceSettings {
 	res := make([]*workspacesettings.WorkspaceSettings, 0, len(ids))
 	for _, id := range ids {
 		for _, r := range rows {

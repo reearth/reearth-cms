@@ -5,7 +5,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,9 +13,9 @@ func TestList_CloseAll(t *testing.T) {
 
 	req1 := New().
 		NewID().
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Project(id.NewProjectID()).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(ItemList{item}).
 		Title("foo").
@@ -24,9 +23,9 @@ func TestList_CloseAll(t *testing.T) {
 
 	req2 := New().
 		NewID().
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Project(id.NewProjectID()).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(ItemList{item}).
 		Title("hoge").
@@ -40,38 +39,38 @@ func TestList_CloseAll(t *testing.T) {
 }
 
 func TestList_Workspaces(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	tests := []struct {
 		name string
 		list List
-		want accountdomain.WorkspaceIDList
+		want id.WorkspaceIDList
 	}{
 		{
 			name: "nil list",
 			list: nil,
-			want: accountdomain.WorkspaceIDList{},
+			want: id.WorkspaceIDList{},
 		},
 		{
 			name: "empty list",
 			list: List{},
-			want: accountdomain.WorkspaceIDList{},
+			want: id.WorkspaceIDList{},
 		},
 		{
 			name: "single workspace deduplicated",
 			list: List{&Request{workspace: wid1}, &Request{workspace: wid1}},
-			want: accountdomain.WorkspaceIDList{wid1},
+			want: id.WorkspaceIDList{wid1},
 		},
 		{
 			name: "multiple workspaces deduplicated",
 			list: List{&Request{workspace: wid1}, &Request{workspace: wid1}, &Request{workspace: wid2}},
-			want: accountdomain.WorkspaceIDList{wid1, wid2},
+			want: id.WorkspaceIDList{wid1, wid2},
 		},
 		{
 			name: "nil entries are skipped",
 			list: List{nil, &Request{workspace: wid1}, nil, &Request{workspace: wid2}},
-			want: accountdomain.WorkspaceIDList{wid1, wid2},
+			want: id.WorkspaceIDList{wid1, wid2},
 		},
 	}
 
@@ -85,8 +84,8 @@ func TestList_Workspaces(t *testing.T) {
 
 func TestList_Clone(t *testing.T) {
 	item, _ := NewItemWithVersion(id.NewItemID(), version.New().OrRef())
-	r := New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).
-		CreatedBy(accountdomain.NewUserID()).Items(ItemList{item}).Title("title").MustBuild()
+	r := New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).
+		CreatedBy(id.NewUserID()).Items(ItemList{item}).Title("title").MustBuild()
 
 	tests := []struct {
 		name string

@@ -7,7 +7,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -312,7 +311,7 @@ func TestItem_IsAnonymous(t *testing.T) {
 	assert.True(t, anon.Clone().IsAnonymous())
 
 	// user-originated items are not anonymous, and the flag defaults to false
-	user := base().User(accountdomain.NewUserID()).MustBuild()
+	user := base().User(id.NewUserID()).MustBuild()
 	assert.False(t, user.IsAnonymous())
 	assert.False(t, user.Clone().IsAnonymous())
 }
@@ -388,7 +387,7 @@ func TestItem_AssetIDsBySchema(t *testing.T) {
 	multiAssetFieldID := id.NewFieldID()
 
 	// Create schema with asset and text fields
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	assetField := schema.NewField(schema.NewAsset().TypeProperty()).ID(assetFieldID).Key(id.RandomKey()).MustBuild()
 	textField := schema.NewField(schema.NewText(nil).TypeProperty()).ID(textFieldID).Key(id.RandomKey()).MustBuild()
 	multiAssetField := schema.NewField(schema.NewAsset().TypeProperty()).ID(multiAssetFieldID).Key(id.RandomKey()).Multiple(true).MustBuild()
@@ -481,7 +480,7 @@ func TestItem_RefItemIDsByModels(t *testing.T) {
 	refID1 := id.NewItemID()
 	refID2 := id.NewItemID()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 
 	refFieldID := id.NewFieldID()
@@ -596,7 +595,7 @@ func TestItem_RefItemIDsBySchema(t *testing.T) {
 	refID1 := id.NewItemID()
 	refID2 := id.NewItemID()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 
 	refFieldID := id.NewFieldID()
@@ -674,7 +673,7 @@ func TestItem_RefItemsIds(t *testing.T) {
 	multiRefFieldID := id.NewFieldID()
 	textFieldID := id.NewFieldID()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	refField := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).ID(refFieldID).Key(id.RandomKey()).MustBuild()
 	refField2 := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).ID(refFieldID2).Key(id.RandomKey()).MustBuild()
 	multiRefField := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).ID(multiRefFieldID).Key(id.RandomKey()).Multiple(true).MustBuild()
@@ -764,7 +763,7 @@ func TestItem_RefItemsIds(t *testing.T) {
 
 func TestItem_User(t *testing.T) {
 	f1 := NewField(id.NewFieldID(), value.TypeText.Value("foo").AsMultiple(), nil)
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	i1 := New().NewID().User(uid).Schema(id.NewSchemaID()).Model(id.NewModelID()).Fields([]*Field{f1}).Project(id.NewProjectID()).Thread(id.NewThreadID().Ref()).MustBuild()
 
 	assert.Equal(t, &uid, i1.User())
@@ -779,7 +778,7 @@ func TestItem_Integration(t *testing.T) {
 }
 
 func TestItem_SetUpdatedByIntegration(t *testing.T) {
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	iid := id.NewIntegrationID()
 	itm := &Item{
 		updatedByUser: uid.Ref(),
@@ -790,7 +789,7 @@ func TestItem_SetUpdatedByIntegration(t *testing.T) {
 }
 
 func TestItem_SetUpdatedByUser(t *testing.T) {
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	iid := id.NewIntegrationID()
 	itm := &Item{
 		updatedByIntegration: iid.Ref(),
@@ -815,7 +814,7 @@ func TestItem_SetOriginalItem(t *testing.T) {
 }
 
 func TestItem_GetTitle(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	sf1 := schema.NewField(schema.NewBool().TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
 	sf2 := schema.NewField(schema.NewText(new(10)).TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
@@ -1044,13 +1043,13 @@ func TestItem_ApplyInput(t *testing.T) {
 	newItem := func(fields ...*Field) func() *Item {
 		return func() *Item {
 			return New().NewID().Schema(s.ID()).Project(s.Project()).Model(id.NewModelID()).
-				User(accountdomain.NewUserID()).Fields(fields).ForSchemaPackage(sp).AttachDefault().MustBuild()
+				User(id.NewUserID()).Fields(fields).ForSchemaPackage(sp).AttachDefault().MustBuild()
 		}
 	}
 	newMetaItem := func(fields ...*Field) func() *Item {
 		return func() *Item {
 			return New().NewID().Schema(meta.ID()).Project(meta.Project()).Model(id.NewModelID()).
-				User(accountdomain.NewUserID()).IsMetadata(true).Fields(fields).ForSchemaPackage(msp).AttachDefault().MustBuild()
+				User(id.NewUserID()).IsMetadata(true).Fields(fields).ForSchemaPackage(msp).AttachDefault().MustBuild()
 		}
 	}
 	defaultValue := NewField(defaultField.ID(), text("default"), nil)

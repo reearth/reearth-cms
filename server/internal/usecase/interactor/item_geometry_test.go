@@ -13,8 +13,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -115,7 +113,7 @@ func newGeometryItemTest(t *testing.T, sf *schema.Field) (*Item, *usecase.Operat
 	t.Helper()
 
 	ctx := context.Background()
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	prj := project.New().NewID().Workspace(wid).MustBuild()
 	s := schema.New().NewID().Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{sf}).MustBuild()
 	m := model.New().NewID().Schema(s.ID()).Key(id.RandomKey()).Project(prj.ID()).MustBuild()
@@ -125,13 +123,13 @@ func newGeometryItemTest(t *testing.T, sf *schema.Field) (*Item, *usecase.Operat
 	require.NoError(t, db.Schema.Save(ctx, s))
 	require.NoError(t, db.Model.Save(ctx, m))
 
-	uc := NewItem(db, nil)
+	uc := NewItem(db, withAccounts(nil))
 	uc.ignoreEvent = true
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
-			User:               accountdomain.NewUserID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
-			WritableWorkspaces: []accountdomain.WorkspaceID{wid},
+		AcOperator: &usecase.AccountOperator{
+			User:               id.NewUserID().Ref(),
+			ReadableWorkspaces: []id.WorkspaceID{wid},
+			WritableWorkspaces: []id.WorkspaceID{wid},
 		},
 		ReadableProjects: []id.ProjectID{prj.ID()},
 		WritableProjects: []id.ProjectID{prj.ID()},

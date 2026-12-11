@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -18,7 +17,7 @@ func TestNew(t *testing.T) {
 func TestBuilder_Build(t *testing.T) {
 	jid := NewID()
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	t.Run("success with user", func(t *testing.T) {
 		t.Parallel()
@@ -143,7 +142,7 @@ func TestBuilder_Build(t *testing.T) {
 func TestBuilder_MustBuild(t *testing.T) {
 	jid := NewID()
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	t.Run("success", func(t *testing.T) {
 		t.Parallel()
@@ -169,7 +168,7 @@ func TestBuilder_MustBuild(t *testing.T) {
 
 func TestBuilder_NewID(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	j, err := New().
 		NewID().
@@ -185,7 +184,7 @@ func TestBuilder_NewID(t *testing.T) {
 
 func TestBuilder_Status(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	j, err := New().
 		NewID().
@@ -201,7 +200,7 @@ func TestBuilder_Status(t *testing.T) {
 
 func TestBuilder_Progress(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	progress := NewProgress(50, 100)
 
 	j, err := New().
@@ -218,7 +217,7 @@ func TestBuilder_Progress(t *testing.T) {
 
 func TestBuilder_Payload(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	payload := json.RawMessage(`{"key": "value"}`)
 
 	j, err := New().
@@ -235,7 +234,7 @@ func TestBuilder_Payload(t *testing.T) {
 
 func TestBuilder_Result(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	result := json.RawMessage(`{"result": "success"}`)
 
 	j, err := New().
@@ -252,7 +251,7 @@ func TestBuilder_Result(t *testing.T) {
 
 func TestBuilder_Error(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	j, err := New().
 		NewID().
@@ -268,7 +267,7 @@ func TestBuilder_Error(t *testing.T) {
 
 func TestBuilder_StartedAt(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	startedAt := time.Now()
 
 	j, err := New().
@@ -285,7 +284,7 @@ func TestBuilder_StartedAt(t *testing.T) {
 
 func TestBuilder_CompletedAt(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	completedAt := time.Now()
 
 	j, err := New().
@@ -302,7 +301,7 @@ func TestBuilder_CompletedAt(t *testing.T) {
 
 func TestBuilder_UserClearsIntegration(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	iid := id.NewIntegrationID()
 
 	j, err := New().
@@ -320,7 +319,7 @@ func TestBuilder_UserClearsIntegration(t *testing.T) {
 
 func TestBuilder_IntegrationClearsUser(t *testing.T) {
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	iid := id.NewIntegrationID()
 
 	j, err := New().

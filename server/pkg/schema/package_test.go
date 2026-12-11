@@ -5,7 +5,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -224,7 +223,7 @@ func TestPackage_FieldsByType(t *testing.T) {
 func TestPackage_SchemaByModel(t *testing.T) {
 	t.Parallel()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 
 	refModelID := id.NewModelID()

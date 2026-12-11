@@ -8,7 +8,7 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/integrationapi"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 )
@@ -16,9 +16,7 @@ import (
 func (s *Server) ProjectFilter(ctx context.Context, request ProjectFilterRequestObject) (ProjectFilterResponseObject, error) {
 	uc := adapter.Usecases(ctx)
 	op := adapter.Operator(ctx)
-	ar := adapter.AcRepos(ctx)
-
-	w, err := ar.Workspace.FindByIDOrAlias(ctx, request.WorkspaceIdOrAlias)
+	w, err := uc.Workspace.FindByIDOrAlias(ctx, workspace.IDOrAlias(request.WorkspaceIdOrAlias))
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return ProjectFilter404Response{}, err
@@ -85,9 +83,7 @@ func (s *Server) ProjectGet(ctx context.Context, request ProjectGetRequestObject
 func (s *Server) ProjectCreate(ctx context.Context, request ProjectCreateRequestObject) (ProjectCreateResponseObject, error) {
 	uc := adapter.Usecases(ctx)
 	op := adapter.Operator(ctx)
-	ar := adapter.AcRepos(ctx)
-
-	w, err := ar.Workspace.FindByIDOrAlias(ctx, request.WorkspaceIdOrAlias)
+	w, err := uc.Workspace.FindByIDOrAlias(ctx, workspace.IDOrAlias(request.WorkspaceIdOrAlias))
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return ProjectCreate404Response{}, err

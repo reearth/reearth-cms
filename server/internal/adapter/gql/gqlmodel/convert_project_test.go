@@ -7,8 +7,7 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,7 +22,7 @@ func mustPS(t *testing.T, allowedOrigins []string) *project.PostingSettings {
 
 func TestConvertProject_ToProject(t *testing.T) {
 	mocktime := time.Now()
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	r := []workspace.Role{workspace.RoleOwner}
 	pid := id.NewProjectID()
 	p := project.New().ID(pid).Workspace(wid).RequestRoles(r).UpdatedAt(mocktime.Add(-time.Second)).MustBuild()
@@ -111,7 +110,7 @@ func TestToAPIKeys(t *testing.T) {
 func TestToAPIKeyPayload(t *testing.T) {
 	t.Parallel()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 
 	buildProjectWithKey := func() (*project.Project, project.APIKeyID) {

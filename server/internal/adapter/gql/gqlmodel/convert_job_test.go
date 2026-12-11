@@ -6,7 +6,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/job"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -271,13 +270,13 @@ func TestToImportJobResult(t *testing.T) {
 	}{
 		{
 			name: "pending import job has no result",
-			job:  job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(accountdomain.NewUserID()).MustBuild(),
+			job:  job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(id.NewUserID()).MustBuild(),
 			want: nil,
 		},
 		{
 			name: "completed import job with all columns matched",
 			job: func() *job.Job {
-				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(accountdomain.NewUserID()).MustBuild()
+				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(id.NewUserID()).MustBuild()
 				j.Complete(resultJSON(&job.ImportResult{
 					Total: 2, Inserted: 2,
 					Columns: []job.ImportColumnResult{
@@ -296,7 +295,7 @@ func TestToImportJobResult(t *testing.T) {
 		{
 			name: "completed import job with a skipped column",
 			job: func() *job.Job {
-				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(accountdomain.NewUserID()).MustBuild()
+				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(id.NewUserID()).MustBuild()
 				j.Complete(resultJSON(&job.ImportResult{
 					Total: 1, Inserted: 1,
 					Columns: []job.ImportColumnResult{
@@ -317,7 +316,7 @@ func TestToImportJobResult(t *testing.T) {
 		{
 			name: "completed import job without column detail",
 			job: func() *job.Job {
-				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(accountdomain.NewUserID()).MustBuild()
+				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(id.NewUserID()).MustBuild()
 				j.Complete(resultJSON(&job.ImportResult{Total: 3, Inserted: 1, Updated: 2}))
 				return j
 			}(),
@@ -329,7 +328,7 @@ func TestToImportJobResult(t *testing.T) {
 		{
 			name: "unreadable result is ignored",
 			job: func() *job.Job {
-				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(accountdomain.NewUserID()).MustBuild()
+				j := job.New().NewID().Type(job.TypeImport).Project(id.NewProjectID()).User(id.NewUserID()).MustBuild()
 				j.Complete(json.RawMessage(`{invalid}`))
 				return j
 			}(),

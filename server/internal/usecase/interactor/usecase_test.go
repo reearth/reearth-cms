@@ -8,20 +8,19 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestUc_checkPermission(t *testing.T) {
-	tid := accountdomain.NewWorkspaceID()
+	tid := id.NewWorkspaceID()
 
 	tests := []struct {
 		name               string
 		op                 *usecase.Operator
-		readableWorkspaces accountdomain.WorkspaceIDList
-		writableWorkspaces accountdomain.WorkspaceIDList
+		readableWorkspaces id.WorkspaceIDList
+		writableWorkspaces id.WorkspaceIDList
 		wantErr            bool
 	}{
 		{
@@ -30,44 +29,44 @@ func TestUc_checkPermission(t *testing.T) {
 		},
 		{
 			name:               "nil operator 2",
-			readableWorkspaces: accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()},
+			readableWorkspaces: id.WorkspaceIDList{id.NewWorkspaceID()},
 			wantErr:            false,
 		},
 		{
 			name:               "can read a workspace",
-			readableWorkspaces: accountdomain.WorkspaceIDList{tid},
+			readableWorkspaces: id.WorkspaceIDList{tid},
 			op: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
-					ReadableWorkspaces: accountdomain.WorkspaceIDList{tid},
+				AcOperator: &usecase.AccountOperator{
+					ReadableWorkspaces: id.WorkspaceIDList{tid},
 				},
 			},
 			wantErr: false,
 		},
 		{
 			name:               "cannot read a workspace",
-			readableWorkspaces: accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID()},
+			readableWorkspaces: id.WorkspaceIDList{id.NewWorkspaceID()},
 			op: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
-					ReadableWorkspaces: accountdomain.WorkspaceIDList{},
+				AcOperator: &usecase.AccountOperator{
+					ReadableWorkspaces: id.WorkspaceIDList{},
 				}},
 			wantErr: true,
 		},
 		{
 			name:               "can write a workspace",
-			writableWorkspaces: accountdomain.WorkspaceIDList{tid},
+			writableWorkspaces: id.WorkspaceIDList{tid},
 			op: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
-					WritableWorkspaces: accountdomain.WorkspaceIDList{tid},
+				AcOperator: &usecase.AccountOperator{
+					WritableWorkspaces: id.WorkspaceIDList{tid},
 				},
 			},
 			wantErr: false,
 		},
 		{
 			name:               "cannot write a workspace",
-			writableWorkspaces: accountdomain.WorkspaceIDList{tid},
+			writableWorkspaces: id.WorkspaceIDList{tid},
 			op: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
-					WritableWorkspaces: accountdomain.WorkspaceIDList{},
+				AcOperator: &usecase.AccountOperator{
+					WritableWorkspaces: id.WorkspaceIDList{},
 				},
 			},
 			wantErr: true,
@@ -93,7 +92,7 @@ func TestUc_checkPermission(t *testing.T) {
 }
 
 func TestUc(t *testing.T) {
-	workspaces := accountdomain.WorkspaceIDList{accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()}
+	workspaces := id.WorkspaceIDList{id.NewWorkspaceID(), id.NewWorkspaceID(), id.NewWorkspaceID()}
 	assert.Equal(t, &uc{}, Usecase())
 	assert.Equal(t, &uc{readableWorkspaces: workspaces}, (&uc{}).WithReadableWorkspaces(workspaces...))
 	assert.Equal(t, &uc{writableWorkspaces: workspaces}, (&uc{}).WithWritableWorkspaces(workspaces...))

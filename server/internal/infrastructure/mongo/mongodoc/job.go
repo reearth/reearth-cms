@@ -6,7 +6,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/job"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 )
 
@@ -93,7 +92,7 @@ func (d *JobDocument) Model() (*job.Job, error) {
 		CompletedAt(d.CompletedAt)
 
 	if d.User != nil {
-		uid := accountdomain.UserIDFromRef(d.User)
+		uid := id.UserIDFromRef(d.User)
 		if uid != nil {
 			b = b.User(*uid)
 		}

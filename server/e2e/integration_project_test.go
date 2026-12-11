@@ -12,30 +12,29 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/group"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
 )
 
-func iAPIProjectFilter(e *httpexpect.Expect, workspaceId accountdomain.WorkspaceID) *httpexpect.Request {
+func iAPIProjectFilter(e *httpexpect.Expect, workspaceId id.WorkspaceID) *httpexpect.Request {
 	endpoint := "/api/{workspaceId}/projects"
 	return e.GET(endpoint, workspaceId)
 }
 
-func iAPIProjectCreate(e *httpexpect.Expect, workspaceId accountdomain.WorkspaceID) *httpexpect.Request {
+func iAPIProjectCreate(e *httpexpect.Expect, workspaceId id.WorkspaceID) *httpexpect.Request {
 	endpoint := "/api/{workspaceId}/projects"
 	return e.POST(endpoint, workspaceId)
 }
 
-func iAPIProjectGet(e *httpexpect.Expect, workspaceId accountdomain.WorkspaceID, projectId id.ProjectID) *httpexpect.Request {
+func iAPIProjectGet(e *httpexpect.Expect, workspaceId id.WorkspaceID, projectId id.ProjectID) *httpexpect.Request {
 	endpoint := "/api/{workspaceId}/projects/{projectId}"
 	return e.GET(endpoint, workspaceId, projectId)
 }
 
-func iAPIProjectUpdate(e *httpexpect.Expect, workspaceId accountdomain.WorkspaceID, projectId id.ProjectID) *httpexpect.Request {
+func iAPIProjectUpdate(e *httpexpect.Expect, workspaceId id.WorkspaceID, projectId id.ProjectID) *httpexpect.Request {
 	endpoint := "/api/{workspaceId}/projects/{projectId}"
 	return e.PATCH(endpoint, workspaceId, projectId)
 }
 
-func iAPIProjectDelete(e *httpexpect.Expect, workspaceId accountdomain.WorkspaceID, projectId id.ProjectID) *httpexpect.Request {
+func iAPIProjectDelete(e *httpexpect.Expect, workspaceId id.WorkspaceID, projectId id.ProjectID) *httpexpect.Request {
 	endpoint := "/api/{workspaceId}/projects/{projectId}"
 	return e.DELETE(endpoint, workspaceId, projectId)
 }
@@ -45,21 +44,21 @@ func TestIntegrationProjectFilterAPI(t *testing.T) {
 
 	e := StartServer(t, &app.Config{}, true, baseSeeder)
 
-	iAPIProjectFilter(e, accountdomain.NewWorkspaceID()).
+	iAPIProjectFilter(e, id.NewWorkspaceID()).
 		Expect().
 		Status(http.StatusUnauthorized)
 
-	iAPIProjectFilter(e, accountdomain.NewWorkspaceID()).
+	iAPIProjectFilter(e, id.NewWorkspaceID()).
 		WithHeader("authorization", "secret_abc").
 		Expect().
 		Status(http.StatusUnauthorized)
 
-	iAPIProjectFilter(e, accountdomain.NewWorkspaceID()).
+	iAPIProjectFilter(e, id.NewWorkspaceID()).
 		WithHeader("authorization", "Bearer secret_abc").
 		Expect().
 		Status(http.StatusUnauthorized)
 
-	iAPIProjectFilter(e, accountdomain.NewWorkspaceID()).
+	iAPIProjectFilter(e, id.NewWorkspaceID()).
 		WithHeader("authorization", "Bearer "+secret).
 		Expect().
 		Status(http.StatusNotFound)
@@ -84,7 +83,7 @@ func TestIntegrationProjectCreateAPI(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeeder)
 
 	// Unauthorized
-	iAPIProjectCreate(e, accountdomain.NewWorkspaceID()).
+	iAPIProjectCreate(e, id.NewWorkspaceID()).
 		WithJSON(map[string]any{"name": "Unauthorized Project"}).
 		Expect().
 		Status(http.StatusUnauthorized)

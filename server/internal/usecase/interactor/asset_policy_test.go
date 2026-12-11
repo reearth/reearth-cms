@@ -18,10 +18,8 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/file"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/samber/lo"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
@@ -33,9 +31,9 @@ func TestAsset_Create_WithPolicyCheck(t *testing.T) {
 	p := project.New().ID(pid).Workspace(ws.ID()).MustBuild()
 	u := user.New().NewID().Name("test").Email("test@example.com").Workspace(ws.ID()).MustBuild()
 
-	acop := &accountusecase.Operator{
+	acop := &usecase.AccountOperator{
 		User:               new(u.ID()),
-		WritableWorkspaces: []accountdomain.WorkspaceID{ws.ID()},
+		WritableWorkspaces: []id.WorkspaceID{ws.ID()},
 	}
 	op := &usecase.Operator{
 		AcOperator: acop,
@@ -71,8 +69,6 @@ func TestAsset_Create_WithPolicyCheck(t *testing.T) {
 
 			// Save project and workspace
 			err := db.Project.Save(ctx, p)
-			assert.NoError(t, err)
-			err = db.Workspace.Save(ctx, ws)
 			assert.NoError(t, err)
 
 			// Create gateways with mock policy checker
@@ -114,9 +110,9 @@ func TestAsset_Create_WithPermissivePolicyChecker(t *testing.T) {
 	p := project.New().ID(pid).Workspace(ws.ID()).MustBuild()
 	u := user.New().NewID().Name("test").Email("test@example.com").Workspace(ws.ID()).MustBuild()
 
-	acop := &accountusecase.Operator{
+	acop := &usecase.AccountOperator{
 		User:               new(u.ID()),
-		WritableWorkspaces: []accountdomain.WorkspaceID{ws.ID()},
+		WritableWorkspaces: []id.WorkspaceID{ws.ID()},
 	}
 	op := &usecase.Operator{
 		AcOperator: acop,
@@ -124,8 +120,6 @@ func TestAsset_Create_WithPermissivePolicyChecker(t *testing.T) {
 
 	db := memory.New()
 	err := db.Project.Save(ctx, p)
-	assert.NoError(t, err)
-	err = db.Workspace.Save(ctx, ws)
 	assert.NoError(t, err)
 
 	// Use the real permissive checker
@@ -184,9 +178,9 @@ func TestAsset_Create_WithHTTPPolicyChecker(t *testing.T) {
 	p := project.New().ID(pid).Workspace(ws.ID()).MustBuild()
 	u := user.New().NewID().Name("test").Email("test@example.com").Workspace(ws.ID()).MustBuild()
 
-	acop := &accountusecase.Operator{
+	acop := &usecase.AccountOperator{
 		User:               new(u.ID()),
-		WritableWorkspaces: []accountdomain.WorkspaceID{ws.ID()},
+		WritableWorkspaces: []id.WorkspaceID{ws.ID()},
 	}
 	op := &usecase.Operator{
 		AcOperator: acop,
@@ -194,8 +188,6 @@ func TestAsset_Create_WithHTTPPolicyChecker(t *testing.T) {
 
 	db := memory.New()
 	err := db.Project.Save(ctx, p)
-	assert.NoError(t, err)
-	err = db.Workspace.Save(ctx, ws)
 	assert.NoError(t, err)
 
 	// Use HTTP policy checker

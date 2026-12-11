@@ -9,7 +9,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item/view"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -36,7 +35,7 @@ func TestViewRepo(t *testing.T, newRepo viewFactory) {
 
 func newView(pid id.ProjectID, mid id.ModelID) *view.Buildr {
 	return view.New().NewID().Project(pid).Model(mid).Schema(id.NewSchemaID()).
-		User(accountdomain.NewUserID()).Columns(&view.ColumnList{}).
+		User(id.NewUserID()).Columns(&view.ColumnList{}).
 		UpdatedAt(util.Now().Truncate(time.Millisecond).UTC())
 }
 

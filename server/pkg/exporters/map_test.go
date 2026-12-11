@@ -11,7 +11,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/types"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -73,7 +72,7 @@ func TestMapFromItem_GroupWithoutIdField(t *testing.T) {
 			groupSchema := schema.New().
 				NewID().
 				Project(id.NewProjectID()).
-				Workspace(accountdomain.NewWorkspaceID()).
+				Workspace(id.NewWorkspaceID()).
 				Fields(tt.groupFields).
 				MustBuild()
 
@@ -90,7 +89,7 @@ func TestMapFromItem_GroupWithoutIdField(t *testing.T) {
 			mainSchema := schema.New().
 				NewID().
 				Project(id.NewProjectID()).
-				Workspace(accountdomain.NewWorkspaceID()).
+				Workspace(id.NewWorkspaceID()).
 				Fields([]*schema.Field{
 					schema.NewField(schema.NewText(nil).TypeProperty()).
 						NewID().
@@ -200,7 +199,7 @@ func TestMapFromItem_MultipleGroupsWithoutIdField(t *testing.T) {
 			groupSchema := schema.New().
 				NewID().
 				Project(id.NewProjectID()).
-				Workspace(accountdomain.NewWorkspaceID()).
+				Workspace(id.NewWorkspaceID()).
 				Fields([]*schema.Field{
 					schema.NewField(schema.NewText(nil).TypeProperty()).
 						NewID().
@@ -221,7 +220,7 @@ func TestMapFromItem_MultipleGroupsWithoutIdField(t *testing.T) {
 			mainSchema := schema.New().
 				NewID().
 				Project(id.NewProjectID()).
-				Workspace(accountdomain.NewWorkspaceID()).
+				Workspace(id.NewWorkspaceID()).
 				Fields([]*schema.Field{
 					schema.NewField(schema.NewGroup(grp.ID()).TypeProperty()).
 						NewID().
@@ -439,7 +438,7 @@ func TestMapFromItem_GroupWithAssets(t *testing.T) {
 				as := asset.New().
 					NewID().
 					Project(id.NewProjectID()).
-					CreatedByUser(accountdomain.NewUserID()).
+					CreatedByUser(id.NewUserID()).
 					Thread(id.NewThreadID().Ref()).
 					Size(100).
 					NewUUID().
@@ -475,7 +474,7 @@ func TestMapFromItem_GroupWithAssets(t *testing.T) {
 			groupSchema := schema.New().
 				NewID().
 				Project(id.NewProjectID()).
-				Workspace(accountdomain.NewWorkspaceID()).
+				Workspace(id.NewWorkspaceID()).
 				Fields(groupFields).
 				MustBuild()
 
@@ -490,7 +489,7 @@ func TestMapFromItem_GroupWithAssets(t *testing.T) {
 			mainSchema := schema.New().
 				NewID().
 				Project(id.NewProjectID()).
-				Workspace(accountdomain.NewWorkspaceID()).
+				Workspace(id.NewWorkspaceID()).
 				Fields([]*schema.Field{
 					schema.NewField(schema.NewGroup(grp.ID()).TypeProperty()).
 						NewID().

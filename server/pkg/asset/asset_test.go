@@ -4,14 +4,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestAsset_Type(t *testing.T) {
 	aid := NewID()
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	iid := NewIntegrationID()
 	thid := NewThreadID()
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
@@ -57,7 +57,7 @@ func TestAsset_CreatedAt(t *testing.T) {
 func TestAsset_PreviewType(t *testing.T) {
 	aid := NewID()
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
 	var size uint64 = 15
 
@@ -77,7 +77,7 @@ func TestAsset_PreviewType(t *testing.T) {
 func TestAsset_Status(t *testing.T) {
 	aid := NewID()
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
 	var size uint64 = 15
 
@@ -97,7 +97,7 @@ func TestAsset_Status(t *testing.T) {
 func TestAsset_UpdatePreviewType(t *testing.T) {
 	aid := NewID()
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
 	var size uint64 = 15
 
@@ -119,7 +119,7 @@ func TestAsset_UpdatePreviewType(t *testing.T) {
 func TestAsset_UpdateStatus(t *testing.T) {
 	aid := NewID()
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
 	var size uint64 = 15
 
@@ -140,7 +140,7 @@ func TestAsset_UpdateStatus(t *testing.T) {
 
 func TestAsset_Clone(t *testing.T) {
 	pid := NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	a := New().NewID().Project(pid).CreatedByUser(uid).Size(1000).Thread(NewThreadID().Ref()).NewUUID().
 		FileName("a.png").Type(new(PreviewTypeImage)).ArchiveExtractionStatus(new(ArchiveExtractionStatusDone)).
 		Public(true).MustBuild()

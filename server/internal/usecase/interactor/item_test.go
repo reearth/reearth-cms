@@ -23,12 +23,10 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/task"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
@@ -50,10 +48,10 @@ func TestItem_FindByID(t *testing.T) {
 	id2 := id.NewItemID()
 	i2 := item.New().ID(id2).Schema(sid).Model(id.NewModelID()).Project(id.NewProjectID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 	}
@@ -110,7 +108,7 @@ func TestItem_FindByID(t *testing.T) {
 				err := db.Item.Save(ctx, p)
 				assert.NoError(t, err)
 			}
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, withAccounts(nil))
 			itemUC.ignoreEvent = true
 
 			got, err := itemUC.FindByID(ctx, tc.args.id, nil, tc.args.operator)
@@ -163,9 +161,9 @@ func TestItem_FindByIDs(t *testing.T) {
 				err := db.Item.Save(ctx, i)
 				assert.NoError(t, err)
 			}
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, withAccounts(nil))
 
-			got, err := itemUC.FindByIDs(ctx, tc.arg, &usecase.Operator{AcOperator: &accountusecase.Operator{}})
+			got, err := itemUC.FindByIDs(ctx, tc.arg, &usecase.Operator{AcOperator: &usecase.AccountOperator{}})
 			if tc.wantErr != nil {
 				assert.Equal(t, tc.wantErr, err)
 				return
@@ -190,14 +188,14 @@ func TestItem_FindPublicByIDs(t *testing.T) {
 	draft := newItem()
 	require.NoError(t, db.Item.UpdateRef(ctx, published.ID(), version.Public, version.Latest.OrVersion().Ref()))
 
-	got, err := NewItem(db, nil).FindPublicByIDs(ctx, id.ItemIDList{published.ID(), draft.ID()}, nil)
+	got, err := NewItem(db, withAccounts(nil)).FindPublicByIDs(ctx, id.ItemIDList{published.ID(), draft.ID()}, nil)
 	require.NoError(t, err)
 	assert.Equal(t, []id.ItemID{published.ID()}, lo.Map(got, func(v item.Versioned, _ int) id.ItemID { return v.Value().ID() }))
 }
 
 func TestItem_FindBySchema(t *testing.T) {
-	uid := accountdomain.NewUserID()
-	wid := accountdomain.NewWorkspaceID()
+	uid := id.NewUserID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	sf1 := schema.NewField(schema.NewBool().TypeProperty()).NewID().Key(id.RandomKey()).MustBuild()
 	s1 := schema.New().NewID().Workspace(wid).Project(pid).Fields(schema.FieldList{sf1}).MustBuild()
@@ -256,7 +254,7 @@ func TestItem_FindBySchema(t *testing.T) {
 				schema:     s1.ID(),
 				pagination: usecasex.CursorPagination{First: new(int64(10))}.Wrap(),
 				operator: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{
+					AcOperator: &usecase.AccountOperator{
 						User: &uid,
 					},
 					ReadableProjects: []id.ProjectID{pid},
@@ -274,7 +272,7 @@ func TestItem_FindBySchema(t *testing.T) {
 				schema:     s1.ID(),
 				pagination: usecasex.CursorPagination{First: new(int64(10))}.Wrap(),
 				operator: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{
+					AcOperator: &usecase.AccountOperator{
 						User: &uid,
 					},
 					ReadableProjects: []id.ProjectID{pid},
@@ -305,7 +303,7 @@ func TestItem_FindBySchema(t *testing.T) {
 				assert.NoError(t, err)
 			}
 
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, withAccounts(nil))
 			itemUC.ignoreEvent = true
 
 			got, _, err := itemUC.FindBySchema(ctx, tc.args.schema, nil, nil, tc.args.pagination, tc.args.operator)
@@ -327,10 +325,10 @@ func TestItem_FindAllVersionsByID(t *testing.T) {
 	id1 := id.NewItemID()
 	i1 := item.New().ID(id1).Project(id.NewProjectID()).Schema(sid).Model(id.NewModelID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		}}
 	ctx := context.Background()
@@ -339,7 +337,7 @@ func TestItem_FindAllVersionsByID(t *testing.T) {
 	err := db.Item.Save(ctx, i1)
 	assert.NoError(t, err)
 
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 
 	// first version
@@ -388,10 +386,10 @@ func TestItem_Search(t *testing.T) {
 	id3 := id.NewItemID()
 	i3 := item.New().ID(id3).Schema(sid1).Model(mid).Project(pid).Fields([]*item.Field{f2}).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	u := user.New().NewID().Email("aaa@bbb.com").Workspace(wid).Name("foo").MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 	}
@@ -475,7 +473,7 @@ func TestItem_Search(t *testing.T) {
 				err := db.Item.Save(ctx, seed)
 				assert.Nil(t, err)
 			}
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, withAccounts(nil))
 			itemUC.ignoreEvent = true
 
 			got, _, err := itemUC.Search(ctx, schema.Package{}, tc.args.query, usecasex.CursorPagination{First: new(int64(10))}.Wrap(), tc.args.operator)
@@ -492,7 +490,7 @@ func TestItem_Search(t *testing.T) {
 
 func TestItem_IsItemReferenced(t *testing.T) {
 	r := []workspace.Role{workspace.RoleReader, workspace.RoleWriter}
-	w := accountdomain.NewWorkspaceID()
+	w := id.NewWorkspaceID()
 	prj := project.New().NewID().Workspace(w).RequestRoles(r).MustBuild()
 
 	sid1 := id.NewSchemaID()
@@ -518,14 +516,14 @@ func TestItem_IsItemReferenced(t *testing.T) {
 		Required:    true,
 	}
 	sf2 := schema.NewField(schema.NewReference(id.NewModelID(), sid1, fid1.Ref(), cf2).TypeProperty()).ID(fid2).Name("f").Unique(true).Key(id.RandomKey()).MustBuild()
-	s2 := schema.New().ID(sid2).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf2}).MustBuild()
+	s2 := schema.New().ID(sid2).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf2}).MustBuild()
 	m2 := model.New().NewID().Schema(s2.ID()).Key(id.RandomKey()).Project(s2.Project()).MustBuild()
 	fs2 := []*item.Field{item.NewField(sf2.ID(), value.TypeReference.Value(id.NewItemID()).AsMultiple(), nil)}
 	i2 := item.New().NewID().Schema(s2.ID()).Model(m2.ID()).Project(s2.Project()).Thread(id.NewThreadID().Ref()).Fields(fs2).Anonymous(true).MustBuild()
 
 	fid3 := id.NewFieldID()
 	sf3 := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).ID(fid3).Name("f").Unique(true).Key(id.RandomKey()).MustBuild()
-	s3 := schema.New().ID(sid2).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf3}).MustBuild()
+	s3 := schema.New().ID(sid2).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf3}).MustBuild()
 	m3 := model.New().NewID().Schema(s3.ID()).Key(id.RandomKey()).Project(s3.Project()).MustBuild()
 	fs3 := []*item.Field{item.NewField(sf3.ID(), value.TypeReference.Value(nil).AsMultiple(), nil)}
 	i3 := item.New().NewID().Schema(s3.ID()).Model(m3.ID()).Project(s3.Project()).Thread(id.NewThreadID().Ref()).Fields(fs3).Anonymous(true).MustBuild()
@@ -542,14 +540,14 @@ func TestItem_IsItemReferenced(t *testing.T) {
 	lo.Must0(db.Schema.Save(ctx, s3))
 	lo.Must0(db.Model.Save(ctx, m3))
 	lo.Must0(db.Item.Save(ctx, i3))
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
-			User:               accountdomain.NewUserID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{s1.Workspace()},
-			WritableWorkspaces: []accountdomain.WorkspaceID{s1.Workspace()},
+		AcOperator: &usecase.AccountOperator{
+			User:               id.NewUserID().Ref(),
+			ReadableWorkspaces: []id.WorkspaceID{s1.Workspace()},
+			WritableWorkspaces: []id.WorkspaceID{s1.Workspace()},
 		},
 		ReadableProjects: []id.ProjectID{prj.ID()},
 		WritableProjects: []id.ProjectID{prj.ID()},
@@ -584,7 +582,7 @@ func TestItem_IsItemReferenced(t *testing.T) {
 func TestItem_Create(t *testing.T) {
 	t.Parallel()
 
-	wID := accountdomain.NewWorkspaceID()
+	wID := id.NewWorkspaceID()
 	r := []workspace.Role{workspace.RoleReader, workspace.RoleWriter}
 	p := project.New().NewID().Workspace(wID).RequestRoles(r).MustBuild()
 	sf1 := schema.NewField(schema.NewText(new(10)).TypeProperty()).
@@ -623,10 +621,10 @@ func TestItem_Create(t *testing.T) {
 	}
 
 	validOperator := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
-			User:               accountdomain.NewUserID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{wID},
-			WritableWorkspaces: []accountdomain.WorkspaceID{wID},
+		AcOperator: &usecase.AccountOperator{
+			User:               id.NewUserID().Ref(),
+			ReadableWorkspaces: []id.WorkspaceID{wID},
+			WritableWorkspaces: []id.WorkspaceID{wID},
 		},
 		ReadableProjects: []id.ProjectID{p.ID()},
 		WritableProjects: []id.ProjectID{p.ID()},
@@ -654,14 +652,14 @@ func TestItem_Create(t *testing.T) {
 			name:     "invalid operator",
 			seed:     seeder(schema.FieldList{sf1, sf2, sf3}),
 			param:    validParam,
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{}},
 			wantErr:  interfaces.ErrInvalidOperator,
 		},
 		{
 			name:     "operation denied",
 			seed:     seeder(schema.FieldList{sf1, sf2, sf3}),
 			param:    validParam,
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: accountdomain.NewUserID().Ref()}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: id.NewUserID().Ref()}},
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 		{
@@ -913,7 +911,7 @@ func TestItem_Create(t *testing.T) {
 			db := memory.New()
 			tt.seed(t, ctx, db)
 
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, withAccounts(nil))
 			itemUC.ignoreEvent = true
 
 			got, err := itemUC.Create(ctx, tt.param, tt.operator)
@@ -937,14 +935,14 @@ func TestItem_Create(t *testing.T) {
 }
 
 func TestItem_Update(t *testing.T) {
-	uId := accountdomain.NewUserID().Ref()
+	uId := id.NewUserID().Ref()
 	prj := project.New().NewID().MustBuild()
 	sf := schema.NewField(schema.NewText(new(10)).TypeProperty()).NewID().Name("f").Unique(true).Key(id.RandomKey()).MustBuild()
-	s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf}).MustBuild()
+	s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf}).MustBuild()
 	m := model.New().NewID().Schema(s.ID()).Key(id.RandomKey()).Project(s.Project()).MustBuild()
 	i := item.New().NewID().User(*uId).Model(m.ID()).Project(s.Project()).Schema(s.ID()).Thread(id.NewThreadID().Ref()).MustBuild()
 	i2 := item.New().NewID().User(*uId).Model(m.ID()).Project(s.Project()).Schema(s.ID()).Thread(id.NewThreadID().Ref()).MustBuild()
-	i3 := item.New().NewID().User(accountdomain.NewUserID()).Model(m.ID()).Project(s.Project()).Schema(s.ID()).Thread(id.NewThreadID().Ref()).MustBuild()
+	i3 := item.New().NewID().User(id.NewUserID()).Model(m.ID()).Project(s.Project()).Schema(s.ID()).Thread(id.NewThreadID().Ref()).MustBuild()
 
 	ctx := context.Background()
 	db := memory.New()
@@ -954,10 +952,10 @@ func TestItem_Update(t *testing.T) {
 	lo.Must0(db.Item.Save(ctx, i))
 	lo.Must0(db.Item.Save(ctx, i2))
 	lo.Must0(db.Item.Save(ctx, i3))
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: uId,
 		},
 		ReadableProjects: []id.ProjectID{s.Project()},
@@ -994,7 +992,7 @@ func TestItem_Update(t *testing.T) {
 				Value: "xxx",
 			},
 		},
-	}, &usecase.Operator{AcOperator: &accountusecase.Operator{}})
+	}, &usecase.Operator{AcOperator: &usecase.AccountOperator{}})
 	assert.Equal(t, interfaces.ErrInvalidOperator, err)
 	assert.Nil(t, updated)
 	vi, _ = itemUC.FindByID(ctx, i.ID(), nil, op)
@@ -1136,12 +1134,12 @@ func TestItem_Update(t *testing.T) {
 func TestItem_Update_RequiredFieldValidation(t *testing.T) {
 	t.Parallel()
 
-	uID := accountdomain.NewUserID().Ref()
+	uID := id.NewUserID().Ref()
 	prj := project.New().NewID().MustBuild()
 
 	nameField := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Name("name").Required(true).Key(id.RandomKey()).MustBuild()
 	statusField := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Name("status").Required(true).Key(id.RandomKey()).MustBuild()
-	s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{nameField, statusField}).MustBuild()
+	s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{nameField, statusField}).MustBuild()
 	m := model.New().NewID().Schema(s.ID()).Key(id.RandomKey()).Project(s.Project()).MustBuild()
 
 	existing := item.New().NewID().User(*uID).Model(m.ID()).Project(s.Project()).Schema(s.ID()).
@@ -1156,11 +1154,11 @@ func TestItem_Update_RequiredFieldValidation(t *testing.T) {
 	lo.Must0(db.Schema.Save(ctx, s))
 	lo.Must0(db.Model.Save(ctx, m))
 	lo.Must0(db.Item.Save(ctx, existing))
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 
 	op := &usecase.Operator{
-		AcOperator:       &accountusecase.Operator{User: uID},
+		AcOperator:       &usecase.AccountOperator{User: uID},
 		WritableProjects: []id.ProjectID{s.Project()},
 	}
 
@@ -1210,7 +1208,7 @@ func TestItem_Create_GroupAndMetadataValidation(t *testing.T) {
 	t.Parallel()
 
 	prj := project.New().NewID().MustBuild()
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 
 	subtitleField := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Name("subtitle").Required(true).Key(id.RandomKey()).MustBuild()
 	groupSchema := schema.New().NewID().Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{subtitleField}).MustBuild()
@@ -1232,13 +1230,13 @@ func TestItem_Create_GroupAndMetadataValidation(t *testing.T) {
 	lo.Must0(db.Schema.Save(ctx, metaSchema))
 	lo.Must0(db.Group.Save(ctx, g))
 	lo.Must0(db.Model.Save(ctx, m))
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
-			User:               accountdomain.NewUserID().Ref(),
-			WritableWorkspaces: []accountdomain.WorkspaceID{s.Workspace()},
+		AcOperator: &usecase.AccountOperator{
+			User:               id.NewUserID().Ref(),
+			WritableWorkspaces: []id.WorkspaceID{s.Workspace()},
 		},
 		WritableProjects: []id.ProjectID{s.Project()},
 	}
@@ -1282,7 +1280,7 @@ func TestItem_CreateUpdate_ReportsAllErrors(t *testing.T) {
 	t.Parallel()
 
 	prj := project.New().NewID().MustBuild()
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 
 	maxCount := int64(100)
 	countField := schema.NewField(schema.MustNewInteger(nil, nil).TypeProperty()).NewID().Name("count").Key(id.NewKey("count")).MustBuild()
@@ -1297,7 +1295,7 @@ func TestItem_CreateUpdate_ReportsAllErrors(t *testing.T) {
 
 	s := schema.New().NewID().Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{countField, countsField, titleField, codeField, sectionField}).MustBuild()
 	m := model.New().NewID().Schema(s.ID()).Key(id.RandomKey()).Project(s.Project()).MustBuild()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	existing := item.New().NewID().Schema(s.ID()).Model(m.ID()).Project(prj.ID()).Fields([]*item.Field{
 		item.NewField(titleField.ID(), value.TypeText.Value("existing").AsMultiple(), nil),
 		item.NewField(codeField.ID(), value.TypeText.Value("dup").AsMultiple(), nil),
@@ -1311,13 +1309,13 @@ func TestItem_CreateUpdate_ReportsAllErrors(t *testing.T) {
 	lo.Must0(db.Group.Save(ctx, g))
 	lo.Must0(db.Model.Save(ctx, m))
 	lo.Must0(db.Item.Save(ctx, existing))
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               uid.Ref(),
-			WritableWorkspaces: []accountdomain.WorkspaceID{s.Workspace()},
+			WritableWorkspaces: []id.WorkspaceID{s.Workspace()},
 		},
 		WritableProjects: []id.ProjectID{s.Project()},
 	}
@@ -1399,7 +1397,7 @@ func TestItem_CreateUpdate_ReportsAllErrors(t *testing.T) {
 }
 
 func TestItem_Delete(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	s1 := schema.New().NewID().Workspace(wid).Project(pid).MustBuild()
@@ -1413,7 +1411,7 @@ func TestItem_Delete(t *testing.T) {
 	i3 := item.New().NewID().User(u.ID()).Schema(s1.ID()).Model(id.NewModelID()).Project(id.NewProjectID()).Thread(id.NewThreadID().Ref()).MustBuild()
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 		WritableProjects: id.ProjectIDList{i1.Project()},
@@ -1432,18 +1430,18 @@ func TestItem_Delete(t *testing.T) {
 	err = db.Item.Save(ctx, i3)
 	assert.NoError(t, err)
 
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 	err = itemUC.Delete(ctx, i1.ID(), *sp1, op)
 	assert.NoError(t, err)
 
 	// invalid operator
-	err = itemUC.Delete(ctx, i2.ID(), *sp2, &usecase.Operator{AcOperator: &accountusecase.Operator{}})
+	err = itemUC.Delete(ctx, i2.ID(), *sp2, &usecase.Operator{AcOperator: &usecase.AccountOperator{}})
 	assert.Equal(t, interfaces.ErrInvalidOperator, err)
 
 	// operation denied
 	err = itemUC.Delete(ctx, i3.ID(), *sp1, &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 	})
@@ -1451,7 +1449,7 @@ func TestItem_Delete(t *testing.T) {
 
 	// not found
 	err = itemUC.Delete(ctx, id.NewItemID(), *sp1, &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 	})
@@ -1467,7 +1465,7 @@ func TestItem_Delete(t *testing.T) {
 }
 
 func TestItem_BatchDelete(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	u := user.New().Name("test").NewID().Email("test@test.com").Workspace(wid).MustBuild()
 	integrationID := id.NewIntegrationID()
@@ -1485,7 +1483,7 @@ func TestItem_BatchDelete(t *testing.T) {
 	threadIDs := id.ThreadIDList{id.NewThreadID(), id.NewThreadID(), id.NewThreadID()}
 
 	validOp := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 		WritableProjects: id.ProjectIDList{pid},
@@ -1538,7 +1536,7 @@ func TestItem_BatchDelete(t *testing.T) {
 			schemaSeed: schema.List{s1, s2},
 			modelSeed:  model.List{m1, m2},
 			itemSeed:   item.List{i1, i2, i3, i4, i5, i1Integration},
-			op:         &usecase.Operator{AcOperator: &accountusecase.Operator{}},
+			op:         &usecase.Operator{AcOperator: &usecase.AccountOperator{}},
 			wantErr:    interfaces.ErrInvalidOperator,
 			wantSp:     *schema.NewPackage(s1, nil, nil, nil),
 			wantIDs:    id.ItemIDList{i1.ID()},
@@ -1826,7 +1824,7 @@ func TestItem_BatchDelete(t *testing.T) {
 				assert.NoError(t, err)
 			}
 
-			itemUC := NewItem(db, nil)
+			itemUC := NewItem(db, withAccounts(nil))
 			itemUC.ignoreEvent = true
 
 			result, err := itemUC.BatchDelete(ctx, tt.wantIDs, tt.wantSp, tt.op)
@@ -1862,7 +1860,7 @@ func TestItem_BatchDelete_TwoWayReference(t *testing.T) {
 	db := memory.New()
 
 	// Create workspace, project, user
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 
 	u := user.New().NewID().Name("test").Email("test@example.com").Workspace(wid).MustBuild()
@@ -1905,7 +1903,6 @@ func TestItem_BatchDelete_TwoWayReference(t *testing.T) {
 	i2 := item.New().ID(iid2).User(u.ID()).Schema(sid2).Model(mid2).Project(pid).Thread(id.NewThreadID().Ref()).Fields([]*item.Field{field2}).MustBuild()
 
 	// Save to database
-	assert.NoError(t, db.User.Save(ctx, u))
 	assert.NoError(t, db.Schema.Save(ctx, s1))
 	assert.NoError(t, db.Schema.Save(ctx, s2))
 	assert.NoError(t, db.Model.Save(ctx, m1))
@@ -1915,7 +1912,7 @@ func TestItem_BatchDelete_TwoWayReference(t *testing.T) {
 
 	// Create operator
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
 			OwningWorkspaces:   id.WorkspaceIDList{wid},
 			ReadableWorkspaces: id.WorkspaceIDList{wid},
@@ -1923,7 +1920,7 @@ func TestItem_BatchDelete_TwoWayReference(t *testing.T) {
 		},
 	}
 
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itemUC.ignoreEvent = true
 
 	// Verify initial state: both items reference each other
@@ -1985,9 +1982,9 @@ func TestWorkFlow(t *testing.T) {
 	now := util.Now()
 	defer util.MockNow(now)()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	prj := project.New().NewID().Workspace(wid).MustBuild()
-	s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).MustBuild()
+	s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(prj.ID()).MustBuild()
 	m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
 	i := item.New().NewID().Schema(s.ID()).Model(m.ID()).Project(prj.ID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
@@ -2010,20 +2007,20 @@ func TestWorkFlow(t *testing.T) {
 		NewID().
 		Workspace(wid).
 		Project(prj.ID()).
-		Reviewers(accountdomain.UserIDList{u.ID()}).
-		CreatedBy(accountdomain.NewUserID()).
+		Reviewers(id.UserIDList{u.ID()}).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{ri}).
 		Title("foo").
 		MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:             new(u.ID()),
 			OwningWorkspaces: id.WorkspaceIDList{wid},
 		},
 	}
 
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 
 	status, err := itemUC.ItemStatus(ctx, id.ItemIDList{i.ID()}, op)
 	assert.NoError(t, err)
@@ -2036,7 +2033,7 @@ func TestWorkFlow(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, map[id.ItemID]item.Status{i.ID(): item.StatusReview}, status)
 
-	requestUC := NewRequest(db, nil)
+	requestUC := NewRequest(db, withAccounts(nil))
 	_, err = requestUC.Approve(ctx, req1.ID(), op)
 	assert.NoError(t, err)
 
@@ -2045,14 +2042,14 @@ func TestWorkFlow(t *testing.T) {
 	assert.Equal(t, map[id.ItemID]item.Status{i.ID(): item.StatusPublic}, status)
 
 	_, err = itemUC.Unpublish(ctx, id.ItemIDList{i.ID()}, &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
 			ReadableWorkspaces: id.WorkspaceIDList{wid},
 		},
 	})
 	assert.Equal(t, err, interfaces.ErrInvalidOperator)
 
-	_, err = itemUC.Unpublish(ctx, id.ItemIDList{i.ID()}, &usecase.Operator{AcOperator: &accountusecase.Operator{}})
+	_, err = itemUC.Unpublish(ctx, id.ItemIDList{i.ID()}, &usecase.Operator{AcOperator: &usecase.AccountOperator{}})
 	assert.Equal(t, err, interfaces.ErrInvalidOperator)
 
 	_, err = itemUC.Unpublish(ctx, id.ItemIDList{i.ID()}, op)
@@ -2064,14 +2061,14 @@ func TestWorkFlow(t *testing.T) {
 
 	// Publish Item
 	_, err = itemUC.Publish(ctx, id.ItemIDList{i.ID()}, &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
 			ReadableWorkspaces: id.WorkspaceIDList{wid},
 		},
 	})
 	assert.Equal(t, err, interfaces.ErrInvalidOperator)
 
-	_, err = itemUC.Publish(ctx, id.ItemIDList{i.ID()}, &usecase.Operator{AcOperator: &accountusecase.Operator{}})
+	_, err = itemUC.Publish(ctx, id.ItemIDList{i.ID()}, &usecase.Operator{AcOperator: &usecase.AccountOperator{}})
 	assert.Equal(t, err, interfaces.ErrInvalidOperator)
 
 	_, err = itemUC.Publish(ctx, id.ItemIDList{i.ID()}, op)
@@ -2109,7 +2106,7 @@ const (
 func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *gateway.Container, *recordingTaskRunner, id.ItemIDList, *usecase.Operator) {
 	t.Helper()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	prj := project.New().NewID().Workspace(wid).MustBuild()
 	s := schema.New().NewID().Workspace(wid).Project(prj.ID()).MustBuild()
 	m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
@@ -2120,14 +2117,15 @@ func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *g
 		Url(lo.Must(url.Parse("https://example.com"))).Active(true).
 		Trigger(integration.WebhookTrigger{event.ItemPublish: true, event.ItemUnpublish: true}).MustBuild()
 	in := integration.New().NewID().Developer(u.ID()).Name("in").Webhook([]*integration.Webhook{wh}).MustBuild()
-	ws := workspace.New().ID(wid).MustBuild()
-	require.NoError(t, ws.Members().AddIntegration(lo.Must(accountdomain.IntegrationIDFrom(in.ID().String())), workspace.RoleOwner, u.ID()))
+	ws := workspace.New().ID(wid).Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+		in.ID(): {Role: workspace.RoleOwner, Active: true, InvitedBy: u.ID()},
+	}).MustBuild()
 
 	ctx := context.Background()
 	db := memory.New()
 	events := &recordingTaskRunner{}
-	gw := &gateway.Container{TaskRunner: events}
-	require.NoError(t, db.Workspace.Save(ctx, ws))
+	gw := withAccounts(&gateway.Container{TaskRunner: events})
+	require.NoError(t, accounts(gw).SaveWorkspaces(ctx, ws))
 	require.NoError(t, db.Integration.Save(ctx, in))
 	require.NoError(t, db.Project.Save(ctx, prj))
 	require.NoError(t, db.Schema.Save(ctx, s))
@@ -2151,7 +2149,7 @@ func setupPublishItems(t *testing.T, states []publishState) (*repo.Container, *g
 	}
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:             lo.ToPtr(u.ID()),
 			OwningWorkspaces: id.WorkspaceIDList{wid},
 		},
@@ -2218,6 +2216,107 @@ func TestItem_Publish(t *testing.T) {
 	}
 }
 
+// setupPublishItemsInWorkspaces creates a draft item in two projects of workspace A and one in workspace B.
+// The operator is a writer in A and only a reader in B.
+func setupPublishItemsInWorkspaces(t *testing.T) (*repo.Container, *gateway.Container, *recordingTaskRunner, map[string]id.ItemID, *usecase.Operator) {
+	t.Helper()
+
+	ctx := context.Background()
+	db := memory.New()
+	events := &recordingTaskRunner{}
+	gw := withAccounts(&gateway.Container{TaskRunner: events})
+	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").MustBuild()
+
+	newWorkspace := func() id.WorkspaceID {
+		wh := integration.NewWebhookBuilder().NewID().Name("wh").
+			Url(lo.Must(url.Parse("https://example.com"))).Active(true).
+			Trigger(integration.WebhookTrigger{event.ItemPublish: true}).MustBuild()
+		in := integration.New().NewID().Developer(u.ID()).Name("in").Webhook([]*integration.Webhook{wh}).MustBuild()
+		ws := workspace.New().NewID().Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			in.ID(): {Role: workspace.RoleOwner, Active: true, InvitedBy: u.ID()},
+		}).MustBuild()
+		require.NoError(t, accounts(gw).SaveWorkspaces(ctx, ws))
+		require.NoError(t, db.Integration.Save(ctx, in))
+		return ws.ID()
+	}
+	newDraftItem := func(wid id.WorkspaceID) id.ItemID {
+		prj := project.New().NewID().Workspace(wid).MustBuild()
+		s := schema.New().NewID().Workspace(wid).Project(prj.ID()).MustBuild()
+		m := model.New().NewID().Project(prj.ID()).Schema(s.ID()).RandomKey().MustBuild()
+		it := item.New().NewID().Schema(s.ID()).Model(m.ID()).Project(prj.ID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
+		require.NoError(t, db.Project.Save(ctx, prj))
+		require.NoError(t, db.Schema.Save(ctx, s))
+		require.NoError(t, db.Model.Save(ctx, m))
+		require.NoError(t, db.Item.Save(ctx, it))
+		return it.ID()
+	}
+
+	wsA, wsB := newWorkspace(), newWorkspace()
+	items := map[string]id.ItemID{
+		"A1": newDraftItem(wsA),
+		"A2": newDraftItem(wsA),
+		"B":  newDraftItem(wsB),
+	}
+
+	op := &usecase.Operator{
+		AcOperator: &usecase.AccountOperator{
+			User:               lo.ToPtr(u.ID()),
+			WritableWorkspaces: id.WorkspaceIDList{wsA},
+			ReadableWorkspaces: id.WorkspaceIDList{wsB},
+		},
+	}
+	return db, gw, events, items, op
+}
+
+func TestItem_Publish_Workspaces(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		items      []string
+		wantErr    error
+		wantEvents int
+	}{
+		{name: "two projects in one workspace", items: []string{"A1", "A2"}, wantEvents: 2},
+		{name: "writable workspace item first", items: []string{"A1", "B"}, wantErr: interfaces.ErrItemsShouldBeOnSameWorkspace},
+		{name: "readable workspace item first", items: []string{"B", "A1"}, wantErr: interfaces.ErrItemsShouldBeOnSameWorkspace},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Arrange
+			ctx := context.Background()
+			db, gw, events, items, op := setupPublishItemsInWorkspaces(t)
+			ids := id.ItemIDList(lo.Map(tt.items, func(k string, _ int) id.ItemID { return items[k] }))
+			itemUC := NewItem(db, gw)
+
+			// Act
+			res, err := itemUC.Publish(ctx, ids, op)
+
+			// Assert
+			assert.Len(t, events.saved, tt.wantEvents)
+			if tt.wantErr != nil {
+				assert.Nil(t, res)
+				assert.Equal(t, tt.wantErr, err)
+
+				// the whole call is refused: no item is published
+				published, err := db.Item.FindByIDs(ctx, ids, version.Public.Ref())
+				require.NoError(t, err)
+				assert.Empty(t, published)
+				return
+			}
+			require.NoError(t, err)
+
+			assert.ElementsMatch(t, ids, res.Unwrap().IDs())
+			for _, v := range res {
+				assert.True(t, v.Refs().Has(version.Public))
+			}
+		})
+	}
+}
+
 func TestItem_Unpublish(t *testing.T) {
 	t.Parallel()
 
@@ -2279,7 +2378,7 @@ func TestItem_Unpublish(t *testing.T) {
 
 //func TestItem_ItemsAsCSV(t *testing.T) {
 //	r := []workspace.Role{workspace.RoleReader, workspace.RoleWriter}
-//	w := accountdomain.NewWorkspaceID()
+//	w := id.NewWorkspaceID()
 //	prj := project.New().NewID().Workspace(w).RequestRoles(r).MustBuild()
 //
 //	gst := schema.GeometryObjectSupportedTypeList{schema.GeometryObjectSupportedTypePoint, schema.GeometryObjectSupportedTypeLineString}
@@ -2301,7 +2400,7 @@ func TestItem_Unpublish(t *testing.T) {
 //	sid2 := id.NewSchemaID()
 //	fid2 := id.NewFieldID()
 //	sf2 := schema.NewField(schema.NewGeometryEditor(gest).TypeProperty()).NewID().Name("geo2").Key(id.RandomKey()).ID(fid2).MustBuild()
-//	s2 := schema.New().ID(sid2).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf2}).MustBuild()
+//	s2 := schema.New().ID(sid2).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf2}).MustBuild()
 //	m2 := model.New().NewID().Schema(s2.ID()).Key(id.RandomKey()).Project(s2.Project()).MustBuild()
 //	fi2 := item.NewField(sf2.ID(), value.TypeGeometryEditor.Value("{\"coordinates\": [[[  ],[138.90306434425662,36.33622175736386],[138.67187898370287,36.33622175736386],[138.67187898370287,36.11737907906834],[138.90306434425662,36.11737907906834]]],\"type\": \"Polygon\"}").AsMultiple(), nil)
 //	fs2 := []*item.Field{fi2}
@@ -2313,7 +2412,7 @@ func TestItem_Unpublish(t *testing.T) {
 //	in4, _ := schema.NewInteger(lo.ToPtr(int64(1)), lo.ToPtr(int64(100)))
 //	tp4 := in4.TypeProperty()
 //	sf3 := schema.NewField(tp4).NewID().Name("age").Key(id.RandomKey()).ID(fid3).MustBuild()
-//	s3 := schema.New().ID(sid2).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf3}).MustBuild()
+//	s3 := schema.New().ID(sid2).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf3}).MustBuild()
 //	m3 := model.New().NewID().Schema(s3.ID()).Key(id.RandomKey()).Project(s3.Project()).MustBuild()
 //	fs3 := []*item.Field{item.NewField(sf3.ID(), value.TypeReference.Value(nil).AsMultiple(), nil)}
 //	i3 := item.New().NewID().Schema(s3.ID()).Model(m3.ID()).Project(s3.Project()).Thread(id.NewThreadID().Ref()).Fields(fs3).MustBuild()
@@ -2322,16 +2421,16 @@ func TestItem_Unpublish(t *testing.T) {
 //	page1 := 1
 //	perPage1 := 10
 //
-//	wid := accountdomain.NewWorkspaceID()
+//	wid := id.NewWorkspaceID()
 //	u := user.New().NewID().Email("aaa@bbb.com").Workspace(wid).Name("foo").MustBuild()
 //	op := &usecase.Operator{
-//		AcOperator: &accountusecase.Operator{
+//		AcOperator: &usecase.AccountOperator{
 //			User: lo.ToPtr(u.ID()),
 //		},
 //	}
 //
 //	opUserNil := &usecase.Operator{
-//		AcOperator: &accountusecase.Operator{},
+//		AcOperator: &usecase.AccountOperator{},
 //	}
 //	ctx := context.Background()
 //
@@ -2427,7 +2526,7 @@ func TestItem_Unpublish(t *testing.T) {
 //				err := db.Model.Save(ctx, tt.seedModels)
 //				assert.NoError(t, err)
 //			}
-//			itemUC := NewItem(db, nil)
+//			itemUC := NewItem(db, withAccounts(nil))
 //			itemUC.ignoreEvent = true
 //
 //			pr, err := itemUC.ItemsAsCSV(ctx, tt.args.schemaPackage, tt.args.page, tt.args.perPage, tt.args.op)
@@ -2445,7 +2544,7 @@ func TestItem_Unpublish(t *testing.T) {
 
 //func TestItem_ItemsAsGeoJSON(t *testing.T) {
 //	r := []workspace.Role{workspace.RoleReader, workspace.RoleWriter}
-//	w := accountdomain.NewWorkspaceID()
+//	w := id.NewWorkspaceID()
 //	prj := project.New().NewID().Workspace(w).RequestRoles(r).MustBuild()
 //
 //	gst := schema.GeometryObjectSupportedTypeList{schema.GeometryObjectSupportedTypePoint, schema.GeometryObjectSupportedTypeLineString}
@@ -2471,7 +2570,7 @@ func TestItem_Unpublish(t *testing.T) {
 //	sid2 := id.NewSchemaID()
 //	fid2 := id.NewFieldID()
 //	sf2 := schema.NewField(schema.NewGeometryEditor(gest).TypeProperty()).NewID().Name("geo2").Key(id.RandomKey()).ID(fid2).MustBuild()
-//	s2 := schema.New().ID(sid2).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf2}).MustBuild()
+//	s2 := schema.New().ID(sid2).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf2}).MustBuild()
 //	sp2 := schema.NewPackage(s2, nil, nil, nil)
 //	m2 := model.New().NewID().Schema(s2.ID()).Key(id.RandomKey()).Project(s2.Project()).MustBuild()
 //	fi2 := item.NewField(sf2.ID(), value.TypeGeometryEditor.Value("{\"coordinates\": [[[138.90306434425662,36.11737907906834],[138.90306434425662,36.33622175736386],[138.67187898370287,36.33622175736386],[138.67187898370287,36.11737907906834],[138.90306434425662,36.11737907906834]]],\"type\": \"Polygon\"}").AsMultiple(), nil)
@@ -2487,7 +2586,7 @@ func TestItem_Unpublish(t *testing.T) {
 //	in4, _ := schema.NewInteger(lo.ToPtr(int64(1)), lo.ToPtr(int64(100)))
 //	tp4 := in4.TypeProperty()
 //	sf3 := schema.NewField(tp4).NewID().Name("age").Key(id.RandomKey()).ID(fid3).MustBuild()
-//	s3 := schema.New().ID(sid2).Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf3}).MustBuild()
+//	s3 := schema.New().ID(sid2).Workspace(id.NewWorkspaceID()).Project(prj.ID()).Fields(schema.FieldList{sf3}).MustBuild()
 //	sp3 := schema.NewPackage(s3, nil, nil, nil)
 //	m3 := model.New().NewID().Schema(s3.ID()).Key(id.RandomKey()).Project(s3.Project()).MustBuild()
 //	fs3 := []*item.Field{item.NewField(sf3.ID(), value.TypeReference.Value(nil).AsMultiple(), nil)}
@@ -2496,16 +2595,16 @@ func TestItem_Unpublish(t *testing.T) {
 //	page1 := 1
 //	perPage1 := 10
 //
-//	wid := accountdomain.NewWorkspaceID()
+//	wid := id.NewWorkspaceID()
 //	u := user.New().NewID().Email("aaa@bbb.com").Workspace(wid).Name("foo").MustBuild()
 //	op := &usecase.Operator{
-//		AcOperator: &accountusecase.Operator{
+//		AcOperator: &usecase.AccountOperator{
 //			User: lo.ToPtr(u.ID()),
 //		},
 //	}
 //
 //	opUserNil := &usecase.Operator{
-//		AcOperator: &accountusecase.Operator{},
+//		AcOperator: &usecase.AccountOperator{},
 //	}
 //
 //	type args struct {
@@ -2605,7 +2704,7 @@ func TestItem_Unpublish(t *testing.T) {
 //				err := db.Model.Save(ctx, tt.seedModels.Clone())
 //				assert.NoError(t, err)
 //			}
-//			itemUC := NewItem(db, nil)
+//			itemUC := NewItem(db, withAccounts(nil))
 //			itemUC.ignoreEvent = true
 //			result, err := itemUC.ItemsAsGeoJSON(ctx, tt.args.schemaPackage, tt.args.page, tt.args.perPage, tt.args.op)
 //

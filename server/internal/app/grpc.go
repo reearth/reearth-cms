@@ -7,19 +7,23 @@ import (
 	"strings"
 	"time"
 
+	"github.com/reearth/reearth-cms/server/pkg/user"
+
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/adapter/internalapi"
 	pb "github.com/reearth/reearth-cms/server/internal/adapter/internalapi/schemas/internalapi/v1"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interactor"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/idx"
 	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/rerror"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"golang.org/x/text/language"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
+
+var errUnauthorized = status.Error(codes.Unauthenticated, "unauthorized")
 
 func initGrpc(appCtx *ApplicationContext) *grpc.Server {
 	if appCtx == nil || appCtx.Config == nil {
@@ -27,6 +31,7 @@ func initGrpc(appCtx *ApplicationContext) *grpc.Server {
 	}
 
 	ui := grpc.ChainUnaryInterceptor(
+		unaryErrorInterceptor(),
 		unaryLogInterceptor(appCtx),
 		unaryAuthInterceptor(appCtx),
 		unaryAttachOperatorInterceptor(appCtx),
@@ -71,18 +76,18 @@ func unaryAuthInterceptor(appCtx *ApplicationContext) grpc.UnaryServerIntercepto
 		md, ok := metadata.FromIncomingContext(ctx)
 		if !ok {
 			log.Errorf("unaryAuthInterceptor: no metadata found")
-			return nil, errors.New("unauthorized")
+			return nil, errUnauthorized
 		}
 
 		token := tokenFromGrpcMetadata(md)
 		if token == "" {
 			log.Errorf("unaryAuthInterceptor: no token found")
-			return nil, errors.New("unauthorized")
+			return nil, errUnauthorized
 		}
 
 		if token != appCtx.Config.InternalApi.Token {
 			log.Errorf("unaryAuthInterceptor: invalid token")
-			return nil, errors.New("unauthorized")
+			return nil, errUnauthorized
 		}
 
 		return handler(ctx, req)
@@ -94,12 +99,12 @@ func unaryAttachOperatorInterceptor(appCtx *ApplicationContext) grpc.UnaryServer
 		md, ok := metadata.FromIncomingContext(ctx)
 		if !ok {
 			log.Errorf("unaryAttachOperatorInterceptor: no metadata found")
-			return nil, errors.New("unauthorized")
+			return nil, errUnauthorized
 		}
 
 		userID := userIdFromGrpcMetadata(md)
 		if !userID.IsEmpty() {
-			u, err := appCtx.AcRepos.User.FindByID(ctx, userID)
+			u, err := appCtx.Gateways.Accounts.FindUserByID(ctx, userID)
 			if errors.Is(err, rerror.ErrNotFound) {
 				return handler(ctx, req)
 			}
@@ -122,16 +127,15 @@ func unaryAttachOperatorInterceptor(appCtx *ApplicationContext) grpc.UnaryServer
 
 func unaryAttachUsecaseInterceptor(appCtx *ApplicationContext) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-		if appCtx == nil || appCtx.Repos == nil || appCtx.AcRepos == nil || appCtx.Gateways == nil || appCtx.AcGateways == nil {
-			return nil, errors.New("internal error")
+		if appCtx == nil || appCtx.Repos == nil || appCtx.Gateways == nil || appCtx.Gateways.Accounts == nil {
+			return nil, status.Error(codes.Internal, "internal error")
 		}
 
-		r, ar, g, ag := appCtx.Repos, appCtx.AcRepos, appCtx.Gateways, appCtx.AcGateways
+		r, g := appCtx.Repos, appCtx.Gateways
 		// TODO: use operator-filtered repos once filtering supports internal API usecases
-		uc := interactor.New(r, g, ar, ag, interactor.ContainerConfig{})
+		uc := interactor.New(r, g)
 		ctx = adapter.AttachUsecases(ctx, &uc)
 		ctx = adapter.AttachGateways(ctx, g)
-		ctx = adapter.AttachAcRepos(ctx, ar)
 
 		return handler(ctx, req)
 	}
@@ -154,15 +158,15 @@ func tokenFromGrpcMetadata(md metadata.MD) string {
 	return token
 }
 
-func userIdFromGrpcMetadata(md metadata.MD) idx.ID[accountdomain.User] {
+func userIdFromGrpcMetadata(md metadata.MD) user.ID {
 	if len(md["user-id"]) < 1 {
-		return idx.ID[accountdomain.User]{}
+		return user.ID{}
 	}
 
-	userID, err := accountdomain.UserIDFrom(md["user-id"][0])
+	userID, err := user.IDFrom(md["user-id"][0])
 	if err != nil {
 		log.Errorf("unaryAttachOperatorInterceptor: invalid user id")
-		return idx.ID[accountdomain.User]{}
+		return user.ID{}
 	}
 	return userID
 }

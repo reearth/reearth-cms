@@ -6,7 +6,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -32,7 +31,7 @@ func TestRequest_SetItems(t *testing.T) {
 
 func TestRequest_SetReviewers(t *testing.T) {
 	req := &Request{}
-	reviewers := accountdomain.UserIDList{accountdomain.NewUserID()}
+	reviewers := id.UserIDList{id.NewUserID()}
 	req.SetReviewers(reviewers)
 	assert.Equal(t, reviewers, req.Reviewers())
 }
@@ -64,9 +63,9 @@ func TestRequest_SetState1(t *testing.T) {
 
 	req1 := New().
 		NewID().
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Project(id.NewProjectID()).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(ItemList{item}).
 		Title("foo").
@@ -74,9 +73,9 @@ func TestRequest_SetState1(t *testing.T) {
 
 	req2 := New().
 		NewID().
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Project(id.NewProjectID()).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(ItemList{item}).
 		Title("hoge").
@@ -112,9 +111,9 @@ func TestRequest_UpdatedAt(t *testing.T) {
 func TestRequest_Clone(t *testing.T) {
 	now := time.Now()
 	item, _ := NewItemWithVersion(id.NewItemID(), version.New().OrRef())
-	r := New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).
-		CreatedBy(accountdomain.NewUserID()).Items(ItemList{item}).Title("title").Description("desc").
-		Reviewers(accountdomain.UserIDList{accountdomain.NewUserID()}).State(StateApproved).
+	r := New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).
+		CreatedBy(id.NewUserID()).Items(ItemList{item}).Title("title").Description("desc").
+		Reviewers(id.UserIDList{id.NewUserID()}).State(StateApproved).
 		UpdatedAt(now).ApprovedAt(&now).ClosedAt(&now).Thread(id.NewThreadID().Ref()).MustBuild()
 
 	got := r.Clone()
@@ -127,7 +126,7 @@ func TestRequest_Clone(t *testing.T) {
 
 	// changes to the clone must not reach the original
 	got.items[0].SetPointer(version.Latest.OrVersion())
-	got.reviewers[0] = accountdomain.NewUserID()
+	got.reviewers[0] = id.NewUserID()
 	assert.Equal(t, item.Pointer(), r.items[0].Pointer())
 	assert.NotEqual(t, got.reviewers, r.reviewers)
 

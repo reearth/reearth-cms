@@ -11,27 +11,15 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/operator"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/task"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase/accountgateway"
-	"github.com/reearth/reearthx/account/accountusecase/accountinteractor"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/util"
 )
 
-type ContainerConfig struct {
-	SignupSecret    string
-	AuthSrvUIDomain string
-}
-
-func New(r *repo.Container, g *gateway.Container,
-	ar *accountrepo.Container, ag *accountgateway.Container,
-	config ContainerConfig) interfaces.Container {
+func New(r *repo.Container, g *gateway.Container) interfaces.Container {
 	return interfaces.Container{
 		Asset:             NewAsset(r, g),
-		Workspace:         accountinteractor.NewWorkspace(ar, nil),
-		User:              accountinteractor.NewMultiUser(ar, ag, config.SignupSecret, config.AuthSrvUIDomain, ar.Users),
+		Workspace:         NewWorkspace(g),
+		User:              NewUser(g),
 		Project:           NewProject(r, g),
 		Item:              NewItem(r, g),
 		View:              NewView(r, g),
@@ -48,7 +36,7 @@ func New(r *repo.Container, g *gateway.Container,
 
 type Event struct {
 	Project       *project.Project
-	Workspace     accountdomain.WorkspaceID
+	Workspace     id.WorkspaceID
 	Type          event.Type
 	Operator      operator.Operator
 	Object        any
@@ -102,19 +90,12 @@ func webhooks(ctx context.Context, r *repo.Container, g *gateway.Container, el [
 
 	// all events are assumed to have the same workspace
 	wId := el[0].Workspace
-	ws, err := r.Workspace.FindByID(ctx, wId)
+	ws, err := g.Accounts.FindWorkspaceByID(ctx, wId)
 	if err != nil {
 		return err
 	}
 
-	iIds, err := util.TryMap(ws.Members().IntegrationIDs(), func(iid workspace.IntegrationID) (id.IntegrationID, error) {
-		return id.IntegrationIDFrom(iid.String())
-	})
-	if err != nil {
-		return err
-	}
-
-	integrations, err := r.Integration.FindByIDs(ctx, iIds)
+	integrations, err := r.Integration.FindByIDs(ctx, ws.IntegrationIDs())
 	if err != nil {
 		return err
 	}

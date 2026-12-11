@@ -9,7 +9,7 @@ import (
 	"github.com/reearth/reearth-accounts/server/pkg/gqlclient/cerbos"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/log"
 	"golang.org/x/sync/errgroup"
 )

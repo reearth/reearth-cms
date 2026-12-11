@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
+
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/fs"
@@ -16,10 +19,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/mongo"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountinfrastructure/accountmemory"
-	"github.com/reearth/reearthx/account/accountinfrastructure/accountmongo"
-	"github.com/reearth/reearthx/account/accountusecase/accountgateway"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/mailer"
 	"github.com/reearth/reearthx/mongox/mongotest"
@@ -40,7 +39,32 @@ func TestMain(m *testing.M) {
 	m.Run()
 }
 
-func startServer(t *testing.T, cfg *app.Config, repos *repo.Container, accountrepos *accountrepo.Container, gateway *gateway.Container, accountgateway *accountgateway.Container) *httpexpect.Expect {
+// newRepos returns the CMS repositories and the accounts store of a test
+// server, in MongoDB or in memory.
+func newRepos(t *testing.T, cfg *app.Config, useMongo bool) (*repo.Container, *accounttest.Store) {
+	t.Helper()
+	ctx := context.Background()
+	accountConfig := account.ReearthxConfig{
+		SignupSecret:    cfg.SignupSecret,
+		AuthSrvUIDomain: cfg.Host_Web,
+		Mailer:          mailer.New(ctx, &mailer.Config{}),
+	}
+	if !useMongo {
+		t.Logf("test: new in-memory db created")
+		return memory.New(), accounttest.NewMemory(accountConfig)
+	}
+	db := mongotest.Connect(t)(t)
+	t.Logf("test: new mongo db created with name: %v", db.Name())
+	accounts := lo.Must(accounttest.NewMongo(ctx, db.Client(), db.Name(), accountConfig))
+	return lo.Must(mongo.NewWithDB(ctx, db, false)), accounts
+}
+
+// accounts returns the accounts store of a test server, for seeders to save users and workspaces.
+func accounts(g *gateway.Container) *accounttest.Store {
+	return g.Accounts.(*accounttest.Store)
+}
+
+func startServer(t *testing.T, cfg *app.Config, repos *repo.Container, gateway *gateway.Container) *httpexpect.Expect {
 	t.Helper()
 
 	if testing.Short() {
@@ -51,12 +75,10 @@ func startServer(t *testing.T, cfg *app.Config, repos *repo.Container, accountre
 
 	cfg.Server.Active = true
 	srv := app.NewServer(ctx, &app.ApplicationContext{
-		Config:     cfg,
-		Repos:      repos,
-		AcRepos:    accountrepos,
-		Gateways:   gateway,
-		AcGateways: accountgateway,
-		Debug:      true,
+		Config:   cfg,
+		Repos:    repos,
+		Gateways: gateway,
+		Debug:    true,
 	})
 
 	l1, err := net.Listen("tcp", "127.0.0.1:0")
@@ -114,22 +136,12 @@ func startServer(t *testing.T, cfg *app.Config, repos *repo.Container, accountre
 	return httpexpect.Default(t, "http://"+l1.Addr().String())
 }
 
-func StartServerWithRepos(t *testing.T, cfg *app.Config, useMongo bool, seeder Seeder) (*httpexpect.Expect, *repo.Container, *accountrepo.Container) {
+func StartServerWithRepos(t *testing.T, cfg *app.Config, useMongo bool, seeder Seeder) (*httpexpect.Expect, *repo.Container, *accounttest.Store) {
 	t.Helper()
 
 	ctx := context.Background()
 
-	var repos *repo.Container
-	var accountRepos *accountrepo.Container
-	if useMongo {
-		db := mongotest.Connect(t)(t)
-		t.Logf("test: new db created with name: %v", db.Name())
-		accountRepos = lo.Must(accountmongo.New(ctx, db.Client(), db.Name(), false, false, nil))
-		repos = lo.Must(mongo.NewWithDB(ctx, db, false, accountRepos))
-	} else {
-		repos = memory.New()
-		accountRepos = accountmemory.New()
-	}
+	repos, accountStore := newRepos(t, cfg, useMongo)
 
 	if cfg.AssetBaseURL == "" {
 		cfg.AssetBaseURL = "https://example.com"
@@ -145,9 +157,7 @@ func StartServerWithRepos(t *testing.T, cfg *app.Config, useMongo bool, seeder S
 	gateway := &gateway.Container{
 		File:      f,
 		JobPubSub: memory.NewJobPubSub(),
-	}
-	accountGateways := &accountgateway.Container{
-		Mailer: mailer.New(ctx, &mailer.Config{}),
+		Accounts:  accountStore,
 	}
 
 	if seeder != nil {
@@ -156,7 +166,7 @@ func StartServerWithRepos(t *testing.T, cfg *app.Config, useMongo bool, seeder S
 		}
 	}
 
-	return startServer(t, cfg, repos, accountRepos, gateway, accountGateways), repos, accountRepos
+	return startServer(t, cfg, repos, gateway), repos, accountStore
 }
 
 func StartServer(t *testing.T, cfg *app.Config, useMongo bool, seeder Seeder) *httpexpect.Expect {
@@ -169,17 +179,7 @@ func StartServerWithGateway(t *testing.T, cfg *app.Config, useMongo bool, seeder
 
 	ctx := context.Background()
 
-	var repos *repo.Container
-	var accountRepos *accountrepo.Container
-	if useMongo {
-		db := mongotest.Connect(t)(t)
-		t.Logf("test: new db created with name: %v", db.Name())
-		accountRepos = lo.Must(accountmongo.New(ctx, db.Client(), db.Name(), false, false, nil))
-		repos = lo.Must(mongo.NewWithDB(ctx, db, false, accountRepos))
-	} else {
-		repos = memory.New()
-		accountRepos = accountmemory.New()
-	}
+	repos, accountStore := newRepos(t, cfg, useMongo)
 
 	if cfg.AssetBaseURL == "" {
 		cfg.AssetBaseURL = "https://example.com"
@@ -195,9 +195,7 @@ func StartServerWithGateway(t *testing.T, cfg *app.Config, useMongo bool, seeder
 	gw := &gateway.Container{
 		File:      f,
 		JobPubSub: memory.NewJobPubSub(),
-	}
-	accountGateways := &accountgateway.Container{
-		Mailer: mailer.New(ctx, &mailer.Config{}),
+		Accounts:  accountStore,
 	}
 
 	if seeder != nil {
@@ -206,7 +204,7 @@ func StartServerWithGateway(t *testing.T, cfg *app.Config, useMongo bool, seeder
 		}
 	}
 
-	return startServer(t, cfg, repos, accountRepos, gw, accountGateways), gw
+	return startServer(t, cfg, repos, gw), gw
 }
 
 // StartServerAndGetURL starts the server and returns both httpexpect and the server URL
@@ -215,17 +213,7 @@ func StartServerAndGetURL(t *testing.T, cfg *app.Config, useMongo bool, seeder S
 
 	ctx := context.Background()
 
-	var repos *repo.Container
-	var accountRepos *accountrepo.Container
-	if useMongo {
-		db := mongotest.Connect(t)(t)
-		t.Logf("test: new db created with name: %v", db.Name())
-		accountRepos = lo.Must(accountmongo.New(ctx, db.Client(), db.Name(), false, false, nil))
-		repos = lo.Must(mongo.NewWithDB(ctx, db, false, accountRepos))
-	} else {
-		repos = memory.New()
-		accountRepos = accountmemory.New()
-	}
+	repos, accountStore := newRepos(t, cfg, useMongo)
 
 	if cfg.AssetBaseURL == "" {
 		cfg.AssetBaseURL = "https://example.com"
@@ -241,9 +229,7 @@ func StartServerAndGetURL(t *testing.T, cfg *app.Config, useMongo bool, seeder S
 	gw := &gateway.Container{
 		File:      f,
 		JobPubSub: memory.NewJobPubSub(),
-	}
-	accountGateways := &accountgateway.Container{
-		Mailer: mailer.New(ctx, &mailer.Config{}),
+		Accounts:  accountStore,
 	}
 
 	if seeder != nil {
@@ -252,10 +238,10 @@ func StartServerAndGetURL(t *testing.T, cfg *app.Config, useMongo bool, seeder S
 		}
 	}
 
-	return startServerWithURL(t, cfg, repos, accountRepos, gw, accountGateways)
+	return startServerWithURL(t, cfg, repos, gw)
 }
 
-func startServerWithURL(t *testing.T, cfg *app.Config, repos *repo.Container, accountrepos *accountrepo.Container, gw *gateway.Container, accountgateway *accountgateway.Container) (*httpexpect.Expect, string) {
+func startServerWithURL(t *testing.T, cfg *app.Config, repos *repo.Container, gw *gateway.Container) (*httpexpect.Expect, string) {
 	t.Helper()
 
 	if testing.Short() {
@@ -266,12 +252,10 @@ func startServerWithURL(t *testing.T, cfg *app.Config, repos *repo.Container, ac
 
 	cfg.Server.Active = true
 	srv := app.NewServer(ctx, &app.ApplicationContext{
-		Config:     cfg,
-		Repos:      repos,
-		AcRepos:    accountrepos,
-		Gateways:   gw,
-		AcGateways: accountgateway,
-		Debug:      true,
+		Config:   cfg,
+		Repos:    repos,
+		Gateways: gw,
+		Debug:    true,
 	})
 
 	l1, err := net.Listen("tcp", "127.0.0.1:0")

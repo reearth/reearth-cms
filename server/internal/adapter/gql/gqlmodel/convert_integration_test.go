@@ -8,25 +8,24 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/event"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integration"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestToIntegration(t *testing.T) {
 	iId := integration.NewID()
-	uId, dId := accountdomain.NewUserID(), accountdomain.NewUserID()
+	uId, dId := id.NewUserID(), id.NewUserID()
 	now := time.Now()
 	tests := []struct {
 		name        string
 		integration *integration.Integration
-		user        accountdomain.UserID
+		user        id.UserID
 		want        *Integration
 	}{
 		{
 			name:        "nil",
 			integration: nil,
-			user:        accountdomain.NewUserID(),
+			user:        id.NewUserID(),
 			want:        nil,
 		},
 		{

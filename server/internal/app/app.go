@@ -11,7 +11,6 @@ import (
 	"github.com/labstack/echo/v5/middleware"
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/adapter/integration"
-	"github.com/reearth/reearth-cms/server/internal/usecase/interactor"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearthx/appx"
 	"github.com/reearth/reearthx/log"
@@ -40,10 +39,7 @@ func initEcho(appCtx *ApplicationContext) *echo.Echo {
 		echootel.NewMiddleware("reearth-cms"),
 	)
 
-	usecaseMiddleware := UsecaseMiddleware(appCtx.Repos, appCtx.Gateways, appCtx.AcRepos, appCtx.AcGateways, interactor.ContainerConfig{
-		SignupSecret:    appCtx.Config.SignupSecret,
-		AuthSrvUIDomain: appCtx.Config.Host_Web,
-	})
+	usecaseMiddleware := UsecaseMiddleware(appCtx.Repos, appCtx.Gateways)
 
 	// apis
 	initApi(appCtx, e.Group("/api"), usecaseMiddleware)

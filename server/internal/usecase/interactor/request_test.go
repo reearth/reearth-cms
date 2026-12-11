@@ -14,11 +14,9 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
@@ -30,13 +28,13 @@ import (
 func TestRequest_FindByID(t *testing.T) {
 	pid := id.NewProjectID()
 	item, _ := request.NewItemWithVersion(id.NewItemID(), version.New().OrRef())
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 
 	req1 := request.New().
 		NewID().
 		Workspace(wid).
 		Project(pid).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{item}).
 		Title("foo").
@@ -45,14 +43,14 @@ func TestRequest_FindByID(t *testing.T) {
 		NewID().
 		Workspace(wid).
 		Project(pid).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{item}).
 		Title("hoge").
 		MustBuild()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 	}
@@ -109,7 +107,7 @@ func TestRequest_FindByID(t *testing.T) {
 				err := db.Request.Save(ctx, p)
 				assert.NoError(t, err)
 			}
-			requestUC := NewRequest(db, nil)
+			requestUC := NewRequest(db, withAccounts(nil))
 
 			got, err := requestUC.FindByID(ctx, tc.args.id, tc.args.operator)
 			if tc.wantErr != nil {
@@ -125,13 +123,13 @@ func TestRequest_FindByID(t *testing.T) {
 func TestRequest_FindByIDs(t *testing.T) {
 	pid := id.NewProjectID()
 	item, _ := request.NewItemWithVersion(id.NewItemID(), version.New().OrRef())
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 
 	req1 := request.New().
 		NewID().
 		Workspace(wid).
 		Project(pid).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{item}).
 		Title("foo").
@@ -140,7 +138,7 @@ func TestRequest_FindByIDs(t *testing.T) {
 		NewID().
 		Workspace(wid).
 		Project(pid).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{item}).
 		Title("hoge").
@@ -149,14 +147,14 @@ func TestRequest_FindByIDs(t *testing.T) {
 		NewID().
 		Workspace(wid).
 		Project(pid).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{item}).
 		Title("xxx").
 		MustBuild()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		}}
 
@@ -215,7 +213,7 @@ func TestRequest_FindByIDs(t *testing.T) {
 				err := db.Request.Save(ctx, p)
 				assert.NoError(t, err)
 			}
-			requestUC := NewRequest(db, nil)
+			requestUC := NewRequest(db, withAccounts(nil))
 
 			got, err := requestUC.FindByIDs(ctx, tc.args.ids, tc.args.operator)
 			if tc.wantErr != nil {
@@ -230,24 +228,24 @@ func TestRequest_FindByIDs(t *testing.T) {
 
 func TestRequest_FindByProject(t *testing.T) {
 	item, _ := request.NewItemWithVersion(id.NewItemID(), version.New().OrRef())
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	prj := project.New().NewID().Workspace(wid).MustBuild()
 	pid := prj.ID()
 
 	req1 := request.New().
 		NewID().
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Project(pid).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{item}).
 		Title("foo").
 		MustBuild()
 	req2 := request.New().
 		NewID().
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Project(pid).
-		CreatedBy(accountdomain.NewUserID()).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{item}).
 		State(request.StateDraft).
@@ -255,7 +253,7 @@ func TestRequest_FindByProject(t *testing.T) {
 		MustBuild()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		}}
 
@@ -345,7 +343,7 @@ func TestRequest_FindByProject(t *testing.T) {
 				err := db.Request.Save(ctx, p)
 				assert.NoError(t, err)
 			}
-			requestUC := NewRequest(db, nil)
+			requestUC := NewRequest(db, withAccounts(nil))
 
 			pagination := usecasex.CursorPagination{First: new(int64(10))}.Wrap()
 			got, _, err := requestUC.FindByProject(ctx, tc.args.pid, tc.args.filter, nil, pagination, tc.args.operator)
@@ -364,9 +362,9 @@ func TestRequest_Approve(t *testing.T) {
 	defer util.MockNow(now)()
 
 	// TODO: add error cases
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	prj := project.New().NewID().MustBuild()
-	s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(prj.ID()).MustBuild()
+	s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(prj.ID()).MustBuild()
 	m := model.New().NewID().Schema(s.ID()).RandomKey().MustBuild()
 	i := item.New().NewID().Schema(s.ID()).Model(m.ID()).Project(prj.ID()).Thread(id.NewThreadID().Ref()).Anonymous(true).MustBuild()
 	u := user.New().Name("aaa").NewID().Email("aaa@bbb.com").Workspace(wid).MustBuild()
@@ -392,27 +390,27 @@ func TestRequest_Approve(t *testing.T) {
 		NewID().
 		Workspace(wid).
 		Project(prj.ID()).
-		Reviewers(accountdomain.UserIDList{u.ID()}).
-		CreatedBy(accountdomain.NewUserID()).
+		Reviewers(id.UserIDList{u.ID()}).
+		CreatedBy(id.NewUserID()).
 		Thread(id.NewThreadID().Ref()).
 		Items(request.ItemList{ri}).
 		Title("foo").
 		MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:             new(u.ID()),
-			OwningWorkspaces: accountdomain.WorkspaceIDList{wid},
+			OwningWorkspaces: id.WorkspaceIDList{wid},
 		},
 	}
 
 	err = db.Request.Save(ctx, req1)
 	assert.NoError(t, err)
 
-	requestUC := NewRequest(db, nil)
+	requestUC := NewRequest(db, withAccounts(nil))
 	_, err = requestUC.Approve(ctx, req1.ID(), op)
 	assert.NoError(t, err)
 
-	itemUC := NewItem(db, nil)
+	itemUC := NewItem(db, withAccounts(nil))
 	itm, err := itemUC.FindByID(ctx, i.ID(), nil, op)
 	assert.NoError(t, err)
 	expected := version.MustBeValue(itm.Version(), nil, version.NewRefs(version.Public, version.Latest), now, i)
@@ -420,14 +418,14 @@ func TestRequest_Approve(t *testing.T) {
 }
 
 func TestRequest_Update(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
-	creator := accountdomain.NewUserID()
-	writer := accountdomain.NewUserID()
-	reader := accountdomain.NewUserID()
-	maintainer := accountdomain.NewUserID()
-	outsider := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	creator := id.NewUserID()
+	writer := id.NewUserID()
+	reader := id.NewUserID()
+	maintainer := id.NewUserID()
+	outsider := id.NewUserID()
 
-	ws := workspace.New().ID(wid).Name("ws").Members(map[accountdomain.UserID]workspace.Member{
+	ws := workspace.New().ID(wid).Name("ws").Users(map[id.UserID]workspace.UserMember{
 		creator:    {Role: workspace.RoleWriter},
 		writer:     {Role: workspace.RoleWriter},
 		reader:     {Role: workspace.RoleReader},
@@ -441,30 +439,30 @@ func TestRequest_Update(t *testing.T) {
 	}{
 		{
 			name:     "creator with write access",
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &creator, WritableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: &creator, WritableWorkspaces: id.WorkspaceIDList{wid}}},
 		},
 		{
 			name:     "maintainer",
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &maintainer, MaintainableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: &maintainer, MaintainableWorkspaces: id.WorkspaceIDList{wid}}},
 		},
 		{
 			name:     "creator without write access",
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &creator, ReadableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: &creator, ReadableWorkspaces: id.WorkspaceIDList{wid}}},
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 		{
 			name:     "writer who is not the creator",
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &writer, WritableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: &writer, WritableWorkspaces: id.WorkspaceIDList{wid}}},
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 		{
 			name:     "reader",
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &reader, ReadableWorkspaces: accountdomain.WorkspaceIDList{wid}}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: &reader, ReadableWorkspaces: id.WorkspaceIDList{wid}}},
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 		{
 			name:     "non-member",
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: &outsider}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: &outsider}},
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 	}
@@ -475,7 +473,8 @@ func TestRequest_Update(t *testing.T) {
 
 			ctx := context.Background()
 			db := memory.New()
-			require.NoError(t, db.Workspace.Save(ctx, ws))
+			accountsGW := withAccounts(nil)
+			require.NoError(t, accounts(accountsGW).SaveWorkspaces(ctx, ws))
 			ri, _ := request.NewItemWithVersion(id.NewItemID(), version.New().OrRef())
 			req := request.New().
 				NewID().
@@ -488,7 +487,7 @@ func TestRequest_Update(t *testing.T) {
 				MustBuild()
 			require.NoError(t, db.Request.Save(ctx, req))
 
-			_, err := NewRequest(db, nil).Update(ctx, interfaces.UpdateRequestParam{RequestID: req.ID(), Title: lo.ToPtr("after")}, tc.operator)
+			_, err := NewRequest(db, accountsGW).Update(ctx, interfaces.UpdateRequestParam{RequestID: req.ID(), Title: lo.ToPtr("after")}, tc.operator)
 
 			saved, findErr := db.Request.FindByID(ctx, req.ID())
 			require.NoError(t, findErr)

@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: ReEarth-CMS Integration API
   description: ReEarth-CMS Integration API
-  version: 1.1.0
+  version: 1.2.0
 paths:
   ###   PROJECTS   ###
   '/{workspaceIdOrAlias}/projects':
@@ -1560,56 +1560,6 @@ paths:
                   id:
                     format: asset-id
                     type: string
-        '400':
-          description: Invalid request parameter value
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
-          description: Not found
-  '/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/publish':
-    parameters:
-      - $ref: '#/components/parameters/workspaceIdOrAliasParam'
-      - $ref: '#/components/parameters/projectIdOrAliasParam'
-      - $ref: '#/components/parameters/assetIdParam'
-    post:
-      operationId: AssetPublish
-      summary: publish asset
-      tags:
-        - Assets
-      security:
-        - bearerAuth: [ ]
-      responses:
-        '200':
-          description: the published asset
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/asset'
-        '400':
-          description: Invalid request parameter value
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
-          description: Not found
-  '/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/unpublish':
-    parameters:
-      - $ref: '#/components/parameters/workspaceIdOrAliasParam'
-      - $ref: '#/components/parameters/projectIdOrAliasParam'
-      - $ref: '#/components/parameters/assetIdParam'
-    post:
-      operationId: AssetUnpublish
-      summary: unpublish asset
-      tags:
-        - Assets
-      security:
-        - bearerAuth: [ ]
-      responses:
-        '200':
-          description: the unpublished asset
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/asset'
         '400':
           description: Invalid request parameter value
         '401':

@@ -12,100 +12,77 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/idx"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/text/language"
 )
 
 var (
-	uId1 = accountdomain.NewUserID()
-	uId2 = accountdomain.NewUserID()
-	uId3 = accountdomain.NewUserID()
-	uId4 = accountdomain.NewUserID()
-	wId  = accountdomain.NewWorkspaceID()
-	wId2 = accountdomain.NewWorkspaceID()
-	iId1 = accountdomain.NewIntegrationID()
-	iId2 = accountdomain.NewIntegrationID()
-	iId3 = accountdomain.NewIntegrationID()
+	uId1 = id.NewUserID()
+	uId2 = id.NewUserID()
+	uId3 = id.NewUserID()
+	uId4 = id.NewUserID()
+	wId  = id.NewWorkspaceID()
+	wId2 = id.NewWorkspaceID()
+	iId1 = id.NewIntegrationID()
+	iId2 = id.NewIntegrationID()
+	iId3 = id.NewIntegrationID()
 	rid  = workspacesettings.NewResourceID()
 	rid2 = workspacesettings.NewResourceID()
 )
 
-func baseSeederWorkspace(ctx context.Context, r *repo.Container, _ *gateway.Container) error {
-	metadata := user.NewMetadata()
-	metadata.SetTheme(user.ThemeDark)
-	metadata.SetLang(language.English)
-
+func baseSeederWorkspace(ctx context.Context, r *repo.Container, g *gateway.Container) error {
 	u := user.New().ID(uId1).
 		Name("e2e").
 		Email("e2e@e2e.com").
 		Workspace(wId).
-		Metadata(metadata).
+		Theme(user.ThemeDark).
+		Lang(language.English).
 		MustBuild()
-	if err := r.User.Save(ctx, u); err != nil {
-		return err
-	}
 	u2 := user.New().ID(uId2).
 		Name("e2e2").
 		Email("e2e2@e2e.com").
 		Workspace(wId2).
-		Metadata(metadata).
+		Theme(user.ThemeDark).
+		Lang(language.English).
 		MustBuild()
-	if err := r.User.Save(ctx, u2); err != nil {
-		return err
-	}
 	u3 := user.New().ID(uId3).
 		Name("e2e3").
 		Email("e2e3@e2e.com").
 		Workspace(wId2).
-		Metadata(metadata).
+		Theme(user.ThemeDark).
+		Lang(language.English).
 		MustBuild()
-	if err := r.User.Save(ctx, u3); err != nil {
+	if err := accounts(g).SaveUsers(ctx, u, u2, u3); err != nil {
 		return err
 	}
-	roleOwner := workspace.Member{
-		Role:      workspace.RoleOwner,
-		InvitedBy: uId2,
-	}
-	roleReader := workspace.Member{
-		Role:      workspace.RoleReader,
-		InvitedBy: uId1,
-	}
 
-	wMetadata := workspace.NewMetadata()
 	w := workspace.New().ID(wId).
 		Name("e2e").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uId1: roleOwner,
+		Users(map[id.UserID]workspace.UserMember{
+			uId1: {Role: workspace.RoleOwner},
 		}).
-		Integrations(map[idx.ID[accountdomain.Integration]]workspace.Member{
-			iId1: roleOwner,
-			iId3: roleReader,
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			iId1: {Role: workspace.RoleOwner, Active: true, InvitedBy: uId2},
+			iId3: {Role: workspace.RoleReader, Active: true, InvitedBy: uId1},
 		}).
-		Metadata(wMetadata).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w); err != nil {
-		return err
-	}
-
 	w2 := workspace.New().ID(wId2).
 		Name("e2e2").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uId1: roleOwner,
-			uId3: roleReader,
+		Users(map[id.UserID]workspace.UserMember{
+			uId1: {Role: workspace.RoleOwner},
+			uId3: {Role: workspace.RoleReader},
 		}).
-		Integrations(map[idx.ID[accountdomain.Integration]]workspace.Member{
-			iId1: roleOwner,
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			iId1: {Role: workspace.RoleOwner, Active: true, InvitedBy: uId2},
 		}).
-		Metadata(wMetadata).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w2); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w, w2); err != nil {
 		return err
 	}
 
@@ -162,7 +139,7 @@ func TestDeleteWorkspace(t *testing.T) {
 		return r.WorkspaceSettings.Save(ctx, workspacesettings.New().ID(wId).MustBuild())
 	}
 	e, r, ar := StartServerWithRepos(t, &app.Config{}, true, seeder)
-	_, err := ar.Workspace.FindByID(context.Background(), wId)
+	_, err := ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
 	query := fmt.Sprintf(`mutation { deleteWorkspace(input: {workspaceId: "%s"}){ workspaceId }}`, wId)
 	request := GraphQLRequest{
@@ -178,12 +155,12 @@ func TestDeleteWorkspace(t *testing.T) {
 		WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object()
 	o.Value("data").Object().Value("deleteWorkspace").Object().Value("workspaceId").String().IsEqual(wId.String())
 
-	_, err = ar.Workspace.FindByID(context.Background(), wId)
+	_, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Equal(t, rerror.ErrNotFound, err)
 	_, err = r.WorkspaceSettings.FindByID(context.Background(), wId)
 	assert.Equal(t, rerror.ErrNotFound, err)
 
-	query = fmt.Sprintf(`mutation { deleteWorkspace(input: {workspaceId: "%s"}){ workspaceId }}`, accountdomain.NewWorkspaceID())
+	query = fmt.Sprintf(`mutation { deleteWorkspace(input: {workspaceId: "%s"}){ workspaceId }}`, id.NewWorkspaceID())
 	request = GraphQLRequest{
 		Query: query,
 	}
@@ -202,7 +179,7 @@ func TestDeleteWorkspace(t *testing.T) {
 func TestUpdateWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
 	assert.Equal(t, "e2e", w.Name())
 
@@ -221,11 +198,11 @@ func TestUpdateWorkspace(t *testing.T) {
 		WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object()
 	o.Value("data").Object().Value("updateWorkspace").Object().Value("workspace").Object().Value("name").String().IsEqual("updated")
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
 	assert.Equal(t, "updated", w.Name())
 
-	query = fmt.Sprintf(`mutation { updateWorkspace(input: {workspaceId: "%s",name: "%s"}){ workspace{ id name } }}`, accountdomain.NewWorkspaceID(), "updated")
+	query = fmt.Sprintf(`mutation { updateWorkspace(input: {workspaceId: "%s",name: "%s"}){ workspace{ id name } }}`, id.NewWorkspaceID(), "updated")
 	request = GraphQLRequest{
 		Query: query,
 	}
@@ -244,9 +221,9 @@ func TestUpdateWorkspace(t *testing.T) {
 func TestAddUsersToWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.False(t, w.Members().HasUser(uId2))
+	assert.False(t, w.HasUser(uId2))
 
 	query := fmt.Sprintf(`mutation { addUsersToWorkspace(input: {workspaceId: "%s", users: [{userId: "%s", role: READER}]}){ workspace{ id } }}`, wId, uId2)
 	request := GraphQLRequest{
@@ -262,10 +239,10 @@ func TestAddUsersToWorkspace(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK)
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.True(t, w.Members().HasUser(uId2))
-	assert.Equal(t, w.Members().User(uId2).Role, workspace.RoleReader)
+	assert.True(t, w.HasUser(uId2))
+	assert.Equal(t, w.Users()[uId2].Role, workspace.RoleReader)
 
 	query = fmt.Sprintf(`mutation { addUsersToWorkspace(input: {workspaceId: "%s", users: [{userId: "%s", role: READER}]}){ workspace{ id } }}`, wId, uId2)
 	request = GraphQLRequest{
@@ -286,11 +263,11 @@ func TestAddUsersToWorkspace(t *testing.T) {
 func TestRemoveUserFromWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId2)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId2)
 	assert.Nil(t, err)
-	assert.True(t, w.Members().HasUser(uId3))
+	assert.True(t, w.HasUser(uId3))
 
-	uIds := accountdomain.UserIDList{uId2, uId3}
+	uIds := id.UserIDList{uId2, uId3}
 	query := fmt.Sprintf(`mutation { removeMultipleMembersFromWorkspace(input: {workspaceId: "%s", userIds: ["%s"]}){ workspace{ id } }}`, wId2, strings.Join(uIds.Strings(), "\", \""))
 	request := GraphQLRequest{
 		Query: query,
@@ -305,9 +282,9 @@ func TestRemoveUserFromWorkspace(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK)
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.False(t, w.Members().HasUser(uId3))
+	assert.False(t, w.HasUser(uId3))
 
 	o := e.POST("/api/graphql").
 		WithHeader("authorization", "Bearer test").
@@ -320,9 +297,9 @@ func TestRemoveUserFromWorkspace(t *testing.T) {
 func TestUpdateMemberOfWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId2)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId2)
 	assert.Nil(t, err)
-	assert.Equal(t, w.Members().User(uId3).Role, workspace.RoleReader)
+	assert.Equal(t, w.Users()[uId3].Role, workspace.RoleReader)
 	query := fmt.Sprintf(`mutation { updateUserOfWorkspace(input: {workspaceId: "%s", userId: "%s", role: MAINTAINER}){ workspace{ id } }}`, wId2, uId3)
 	request := GraphQLRequest{
 		Query: query,
@@ -337,11 +314,11 @@ func TestUpdateMemberOfWorkspace(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK)
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId2)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId2)
 	assert.Nil(t, err)
-	assert.Equal(t, w.Members().User(uId3).Role, workspace.RoleMaintainer)
+	assert.Equal(t, w.Users()[uId3].Role, workspace.RoleMaintainer)
 
-	query = fmt.Sprintf(`mutation { updateUserOfWorkspace(input: {workspaceId: "%s", userId: "%s", role: MAINTAINER}){ workspace{ id } }}`, accountdomain.NewWorkspaceID(), uId3)
+	query = fmt.Sprintf(`mutation { updateUserOfWorkspace(input: {workspaceId: "%s", userId: "%s", role: MAINTAINER}){ workspace{ id } }}`, id.NewWorkspaceID(), uId3)
 	request = GraphQLRequest{
 		Query: query,
 	}
@@ -360,9 +337,9 @@ func TestUpdateMemberOfWorkspace(t *testing.T) {
 func TestAddIntegrationToWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.False(t, w.Members().HasUser(uId2))
+	assert.False(t, w.HasUser(uId2))
 
 	query := fmt.Sprintf(`mutation { addIntegrationToWorkspace(input: {workspaceId: "%s", integrationId: "%s",  role: READER}){ workspace{ id } }}`, wId, iId2)
 	request := GraphQLRequest{
@@ -378,10 +355,10 @@ func TestAddIntegrationToWorkspace(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK)
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.True(t, w.Members().HasIntegration(iId2))
-	assert.Equal(t, w.Members().Integration(iId2).Role, workspace.RoleReader)
+	assert.True(t, w.HasIntegration(iId2))
+	assert.Equal(t, w.Integrations()[iId2].Role, workspace.RoleReader)
 
 	e.POST("/api/graphql").
 		WithHeader("authorization", "Bearer test").
@@ -394,9 +371,9 @@ func TestAddIntegrationToWorkspace(t *testing.T) {
 func TestRemoveIntegrationFromWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.True(t, w.Members().HasIntegration(iId1))
+	assert.True(t, w.HasIntegration(iId1))
 
 	query := fmt.Sprintf(`mutation { removeIntegrationFromWorkspace(input: {workspaceId: "%s", integrationId: "%s"}){ workspace{ id } }}`, wId, iId1)
 	request := GraphQLRequest{
@@ -412,9 +389,9 @@ func TestRemoveIntegrationFromWorkspace(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK)
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.False(t, w.Members().HasIntegration(iId1))
+	assert.False(t, w.HasIntegration(iId1))
 
 	e.POST("/api/graphql").
 		WithHeader("authorization", "Bearer test").
@@ -450,18 +427,18 @@ func removeIntegrationsFromWorkspace(e *httpexpect.Expect, wId string, integrati
 func TestRemoveIntegrationsFromWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId)
 	assert.NoError(t, err)
-	assert.True(t, w.Members().HasIntegration(iId1))
-	assert.True(t, w.Members().HasIntegration(iId3))
+	assert.True(t, w.HasIntegration(iId1))
+	assert.True(t, w.HasIntegration(iId3))
 
 	integrationIds := []string{iId1.String(), iId3.String()}
 	removeIntegrationsFromWorkspace(e, wId.String(), integrationIds)
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.False(t, w.Members().HasIntegration(iId1))
-	assert.False(t, w.Members().HasIntegration(iId3))
+	assert.False(t, w.HasIntegration(iId1))
+	assert.False(t, w.HasIntegration(iId3))
 
 	// Expected error message format includes the list of integration IDs
 	expectedErrorMsg := fmt.Sprintf("target user does not exist in the workspace: [%s %s]", iId1, iId3)
@@ -474,9 +451,9 @@ func TestRemoveIntegrationsFromWorkspace(t *testing.T) {
 func TestUpdateIntegrationOfWorkspace(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederWorkspace)
 
-	w, err := ar.Workspace.FindByID(context.Background(), wId)
+	w, err := ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.Equal(t, w.Members().Integration(iId3).Role, workspace.RoleReader)
+	assert.Equal(t, w.Integrations()[iId3].Role, workspace.RoleReader)
 	query := fmt.Sprintf(`mutation { updateIntegrationOfWorkspace(input: {workspaceId: "%s", integrationId: "%s", role: MAINTAINER}){ workspace{ id } }}`, wId, iId3)
 	request := GraphQLRequest{
 		Query: query,
@@ -491,9 +468,9 @@ func TestUpdateIntegrationOfWorkspace(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK)
 
-	w, err = ar.Workspace.FindByID(context.Background(), wId)
+	w, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
-	assert.Equal(t, w.Members().Integration(iId3).Role, workspace.RoleMaintainer)
+	assert.Equal(t, w.Integrations()[iId3].Role, workspace.RoleMaintainer)
 
 	query = fmt.Sprintf(`mutation { updateIntegrationOfWorkspace(input: {workspaceId: "%s", integrationId: "%s", role: MAINTAINER}){ workspace{ id } }}`, wId, iId2)
 	request = GraphQLRequest{
@@ -536,7 +513,7 @@ func TestDeleteWorkspaceWithProjects(t *testing.T) {
 	o.Value("errors").Array().Value(0).Object().Value("message").IsEqual("can't delete a workspace as it still has projects")
 
 	// the workspace and its settings must still exist
-	_, err = ar.Workspace.FindByID(context.Background(), wId)
+	_, err = ar.FindWorkspaceByID(context.Background(), wId)
 	assert.Nil(t, err)
 	_, err = r.WorkspaceSettings.FindByID(context.Background(), wId)
 	assert.Nil(t, err)
