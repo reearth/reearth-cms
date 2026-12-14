@@ -22,8 +22,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/samber/lo"
 )
 
@@ -75,7 +74,7 @@ var (
 	pApiP1S3F3Key = "geometry-object"
 
 	// populated by publicAPISeeder; used in expected response assertions
-	pApiUid      accountdomain.UserID
+	pApiUid      id.UserID
 	pApiP1M1I1Ts time.Time
 	pApiP1M1I2Ts time.Time
 	pApiP1M1I3Ts time.Time
@@ -1786,7 +1785,7 @@ func publicAPIBindingSeeder(ctx context.Context, r *repo.Container, g *gateway.C
 	lo.Must0(r.Item.Save(ctx, p1m2i2))
 	lo.Must0(r.Item.UpdateRef(ctx, p1m2i2.ID(), version.Public, version.Latest.OrVersion().Ref()))
 
-	p3 := project.New().ID(pApiP3Id).Workspace(accountdomain.WorkspaceID(pApiW1Id)).Alias(pApiP3Alias).Accessibility(project.NewPublicAccessibility()).MustBuild()
+	p3 := project.New().ID(pApiP3Id).Workspace(pApiW1Id).Alias(pApiP3Alias).Accessibility(project.NewPublicAccessibility()).MustBuild()
 	lo.Must0(r.Project.Save(ctx, p3))
 
 	p3a1 := asset.New().ID(pApiP3A1Id).Project(pApiP3Id).CreatedByUser(uid).Size(1).Thread(id.NewThreadID().Ref()).FileName("ddd.zip").UUID(uuid.NewString()).MustBuild()
@@ -1796,16 +1795,16 @@ func publicAPIBindingSeeder(ctx context.Context, r *repo.Container, g *gateway.C
 	return nil
 }
 
-func publicAPISeeder(ctx context.Context, r *repo.Container, _ *gateway.Container) error {
-	uid := accountdomain.NewUserID()
+func publicAPISeeder(ctx context.Context, r *repo.Container, gw *gateway.Container) error {
+	uid := id.NewUserID()
 	pApiUid = uid
 
 	/// Workspace
-	wid := accountdomain.WorkspaceID(pApiW1Id)
-	w := workspace.New().ID(wid).Name("Test Workspace").Alias(pApiW1Alias).Members(map[accountdomain.UserID]workspace.Member{
-		uid: {Role: workspace.RoleOwner, InvitedBy: uid},
+	wid := pApiW1Id
+	w := workspace.New().ID(wid).Name("Test Workspace").Alias(pApiW1Alias).Users(map[id.UserID]workspace.UserMember{
+		uid: {Role: workspace.RoleOwner},
 	}).MustBuild()
-	lo.Must0(r.Workspace.Save(ctx, w))
+	lo.Must0(accounts(gw).SaveWorkspaces(ctx, w))
 
 	/// Project 1 (Public Project)
 	p1 := project.New().ID(pApiP1Id).Workspace(wid).Alias(pApiP1Alias).Accessibility(project.NewPublicAccessibility()).MustBuild()

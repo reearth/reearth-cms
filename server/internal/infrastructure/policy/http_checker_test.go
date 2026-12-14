@@ -9,12 +9,12 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestHTTPPolicyChecker_CheckPolicy(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	tests := []struct {
 		name           string
 		serverResponse *gateway.PolicyCheckResponse
@@ -124,7 +124,7 @@ func TestHTTPPolicyChecker_CheckPolicy(t *testing.T) {
 }
 
 func TestHTTPPolicyChecker_Timeout(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	// Create slow server
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Sleep for 2 seconds, longer than the 1 second timeout

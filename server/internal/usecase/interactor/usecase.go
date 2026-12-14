@@ -7,8 +7,8 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/usecasex"
 )
 
@@ -17,15 +17,15 @@ const transactionRetry = 2
 type authzCheck struct {
 	resource    rbac.Resource
 	action      rbac.Action
-	workspaceID accountdomain.WorkspaceIDList
+	workspaceID id.WorkspaceIDList
 }
 
 type uc struct {
 	tx                     bool
-	readableWorkspaces     accountdomain.WorkspaceIDList
-	writableWorkspaces     accountdomain.WorkspaceIDList
-	maintainableWorkspaces accountdomain.WorkspaceIDList
-	ownableWorkspaces      accountdomain.WorkspaceIDList
+	readableWorkspaces     id.WorkspaceIDList
+	writableWorkspaces     id.WorkspaceIDList
+	maintainableWorkspaces id.WorkspaceIDList
+	ownableWorkspaces      id.WorkspaceIDList
 	authz                  gateway.Authorization
 	authzChecks            []authzCheck
 }
@@ -34,23 +34,23 @@ func Usecase() *uc {
 	return &uc{}
 }
 
-func (u *uc) WithReadableWorkspaces(ids ...accountdomain.WorkspaceID) *uc {
-	u.readableWorkspaces = accountdomain.WorkspaceIDList(ids).Clone()
+func (u *uc) WithReadableWorkspaces(ids ...id.WorkspaceID) *uc {
+	u.readableWorkspaces = id.WorkspaceIDList(ids).Clone()
 	return u
 }
 
-func (u *uc) WithWritableWorkspaces(ids ...accountdomain.WorkspaceID) *uc {
-	u.writableWorkspaces = accountdomain.WorkspaceIDList(ids).Clone()
+func (u *uc) WithWritableWorkspaces(ids ...id.WorkspaceID) *uc {
+	u.writableWorkspaces = id.WorkspaceIDList(ids).Clone()
 	return u
 }
 
-func (u *uc) WithMaintainableWorkspaces(ids ...accountdomain.WorkspaceID) *uc {
-	u.maintainableWorkspaces = accountdomain.WorkspaceIDList(ids).Clone()
+func (u *uc) WithMaintainableWorkspaces(ids ...id.WorkspaceID) *uc {
+	u.maintainableWorkspaces = id.WorkspaceIDList(ids).Clone()
 	return u
 }
 
-func (u *uc) WithOwnableWorkspaces(ids ...accountdomain.WorkspaceID) *uc {
-	u.ownableWorkspaces = accountdomain.WorkspaceIDList(ids).Clone()
+func (u *uc) WithOwnableWorkspaces(ids ...id.WorkspaceID) *uc {
+	u.ownableWorkspaces = id.WorkspaceIDList(ids).Clone()
 	return u
 }
 
@@ -61,7 +61,7 @@ func (u *uc) Transaction() *uc {
 
 // WithPermission registers a Cerbos permission check to be enforced before the use case runs.
 // authz must be non-nil; workspaceID may be nil for workspace-agnostic resources.
-func (u *uc) WithPermission(authz gateway.Authorization, resource rbac.Resource, action rbac.Action, workspaceID ...accountdomain.WorkspaceID) *uc {
+func (u *uc) WithPermission(authz gateway.Authorization, resource rbac.Resource, action rbac.Action, workspaceID ...id.WorkspaceID) *uc {
 	u.authz = authz
 	u.authzChecks = append(u.authzChecks, authzCheck{resource, action, workspaceID})
 	return u

@@ -2,7 +2,6 @@ package interactor
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase"
@@ -12,9 +11,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integration"
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
-	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
 
@@ -146,10 +143,6 @@ func (i Integration) Delete(ctx context.Context, integrationId id.IntegrationID,
 	}
 	return Run0(ctx, operator, i.repos, Usecase().Transaction(),
 		func(ctx context.Context) error {
-			iid, err := accountdomain.IntegrationIDFrom(integrationId.String())
-			if err != nil {
-				return err
-			}
 			in, err := i.repos.Integration.FindByID(ctx, integrationId)
 			if err != nil {
 				return err
@@ -159,16 +152,7 @@ func (i Integration) Delete(ctx context.Context, integrationId id.IntegrationID,
 			}
 
 			// remove the integration from the connected workspaces
-			ws, err := i.repos.Workspace.FindByIntegration(ctx, iid)
-			if err != nil && !errors.Is(err, rerror.ErrNotFound) {
-				return err
-			}
-			for _, w := range ws {
-				if err := w.Members().DeleteIntegration(iid); err != nil {
-					return err
-				}
-			}
-			if err := i.repos.Workspace.SaveAll(ctx, ws); err != nil {
+			if err := i.gateways.Accounts.RemoveIntegrationsFromAllWorkspaces(ctx, id.IntegrationIDList{integrationId}); err != nil {
 				return err
 			}
 
@@ -186,11 +170,6 @@ func (i Integration) DeleteMany(ctx context.Context, ids id.IntegrationIDList, o
 	}
 	return Run0(ctx, operator, i.repos, Usecase().Transaction(),
 		func(ctx context.Context) error {
-			integrationIDList, err := util.TryMap(ids.Strings(), accountdomain.IntegrationIDFrom)
-			if err != nil {
-				return err
-			}
-
 			integrationList, err := i.repos.Integration.FindByIDs(ctx, ids)
 			if err != nil {
 				return err
@@ -212,22 +191,8 @@ func (i Integration) DeleteMany(ctx context.Context, ids id.IntegrationIDList, o
 				return rerror.ErrNotFound
 			}
 
-			workspaceList, err := i.repos.Workspace.FindByIntegrations(ctx, integrationIDList)
-			if err != nil {
-				return err
-			}
-
 			// remove the integrations from the connected workspaces
-			for _, w := range workspaceList {
-				for _, id := range integrationIDList {
-					if err := w.Members().DeleteIntegration(id); err != nil {
-						return err
-					}
-				}
-			}
-
-			err = i.repos.Workspace.SaveAll(ctx, workspaceList)
-			if err != nil {
+			if err := i.gateways.Accounts.RemoveIntegrationsFromAllWorkspaces(ctx, ids); err != nil {
 				return err
 			}
 

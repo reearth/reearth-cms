@@ -6,7 +6,6 @@ import (
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 )
 
@@ -15,7 +14,7 @@ var ErrInvalidTitleField = errors.New("title field must be one of schema fields"
 type Schema struct {
 	id         ID
 	project    ProjectID
-	workspace  accountdomain.WorkspaceID
+	workspace  id.WorkspaceID
 	fields     FieldList
 	titleField *FieldID
 }
@@ -24,7 +23,7 @@ func (s *Schema) ID() ID {
 	return s.id
 }
 
-func (s *Schema) Workspace() accountdomain.WorkspaceID {
+func (s *Schema) Workspace() id.WorkspaceID {
 	return s.workspace
 }
 
@@ -32,7 +31,7 @@ func (s *Schema) Project() ProjectID {
 	return s.project
 }
 
-func (s *Schema) SetWorkspace(workspace accountdomain.WorkspaceID) {
+func (s *Schema) SetWorkspace(workspace id.WorkspaceID) {
 	s.workspace = workspace
 }
 

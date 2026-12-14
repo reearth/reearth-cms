@@ -68,3 +68,26 @@ func TestAsset_Type(t *testing.T) {
 	ig := ItemGroup{}
 	assert.Equal(t, "item_group", ig.Type())
 }
+
+func TestWorkspaceIDOrAlias(t *testing.T) {
+	t.Parallel()
+
+	wid := NewWorkspaceID()
+	tests := []struct {
+		name      string
+		in        WorkspaceIDOrAlias
+		wantID    *WorkspaceID
+		wantAlias *string
+	}{
+		{name: "id", in: WorkspaceIDOrAlias(wid.String()), wantID: &wid},
+		{name: "alias", in: "my-workspace", wantAlias: new("my-workspace")},
+		{name: "empty", in: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.wantID, tt.in.ID())
+			assert.Equal(t, tt.wantAlias, tt.in.Alias())
+		})
+	}
+}
