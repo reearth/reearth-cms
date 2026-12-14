@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useMemo, useCallback } from "react";
+import { useCallback } from "react";
 
 import Form from "@reearth-cms/components/atoms/Form";
 import InputNumber from "@reearth-cms/components/atoms/InputNumber";
@@ -19,14 +19,8 @@ const NumberField: React.FC<FieldProps> = ({
   onItemHeightChange,
 }) => {
   const t = useT();
-  const min = useMemo(
-    () => field?.typeProperty?.min ?? field?.typeProperty?.numberMin,
-    [field?.typeProperty?.min, field?.typeProperty?.numberMin],
-  );
-  const max = useMemo(
-    () => field?.typeProperty?.max ?? field?.typeProperty?.numberMax,
-    [field?.typeProperty?.max, field?.typeProperty?.numberMax],
-  );
+  const min = field.typeProperty?.min ?? field.typeProperty?.numberMin;
+  const max = field.typeProperty?.max ?? field.typeProperty?.numberMax;
   const validate = useCallback(
     (value: unknown) => {
       if (typeof value === "number") {

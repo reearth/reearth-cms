@@ -13,6 +13,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
+	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
+
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 	"github.com/reearth/reearth-cms/server/internal/adapter"
@@ -27,11 +32,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountinfrastructure/accountmemory"
-	"github.com/reearth/reearthx/account/accountusecase"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -222,8 +222,8 @@ func setupExportTest(t testing.TB, items int) exportFixture {
 	t.Helper()
 	ctx := context.Background()
 
-	wid := accountdomain.NewWorkspaceID()
-	ws := workspace.New().ID(wid).Name("ws").Members(map[accountdomain.UserID]workspace.Member{}).MustBuild()
+	wid := id.NewWorkspaceID()
+	ws := workspace.New().ID(wid).Name("ws").MustBuild()
 
 	pid := id.NewProjectID()
 	sid := id.NewSchemaID()
@@ -239,13 +239,13 @@ func setupExportTest(t testing.TB, items int) exportFixture {
 	s := schema.New().ID(sid).Workspace(wid).Project(pid).Fields(schema.FieldList{textField, geoField}).MustBuild()
 
 	db := memory.New()
-	wsRepo := accountmemory.NewWorkspace()
-	require.NoError(t, wsRepo.Save(ctx, ws))
+	accounts := accounttest.NewMemory(account.ReearthxConfig{})
+	require.NoError(t, accounts.SaveWorkspaces(ctx, ws))
 	require.NoError(t, db.Project.Save(ctx, p))
 	require.NoError(t, db.Schema.Save(ctx, s))
 	require.NoError(t, db.Model.Save(ctx, m))
 
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	for i := range items {
 		it := item.New().NewID().Model(m.ID()).Schema(sid).Project(pid).Thread(id.NewThreadID().Ref()).User(uid).
 			Fields([]*item.Field{
@@ -256,13 +256,12 @@ func setupExportTest(t testing.TB, items int) exportFixture {
 		require.NoError(t, db.Item.UpdateRef(ctx, it.ID(), version.Public, version.Latest.OrVersion().Ref()))
 	}
 
-	ar := &accountrepo.Container{Workspace: wsRepo}
-	uc := interactor.New(db, nil, ar, nil, interactor.ContainerConfig{})
+	uc := interactor.New(db, &gateway.Container{Accounts: accounts})
 
-	op := &usecase.Operator{AcOperator: &accountusecase.Operator{}, Anonymous: true}
+	op := &usecase.Operator{AcOperator: &usecase.AccountOperator{}, Anonymous: true}
 	ctx = adapter.AttachOperator(ctx, op)
 	ctx = adapter.AttachUsecases(ctx, &uc)
-	ctrl := NewController(wsRepo, db.Project, &uc)
+	ctrl := NewController(db.Project, &uc)
 	ctx = AttachController(ctx, ctrl)
 
 	return exportFixture{ctx: ctx, ctrl: ctrl, repos: db, wAlias: wid.String(), pAlias: pid.String(), mKey: mk.String()}

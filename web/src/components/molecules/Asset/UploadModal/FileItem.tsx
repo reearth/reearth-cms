@@ -34,8 +34,9 @@ const FileItem: React.FC<Props> = ({ file, remove }) => {
             checked={checked}
             onChange={() => {
               setChecked(checked => !checked);
-              if (!file?.skipDecompression) file.skipDecompression = true;
-              else file.skipDecompression = !file.skipDecompression;
+              // The upload list reads skipDecompression from this UploadFile object when creating the asset
+              // eslint-disable-next-line react-hooks/immutability -- intentional: the flag is carried on antd's UploadFile owned by the parent fileList
+              file.skipDecompression = !file.skipDecompression;
             }}>
             {t("Auto Unzip")}
           </Checkbox>

@@ -10,8 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item/view"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,7 +20,7 @@ func TestView_UpdateOrder(t *testing.T) {
 	p1, p2 := id.NewProjectID(), id.NewProjectID()
 	newView := func(pid id.ProjectID) *view.View {
 		return view.New().NewID().Project(pid).Model(id.NewModelID()).Schema(id.NewSchemaID()).
-			User(accountdomain.NewUserID()).MustBuild()
+			User(id.NewUserID()).MustBuild()
 	}
 	p1v1, p2v1 := newView(p1), newView(p2)
 
@@ -58,10 +56,10 @@ func TestView_UpdateOrder(t *testing.T) {
 			}
 			op := &usecase.Operator{
 				OwningProjects: id.ProjectIDList{p1, p2},
-				AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+				AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 			}
 
-			got, err := NewView(db, nil).UpdateOrder(ctx, tc.args, op)
+			got, err := NewView(db, withAccounts(nil)).UpdateOrder(ctx, tc.args, op)
 			assert.Equal(t, rerror.ErrNotFound, err)
 			assert.Nil(t, got)
 		})
@@ -76,7 +74,7 @@ func TestView_Update(t *testing.T) {
 		return &view.Condition{ConditionType: view.ConditionTypeBasic, BasicCondition: &view.BasicCondition{Value: v}}
 	}
 	v := view.New().NewID().Project(pid).Model(id.NewModelID()).Schema(id.NewSchemaID()).
-		User(accountdomain.NewUserID()).Name("view").Filter(basic("old")).MustBuild()
+		User(id.NewUserID()).Name("view").Filter(basic("old")).MustBuild()
 	sort := &view.Sort{Field: view.FieldSelector{Type: view.FieldTypeId}, Direction: view.DirectionDesc}
 
 	tests := []struct {
@@ -116,7 +114,7 @@ func TestView_Update(t *testing.T) {
 		{
 			name:     "must not update a view of a project the operator doesn't maintain",
 			args:     interfaces.UpdateViewParam{ID: v.ID(), Name: new("renamed")},
-			operator: &usecase.Operator{AcOperator: &accountusecase.Operator{User: accountdomain.NewUserID().Ref()}},
+			operator: &usecase.Operator{AcOperator: &usecase.AccountOperator{User: id.NewUserID().Ref()}},
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 	}
@@ -132,11 +130,11 @@ func TestView_Update(t *testing.T) {
 			if op == nil {
 				op = &usecase.Operator{
 					OwningProjects: id.ProjectIDList{pid},
-					AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+					AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 				}
 			}
 
-			got, err := NewView(db, nil).Update(ctx, tc.args.ID, tc.args, op)
+			got, err := NewView(db, withAccounts(nil)).Update(ctx, tc.args.ID, tc.args, op)
 			stored, serr := db.View.FindByID(ctx, v.ID())
 			require.NoError(t, serr)
 			if tc.wantErr != nil {

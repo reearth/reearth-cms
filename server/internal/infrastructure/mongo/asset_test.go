@@ -8,7 +8,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/asset"
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/reearth/reearthx/mongox/mongotest"
 	"github.com/reearth/reearthx/rerror"
@@ -19,7 +18,7 @@ import (
 
 func Test_AssetRepo_Filtered(t *testing.T) {
 	pid1 := id.NewProjectID()
-	uid1 := accountdomain.NewUserID()
+	uid1 := id.NewUserID()
 	id1 := id.NewAssetID()
 	id2 := id.NewAssetID()
 	s := lo.ToPtr(asset.ArchiveExtractionStatusPending)
@@ -78,7 +77,7 @@ func Test_AssetRepo_Filtered(t *testing.T) {
 
 func TestAssetRepo_FindByID(t *testing.T) {
 	pid1 := id.NewProjectID()
-	uid1 := accountdomain.NewUserID()
+	uid1 := id.NewUserID()
 	id1 := id.NewAssetID()
 	s := lo.ToPtr(asset.ArchiveExtractionStatusPending)
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
@@ -115,7 +114,7 @@ func TestAssetRepo_FindByID(t *testing.T) {
 			seeds: asset.List{
 				a1f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			arg:     id1,
 			want:    a1,
@@ -152,7 +151,7 @@ func TestAssetRepo_FindByID(t *testing.T) {
 
 func TestAssetRepo_FindByIDs(t *testing.T) {
 	pid1 := id.NewProjectID()
-	uid1 := accountdomain.NewUserID()
+	uid1 := id.NewUserID()
 	id1 := id.NewAssetID()
 	id2 := id.NewAssetID()
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
@@ -185,7 +184,7 @@ func TestAssetRepo_FindByIDs(t *testing.T) {
 			name: "0 count with asset for another workspaces",
 			seeds: asset.List{
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			arg:     []id.AssetID{},
 			want:    nil,
@@ -205,9 +204,9 @@ func TestAssetRepo_FindByIDs(t *testing.T) {
 			seeds: asset.List{
 				a1f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			arg:     []id.AssetID{id1},
 			want:    asset.List{a1},
@@ -219,9 +218,9 @@ func TestAssetRepo_FindByIDs(t *testing.T) {
 				a1f,
 				a2f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			arg:     []id.AssetID{id1, id2},
 			want:    asset.List{a1, a2},
@@ -259,7 +258,7 @@ func TestAssetRepo_FindByIDs(t *testing.T) {
 
 func TestAssetRepo_Search(t *testing.T) {
 	pid1 := id.NewProjectID()
-	uid1 := accountdomain.NewUserID()
+	uid1 := id.NewUserID()
 	tim, _ := time.Parse(time.RFC3339, "2021-03-16T04:19:57.592Z")
 
 	s := lo.ToPtr(asset.ArchiveExtractionStatusPending)
@@ -294,7 +293,7 @@ func TestAssetRepo_Search(t *testing.T) {
 			name: "0 count with asset for another projects",
 			seeds: asset.List{
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			args:    args{tid: id.NewProjectID(), pInfo: nil},
 			want:    nil,
@@ -314,9 +313,9 @@ func TestAssetRepo_Search(t *testing.T) {
 			seeds: asset.List{
 				a1f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{First: new(int64(1))}.Wrap()},
 			want:    asset.List{a1},
@@ -328,9 +327,9 @@ func TestAssetRepo_Search(t *testing.T) {
 				a1f,
 				a2f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{First: new(int64(2))}.Wrap()},
 			want:    asset.List{a1, a2},
@@ -342,9 +341,9 @@ func TestAssetRepo_Search(t *testing.T) {
 				a1f,
 				a2f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{First: new(int64(1))}.Wrap()},
 			want:    asset.List{a1},
@@ -356,9 +355,9 @@ func TestAssetRepo_Search(t *testing.T) {
 				a1f,
 				a2f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{Last: new(int64(1))}.Wrap()},
 			want:    asset.List{a2},
@@ -369,9 +368,9 @@ func TestAssetRepo_Search(t *testing.T) {
 			seeds: asset.List{
 				a1f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{First: new(int64(1))}.Wrap()},
 			filter:  &repo.ProjectFilter{Readable: []id.ProjectID{pid1}, Writable: []id.ProjectID{pid1}},
@@ -383,9 +382,9 @@ func TestAssetRepo_Search(t *testing.T) {
 			seeds: asset.List{
 				a1f,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			args:    args{tid: pid1, pInfo: usecasex.CursorPagination{First: new(int64(1))}.Wrap()},
 			filter:  &repo.ProjectFilter{Readable: []id.ProjectID{}, Writable: []id.ProjectID{}},
@@ -445,7 +444,7 @@ func TestAssetRepo_Search(t *testing.T) {
 
 func TestAssetRepo_Delete(t *testing.T) {
 	pid1 := id.NewProjectID()
-	uid1 := accountdomain.NewUserID()
+	uid1 := id.NewUserID()
 	id1 := id.NewAssetID()
 	s := lo.ToPtr(asset.ArchiveExtractionStatusPending)
 	a1 := asset.New().ID(id1).Project(pid1).ArchiveExtractionStatus(s).NewUUID().
@@ -485,9 +484,9 @@ func TestAssetRepo_Delete(t *testing.T) {
 			seeds: asset.List{
 				a1,
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 				asset.New().NewID().Project(id.NewProjectID()).ArchiveExtractionStatus(s).NewUUID().
-					CreatedByUser(accountdomain.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
+					CreatedByUser(id.NewUserID()).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild(),
 			},
 			arg:     id1,
 			wantErr: nil,
@@ -525,14 +524,14 @@ func TestAssetRepo_Delete(t *testing.T) {
 
 func TestAssetRepo_BatchDelete(t *testing.T) {
 	pid1 := id.NewProjectID()
-	uid1 := accountdomain.NewUserID()
+	uid1 := id.NewUserID()
 	id1 := id.NewAssetID()
 	s := lo.ToPtr(asset.ArchiveExtractionStatusPending)
 	a1 := asset.New().ID(id1).Project(pid1).ArchiveExtractionStatus(s).NewUUID().
 		CreatedByUser(uid1).Size(1000).Thread(id.NewThreadID().Ref()).MustBuild()
 
 	pid2 := id.NewProjectID()
-	uid2 := accountdomain.NewUserID()
+	uid2 := id.NewUserID()
 	id2 := id.NewAssetID()
 
 	a2 := asset.New().ID(id2).Project(pid2).ArchiveExtractionStatus(s).NewUUID().
@@ -594,7 +593,7 @@ func TestAssetRepo_BatchDelete(t *testing.T) {
 
 func TestAssetRepo_Save(t *testing.T) {
 	pid1 := id.NewProjectID()
-	uid1 := accountdomain.NewUserID()
+	uid1 := id.NewUserID()
 	id1 := id.NewAssetID()
 	s := lo.ToPtr(asset.ArchiveExtractionStatusPending)
 	a1 := asset.New().ID(id1).Project(pid1).ArchiveExtractionStatus(s).NewUUID().

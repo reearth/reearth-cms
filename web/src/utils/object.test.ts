@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { assert, describe, it, expect } from "vitest";
 
 import { ObjectUtils } from "./object";
 
@@ -97,7 +97,8 @@ describe("ObjectUtils", () => {
     it("returns the parser's message for invalid JSON", () => {
       const result = ObjectUtils.parseJSONSync("{invalid");
       expect(result.isValid).toBe(false);
-      if (!result.isValid) expect(result.error).not.toBe("");
+      assert(!result.isValid);
+      expect(result.error).not.toBe("");
     });
   });
 
@@ -108,7 +109,8 @@ describe("ObjectUtils", () => {
       const actualOutput = await ObjectUtils.parseJSON(input);
 
       expect(actualOutput.isValid).toBe(true);
-      if (actualOutput.isValid) expect(actualOutput.data).toEqual(expectedOutput);
+      assert(actualOutput.isValid);
+      expect(actualOutput.data).toEqual(expectedOutput);
     });
 
     it("Pass case: nested object", async () => {
@@ -117,7 +119,8 @@ describe("ObjectUtils", () => {
       const actualOutput = await ObjectUtils.parseJSON(input);
 
       expect(actualOutput.isValid).toBe(true);
-      if (actualOutput.isValid) expect(actualOutput.data).toEqual(expectedOutput);
+      assert(actualOutput.isValid);
+      expect(actualOutput.data).toEqual(expectedOutput);
     });
 
     it("Pass case: complex object", async () => {
@@ -133,7 +136,8 @@ describe("ObjectUtils", () => {
       const actualOutput = await ObjectUtils.parseJSON(input);
 
       expect(actualOutput.isValid).toBe(true);
-      if (actualOutput.isValid) expect(actualOutput.data).toEqual(expectedOutput);
+      assert(actualOutput.isValid);
+      expect(actualOutput.data).toEqual(expectedOutput);
     });
 
     it("Pass case: leaves digit/boolean/array-looking leaf strings untouched (incident regression)", async () => {
@@ -157,7 +161,8 @@ describe("ObjectUtils", () => {
       const actualOutput = await ObjectUtils.parseJSON(input);
 
       expect(actualOutput.isValid).toBe(true);
-      if (actualOutput.isValid) expect(actualOutput.data).toEqual(expectedOutput);
+      assert(actualOutput.isValid);
+      expect(actualOutput.data).toEqual(expectedOutput);
     });
 
     it("Fail case: empty string", async () => {

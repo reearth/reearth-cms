@@ -7,7 +7,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
@@ -25,7 +24,7 @@ func TestApplyDefaultValues(t *testing.T) {
 			name: "no fields, no defaults",
 			setupFields: func() (item.Fields, *schema.Schema, id.FieldID, id.FieldID, id.FieldID) {
 				fId1 := id.NewFieldID()
-				s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
+				s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
 					schema.NewField(schema.NewText(nil).TypeProperty()).ID(fId1).Key(id.NewKey("field1")).MustBuild(),
 				}).MustBuild()
 				return item.Fields{}, s, fId1, id.FieldID{}, id.FieldID{}
@@ -36,7 +35,7 @@ func TestApplyDefaultValues(t *testing.T) {
 			name: "field with default value added",
 			setupFields: func() (item.Fields, *schema.Schema, id.FieldID, id.FieldID, id.FieldID) {
 				fId1 := id.NewFieldID()
-				s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
+				s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
 					schema.NewField(schema.NewText(nil).TypeProperty()).ID(fId1).Key(id.NewKey("field1")).DefaultValue(value.TypeText.Value("default").AsMultiple()).MustBuild(),
 				}).MustBuild()
 				return item.Fields{}, s, fId1, id.FieldID{}, id.FieldID{}
@@ -54,7 +53,7 @@ func TestApplyDefaultValues(t *testing.T) {
 			name: "existing field not overwritten - returns empty",
 			setupFields: func() (item.Fields, *schema.Schema, id.FieldID, id.FieldID, id.FieldID) {
 				fId1 := id.NewFieldID()
-				s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
+				s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
 					schema.NewField(schema.NewText(nil).TypeProperty()).ID(fId1).Key(id.NewKey("field1")).DefaultValue(value.TypeText.Value("default").AsMultiple()).MustBuild(),
 				}).MustBuild()
 				fields := item.Fields{
@@ -70,7 +69,7 @@ func TestApplyDefaultValues(t *testing.T) {
 				fId1 := id.NewFieldID()
 				fId2 := id.NewFieldID()
 				fId3 := id.NewFieldID()
-				s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
+				s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).Fields([]*schema.Field{
 					schema.NewField(schema.NewText(nil).TypeProperty()).ID(fId1).Key(id.NewKey("field1")).DefaultValue(value.TypeText.Value("default1").AsMultiple()).MustBuild(),
 					schema.NewField(schema.NewText(nil).TypeProperty()).ID(fId2).Key(id.NewKey("field2")).DefaultValue(value.TypeText.Value("default2").AsMultiple()).MustBuild(),
 					schema.NewField(schema.NewText(nil).TypeProperty()).ID(fId3).Key(id.NewKey("field3")).MustBuild(),
@@ -104,7 +103,7 @@ func TestApplyDefaultValues(t *testing.T) {
 			sp := schema.NewPackage(s, nil, nil, nil)
 			// a new imported item gets the default values of the fields missing in the record
 			it := item.New().NewID().Schema(s.ID()).Project(s.Project()).Model(id.NewModelID()).
-				User(accountdomain.NewUserID()).ForSchemaPackage(sp).AttachDefault().MustBuild()
+				User(id.NewUserID()).ForSchemaPackage(sp).AttachDefault().MustBuild()
 			inputs := lo.Map(importedFields, func(f *item.Field, _ int) item.FieldInput {
 				return item.FieldInput{Field: f.FieldID().Ref(), Value: f.Value().First().Value()}
 			})

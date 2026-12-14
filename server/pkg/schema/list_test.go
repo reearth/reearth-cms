@@ -4,43 +4,42 @@ import (
 	"testing"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestList_Workspaces(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	tests := []struct {
 		name string
 		list List
-		want accountdomain.WorkspaceIDList
+		want id.WorkspaceIDList
 	}{
 		{
 			name: "nil list",
 			list: nil,
-			want: accountdomain.WorkspaceIDList{},
+			want: id.WorkspaceIDList{},
 		},
 		{
 			name: "empty list",
 			list: List{},
-			want: accountdomain.WorkspaceIDList{},
+			want: id.WorkspaceIDList{},
 		},
 		{
 			name: "single workspace deduplicated",
 			list: List{&Schema{workspace: wid1}, &Schema{workspace: wid1}},
-			want: accountdomain.WorkspaceIDList{wid1},
+			want: id.WorkspaceIDList{wid1},
 		},
 		{
 			name: "multiple workspaces deduplicated",
 			list: List{&Schema{workspace: wid1}, &Schema{workspace: wid1}, &Schema{workspace: wid2}},
-			want: accountdomain.WorkspaceIDList{wid1, wid2},
+			want: id.WorkspaceIDList{wid1, wid2},
 		},
 		{
 			name: "nil entries are skipped",
 			list: List{nil, &Schema{workspace: wid1}, nil, &Schema{workspace: wid2}},
-			want: accountdomain.WorkspaceIDList{wid1, wid2},
+			want: id.WorkspaceIDList{wid1, wid2},
 		},
 	}
 
