@@ -2,6 +2,67 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.5.0 - 2026-12-14
+
+### server
+
+#### chore
+
+- Drop asset publish&#x2F;unpublish from the Integration API ([#2180](https://github.com/reearth/reearth-cms/pull/2180)) [`6e5691`](https://github.com/reearth/reearth-cms/commit/6e5691)
+
+#### fix
+
+- Return proper gRPC status codes from the internal API ([#2124](https://github.com/reearth/reearth-cms/pull/2124)) [`5fc1b1`](https://github.com/reearth/reearth-cms/commit/5fc1b1)
+- Require published items to be on the same workspace ([#2178](https://github.com/reearth/reearth-cms/pull/2178)) [`8a9f8d`](https://github.com/reearth/reearth-cms/commit/8a9f8d)
+- Enforce the M2M email check and keep the M2M token out of accounts calls ([#2148](https://github.com/reearth/reearth-cms/pull/2148)) [`87ddb8`](https://github.com/reearth/reearth-cms/commit/87ddb8)
+- Bump andybalholm&#x2F;brotli to v1.3.0 ([#2162](https://github.com/reearth/reearth-cms/pull/2162)) [`53483d`](https://github.com/reearth/reearth-cms/commit/53483d)
+- Write export pagination metadata in a fixed order [`d10f01`](https://github.com/reearth/reearth-cms/commit/d10f01)
+- Keep request roles when a project update does not set them ([#2157](https://github.com/reearth/reearth-cms/pull/2157)) [`599217`](https://github.com/reearth/reearth-cms/commit/599217)
+- Restrict comment edit and delete to the author or a maintainer ([#2153](https://github.com/reearth/reearth-cms/pull/2153)) [`1420cc`](https://github.com/reearth/reearth-cms/commit/1420cc)
+
+### server,worker
+
+#### fix
+
+- Bump klauspost&#x2F;compress to v1.20.2 ([#2161](https://github.com/reearth/reearth-cms/pull/2161)) [`e32088`](https://github.com/reearth/reearth-cms/commit/e32088)
+
+### web
+
+#### chore
+
+- Upgrade motion to 15.0.2 ([#2174](https://github.com/reearth/reearth-cms/pull/2174)) [`ed1707`](https://github.com/reearth/reearth-cms/commit/ed1707)
+- Replace vite-tsconfig-paths with native resolve.tsconfigPaths ([#2173](https://github.com/reearth/reearth-cms/pull/2173)) [`76a81c`](https://github.com/reearth/reearth-cms/commit/76a81c)
+- Upgrade react-router-dom to 6.30.6 ([#2172](https://github.com/reearth/reearth-cms/pull/2172)) [`796a09`](https://github.com/reearth/reearth-cms/commit/796a09)
+- Upgrade papaparse to 5.7.1 ([#2171](https://github.com/reearth/reearth-cms/pull/2171)) [`5761de`](https://github.com/reearth/reearth-cms/commit/5761de)
+- Upgrade vitest to 4.1.12 ([#2170](https://github.com/reearth/reearth-cms/pull/2170)) [`801c60`](https://github.com/reearth/reearth-cms/commit/801c60)
+- Upgrade vite to 8.1.6 ([#2169](https://github.com/reearth/reearth-cms/pull/2169)) [`11b84c`](https://github.com/reearth/reearth-cms/commit/11b84c)
+- Upgrade axios to 1.22.0 ([#2168](https://github.com/reearth/reearth-cms/pull/2168)) [`13730a`](https://github.com/reearth/reearth-cms/commit/13730a)
+
+#### feat
+
+- Update license dropdown ([#2179](https://github.com/reearth/reearth-cms/pull/2179)) [`b628f8`](https://github.com/reearth/reearth-cms/commit/b628f8)
+- Remove undo button in notification ([#2165](https://github.com/reearth/reearth-cms/pull/2165)) [`0e61e6`](https://github.com/reearth/reearth-cms/commit/0e61e6)
+- Geometry field import export ([#2108](https://github.com/reearth/reearth-cms/pull/2108)) [`680749`](https://github.com/reearth/reearth-cms/commit/680749)
+
+#### test
+
+- Fix the failing view e2e tests and the item edit race ([#2149](https://github.com/reearth/reearth-cms/pull/2149)) [`7a62b1`](https://github.com/reearth/reearth-cms/commit/7a62b1)
+
+### 
+
+#### chore
+
+- Update dependency cesium to v1.148.1 ([#2085](https://github.com/reearth/reearth-cms/pull/2085)) [`1f1e19`](https://github.com/reearth/reearth-cms/commit/1f1e19)
+- Update dependency zod to v4.6.6 [security] ([#2130](https://github.com/reearth/reearth-cms/pull/2130)) [`cc705e`](https://github.com/reearth/reearth-cms/commit/cc705e)
+- Update docker dependencies ([#2076](https://github.com/reearth/reearth-cms/pull/2076)) [`e7ec4a`](https://github.com/reearth/reearth-cms/commit/e7ec4a)
+- Pin Dockerfile base images to digests ([#2160](https://github.com/reearth/reearth-cms/pull/2160)) [`e1cde8`](https://github.com/reearth/reearth-cms/commit/e1cde8)
+- Update golang docker tag to v1.27.4 ([#2156](https://github.com/reearth/reearth-cms/pull/2156)) [`aa79da`](https://github.com/reearth/reearth-cms/commit/aa79da)
+- Update go dependencies ([#2155](https://github.com/reearth/reearth-cms/pull/2155)) [`784ce3`](https://github.com/reearth/reearth-cms/commit/784ce3)
+
+#### 
+
+- Merge remote-tracking branch &[#39](https://github.com/reearth/reearth-cms/pull/39);origin&#x2F;main&[#39](https://github.com/reearth/reearth-cms/pull/39); into fix&#x2F;export-props-order [`585b64`](https://github.com/reearth/reearth-cms/commit/585b64)
+
 ## 0.4.0 - 2026-12-07
 
 ### server
