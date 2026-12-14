@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { ItemType } from "antd/es/menu/interface";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import Icon from "@reearth-cms/components/atoms/Icon";
 import type { MenuInfo } from "@reearth-cms/components/atoms/Menu";
@@ -27,10 +27,13 @@ const WorkspaceMenu: React.FC<Props> = ({
 }) => {
   const t = useT();
   const [selected, changeSelected] = useState([defaultSelectedKey ?? "home"]);
+  const [prevDefaultSelectedKey, setPrevDefaultSelectedKey] = useState(defaultSelectedKey);
 
-  useEffect(() => {
+  // Reset the selection when the route-driven key changes (adjust state during render)
+  if (defaultSelectedKey !== prevDefaultSelectedKey) {
+    setPrevDefaultSelectedKey(defaultSelectedKey);
     changeSelected([defaultSelectedKey ?? "home"]);
-  }, [defaultSelectedKey]);
+  }
 
   const topItems: WorkspaceItemType[] = [
     { label: t("Home"), key: "home", icon: <Icon icon="home" />, show: "both" },

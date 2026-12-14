@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import ReactDragListView from "react-drag-listview";
 
 import Button from "@reearth-cms/components/atoms/Button";
@@ -43,10 +43,11 @@ const ModelFieldList: React.FC<Props> = ({
   const t = useT();
 
   const [data, setData] = useState(fields);
-
-  useEffect(() => {
+  const [prevFields, setPrevFields] = useState(fields);
+  if (prevFields !== fields) {
+    setPrevFields(fields);
     setData(fields);
-  }, [fields]);
+  }
 
   const reorder = useCallback(
     (list: Field[] | undefined, startIndex: number, endIndex: number) => {

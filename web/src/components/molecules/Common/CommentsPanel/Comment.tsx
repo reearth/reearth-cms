@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -34,14 +34,17 @@ const Comment: React.FC<Props> = ({
   const t = useT();
   const [showEditor, setShowEditor] = useState(false);
   const [value, setValue] = useState(comment.content);
+  const [prevContent, setPrevContent] = useState(comment.content);
+
+  // Reset the draft when the comment content changes from outside
+  if (comment.content !== prevContent) {
+    setPrevContent(comment.content);
+    setValue(comment.content);
+  }
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setValue(e.target.value);
   }, []);
-
-  useEffect(() => {
-    setValue(comment.content);
-  }, [comment.content, showEditor, setValue]);
 
   const handleSubmit = useCallback(async () => {
     try {
@@ -78,13 +81,21 @@ const Comment: React.FC<Props> = ({
           variant="link"
           size="small"
           icon={<Icon icon={showEditor ? "check" : "edit"} size={AntdToken.FONT.SIZE_SM} />}
-          onClick={showEditor ? handleSubmit : () => setShowEditor(true)}
+          onClick={
+            showEditor
+              ? handleSubmit
+              : () => {
+                  setValue(comment.content);
+                  setShowEditor(true);
+                }
+          }
         />,
       );
     }
     return result;
   }, [
     comment.author.id,
+    comment.content,
     comment.id,
     handleSubmit,
     hasDeleteRight,
