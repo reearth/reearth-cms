@@ -767,7 +767,7 @@ func (i Item) saveChunk(ctx context.Context, _ *project.Project, m *model.Model,
 			if err != nil {
 				return nil, nil, err
 			}
-			refErrs, err := i.referenceFieldErrors(ctx, uniqueFields, &param.SP, uniqueTarget, fieldErrs.Keys())
+			refErrs, err := i.referenceFieldErrors(ctx, uniqueFields, itemParam.Fields, &param.SP, uniqueTarget, fieldErrs.Keys())
 			if err != nil {
 				return nil, nil, err
 			}

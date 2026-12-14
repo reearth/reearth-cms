@@ -335,7 +335,7 @@ func (i Item) Create(ctx context.Context, param interfaces.CreateItemParam, oper
 			if err != nil {
 				return nil, err
 			}
-			refErrs, err := i.referenceFieldErrors(ctx, it.Fields(), sp, nil, fieldErrs.Keys())
+			refErrs, err := i.referenceFieldErrors(ctx, it.Fields(), param.Fields, sp, nil, fieldErrs.Keys())
 			if err != nil {
 				return nil, err
 			}
@@ -471,7 +471,7 @@ func (i Item) Update(ctx context.Context, param interfaces.UpdateItemParam, oper
 			if err != nil {
 				return nil, err
 			}
-			refErrs, err := i.referenceFieldErrors(ctx, changed, sp, oldItem, fieldErrs.Keys())
+			refErrs, err := i.referenceFieldErrors(ctx, changed, param.Fields, sp, oldItem, fieldErrs.Keys())
 			if err != nil {
 				return nil, err
 			}
@@ -840,7 +840,8 @@ func (i Item) uniqueFieldErrors(ctx context.Context, fields item.Fields, sp *sch
 // itm is the item being updated (nil on create): values equal to its stored values are not reported, so a bad
 // reference stored before this check existed doesn't block saving the other fields.
 // Fields in skip already have an error and are not checked.
-func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, sp *schema.Package, itm *item.Item, skip schema.FieldKeySet) (schema.FieldValidationErrors, error) {
+// inputs are the field inputs the fields were parsed from, used to report the index of a value as it was sent.
+func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, inputs item.FieldInputList, sp *schema.Package, itm *item.Item, skip schema.FieldKeySet) (schema.FieldValidationErrors, error) {
 	type reference struct {
 		field  *item.Field
 		sf     *schema.Field
@@ -871,10 +872,14 @@ func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, sp *
 				continue
 			}
 		}
+		inputIdx := inputIndexes(inputs, sf, f.ItemGroup())
 		for idx, v := range f.Value().Values() {
 			iid, ok := v.ValueReference()
 			if !ok || iid.IsEmpty() {
 				continue
+			}
+			if idx < len(inputIdx) {
+				idx = inputIdx[idx]
 			}
 			refs = append(refs, reference{field: f, sf: sf, target: fr.Model(), item: iid, index: idx})
 		}
@@ -905,6 +910,27 @@ func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, sp *
 		errs = append(errs, e)
 	}
 	return errs, nil
+}
+
+// inputIndexes returns, for each value parsed from the input sent for sf, that value's position in the input.
+// Parsing drops nulls and invalid values the same way schema.Field.ParseValue does, so the positions can differ.
+// It returns nil when no list was sent for sf, and the value indexes are then used as they are.
+func inputIndexes(inputs item.FieldInputList, sf *schema.Field, group *id.ItemGroupID) []int {
+	in, ok := lo.Find(inputs, func(in item.FieldInput) bool {
+		if lo.FromPtr(in.Group) != lo.FromPtr(group) {
+			return false
+		}
+		return in.Field != nil && *in.Field == sf.ID() || in.Key != nil && in.Key.IsValid() && *in.Key == sf.Key()
+	})
+	if !ok {
+		return nil
+	}
+	raw, ok := in.Value.([]any)
+	if !ok {
+		return nil
+	}
+	_, kept, _ := value.NewMultipleStrict(sf.Type(), raw)
+	return kept
 }
 
 func (i Item) handleReferenceFields(ctx context.Context, s schema.Schema, itm *item.Item, oldFields item.Fields) error {

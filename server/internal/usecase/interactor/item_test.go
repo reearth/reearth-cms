@@ -1406,7 +1406,7 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 
 	targetSchemaID, otherSchemaID, srcSchemaID := id.NewSchemaID(), id.NewSchemaID(), id.NewSchemaID()
 	targetModelID, otherModelID, srcModelID := id.NewModelID(), id.NewModelID(), id.NewModelID()
-	oneWayFieldID, twoWayFieldID, backFieldID := id.NewFieldID(), id.NewFieldID(), id.NewFieldID()
+	oneWayFieldID, twoWayFieldID, backFieldID, multiFieldID := id.NewFieldID(), id.NewFieldID(), id.NewFieldID(), id.NewFieldID()
 
 	oneWayField := schema.NewField(schema.NewReference(targetModelID, targetSchemaID, nil, nil).TypeProperty()).
 		ID(oneWayFieldID).Name("ref").Key(id.NewKey("ref")).MustBuild()
@@ -1414,10 +1414,12 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 		ID(twoWayFieldID).Name("ref2").Key(id.NewKey("ref2")).MustBuild()
 	backField := schema.NewField(schema.NewReference(srcModelID, srcSchemaID, twoWayFieldID.Ref(), nil).TypeProperty()).
 		ID(backFieldID).Name("back").Key(id.NewKey("back")).MustBuild()
+	multiField := schema.NewField(schema.NewReference(targetModelID, targetSchemaID, nil, nil).TypeProperty()).
+		ID(multiFieldID).Name("refs").Key(id.NewKey("refs")).Multiple(true).MustBuild()
 
 	targetSchema := schema.New().ID(targetSchemaID).Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{backField}).MustBuild()
 	otherSchema := schema.New().ID(otherSchemaID).Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{}).MustBuild()
-	srcSchema := schema.New().ID(srcSchemaID).Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{oneWayField, twoWayField}).MustBuild()
+	srcSchema := schema.New().ID(srcSchemaID).Workspace(wid).Project(prj.ID()).Fields(schema.FieldList{oneWayField, twoWayField, multiField}).MustBuild()
 
 	targetModel := model.New().ID(targetModelID).Schema(targetSchemaID).Key(id.RandomKey()).Project(prj.ID()).MustBuild()
 	otherModel := model.New().ID(otherModelID).Schema(otherSchemaID).Key(id.RandomKey()).Project(prj.ID()).MustBuild()
@@ -1490,6 +1492,23 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 			assert.Equal(t, tt.wantErr, fve)
 		})
 	}
+
+	// nulls are dropped when the input is parsed, so the error must point at the input position, like other field errors
+	t.Run("create: multiple reference error keeps the input index", func(t *testing.T) {
+		got, err := itemUC.Create(ctx, interfaces.CreateItemParam{
+			SchemaID: srcSchemaID,
+			ModelID:  srcModelID,
+			Fields: item.FieldInputList{
+				{Field: multiFieldID.Ref(), Value: []any{nil, targetItem.ID().String(), otherItem.ID().String()}},
+			},
+		}, op)
+		assert.Nil(t, got)
+		var fve schema.FieldValidationErrors
+		require.ErrorAs(t, err, &fve)
+		assert.Equal(t, schema.FieldValidationErrors{
+			{Field: multiFieldID.Ref(), Key: multiField.Key().Ref(), Index: new(2), Code: schema.FieldValidationCodeInvalidReference, Detail: interfaces.ErrInvalidReference},
+		}, fve)
+	})
 
 	// the other model's item must not get a back-reference from the rejected two-way write
 	t.Run("rejected two-way reference doesn't touch the referenced item", func(t *testing.T) {
