@@ -57,26 +57,30 @@ type referenceFieldModelItem struct {
 	OID     primitive.ObjectID `bson:"_id"`
 	ID      string             `bson:"id"`
 	Project string             `bson:"project"`
+	Schema  string             `bson:"schema"`
 	Fields  []bson.M           `bson:"fields"`
 }
 
 func referenceFieldModel(ctx context.Context, db *mongo.Database, wetRun, clearDangling bool) (referenceFieldModelResult, error) {
 	fmt.Println("=== Reference Field Model ===")
 
-	fieldModelMap, err := referenceFieldTargets(ctx, db.Collection("schema"))
+	targets, err := referenceFieldTargets(ctx, db.Collection("schema"))
 	if err != nil {
 		return referenceFieldModelResult{}, err
 	}
-	if len(fieldModelMap) == 0 {
+	if len(targets) == 0 {
 		fmt.Println("no reference fields found")
 		return referenceFieldModelResult{}, nil
 	}
 
 	itemCol := db.Collection("item")
 	cur, err := itemCol.Find(ctx,
-		bson.M{"fields": bson.M{"$elemMatch": bson.M{"f": bson.M{"$in": slices.Collect(maps.Keys(fieldModelMap))}, "v.t": "reference"}}},
+		bson.M{
+			"schema": bson.M{"$in": slices.Collect(maps.Keys(targets))},
+			"fields": bson.M{"$elemMatch": bson.M{"f": bson.M{"$in": referenceFieldIDs(targets)}, "v.t": "reference"}},
+		},
 		options.Find().
-			SetProjection(bson.M{"_id": 1, "id": 1, "project": 1, "fields": 1}).
+			SetProjection(bson.M{"_id": 1, "id": 1, "project": 1, "schema": 1, "fields": 1}).
 			// walk the _id index so a document updated by a wet run isn't returned again
 			SetSort(bson.M{"_id": 1}).
 			SetBatchSize(referenceFieldModelBatchSize),
@@ -91,13 +95,13 @@ func referenceFieldModel(ctx context.Context, db *mongo.Database, wetRun, clearD
 	projects := map[string]*referenceFieldModelResult{}
 
 	process := func(batch []referenceFieldModelItem) error {
-		if err := loadItemModels(ctx, itemCol, batch, fieldModelMap, itemModelMap); err != nil {
+		if err := loadItemModels(ctx, itemCol, batch, targets, itemModelMap); err != nil {
 			return err
 		}
 
 		var updates []mongo.WriteModel
 		for _, it := range batch {
-			fields, res := cleanReferenceFields(it.Fields, fieldModelMap, itemModelMap, clearDangling)
+			fields, res := cleanReferenceFields(it.Fields, targets[it.Schema], itemModelMap, clearDangling)
 			if res.Versions > 0 {
 				if _, ok := processedItems[it.ID]; !ok {
 					processedItems[it.ID] = struct{}{}
@@ -159,11 +163,12 @@ func referenceFieldModel(ctx context.Context, db *mongo.Database, wetRun, clearD
 	return total, nil
 }
 
-// referenceFieldTargets returns the target model of every reference field of every schema, by field id.
-func referenceFieldTargets(ctx context.Context, col *mongo.Collection) (map[string]string, error) {
+// referenceFieldTargets returns the target model of every reference field, by schema id and then field id.
+// Field ids are not unique across schemas: a copied model's schema keeps the ids of the original's fields.
+func referenceFieldTargets(ctx context.Context, col *mongo.Collection) (map[string]map[string]string, error) {
 	cur, err := col.Find(ctx,
 		bson.M{"fields.typeproperty.type": "reference"},
-		options.Find().SetProjection(bson.M{"fields.id": 1, "fields.typeproperty": 1}),
+		options.Find().SetProjection(bson.M{"id": 1, "fields.id": 1, "fields.typeproperty": 1}),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find schemas: %w", err)
@@ -173,24 +178,35 @@ func referenceFieldTargets(ctx context.Context, col *mongo.Collection) (map[stri
 		return nil, fmt.Errorf("failed to decode schemas: %w", err)
 	}
 
-	res := map[string]string{}
+	res := map[string]map[string]string{}
 	for _, s := range schemas {
 		for _, f := range s.Fields {
 			if f == nil || f.TypeProperty == nil || f.TypeProperty.Type != "reference" || f.TypeProperty.Reference == nil {
 				continue
 			}
-			res[f.ID] = f.TypeProperty.Reference.Model
+			if res[s.ID] == nil {
+				res[s.ID] = map[string]string{}
+			}
+			res[s.ID][f.ID] = f.TypeProperty.Reference.Model
 		}
 	}
 	return res, nil
 }
 
+func referenceFieldIDs(targets map[string]map[string]string) []string {
+	var ids []string
+	for _, fields := range targets {
+		ids = append(ids, slices.Collect(maps.Keys(fields))...)
+	}
+	return lo.Uniq(ids)
+}
+
 // loadItemModels adds to itemModelMap the model of every item the batch references that isn't loaded yet.
-func loadItemModels(ctx context.Context, itemCol *mongo.Collection, batch []referenceFieldModelItem, fieldModelMap, itemModelMap map[string]string) error {
+func loadItemModels(ctx context.Context, itemCol *mongo.Collection, batch []referenceFieldModelItem, targets map[string]map[string]string, itemModelMap map[string]string) error {
 	var ids []string
 	for _, it := range batch {
 		for _, f := range it.Fields {
-			vals, ok := referencedItemsIDs(f, fieldModelMap)
+			vals, ok := referencedItemsIDs(f, targets[it.Schema])
 			if !ok {
 				continue
 			}

@@ -37,16 +37,16 @@ func TestReferenceFieldModel(t *testing.T) {
 			bson.M{"id": "t1", "project": "p1", "modelid": "m-target", "fields": bson.A{}, "__r": bson.A{"latest"}},
 			bson.M{"id": "o1", "project": "p1", "modelid": "m-other", "fields": bson.A{}, "__r": bson.A{"latest"}},
 			// valid reference
-			bson.M{"id": "s1", "project": "p1", "modelid": "m-src", "fields": bson.A{text, ref("ref", "t1")}, "__r": bson.A{"latest"}},
+			bson.M{"id": "s1", "project": "p1", "modelid": "m-src", "schema": "s-src", "fields": bson.A{text, ref("ref", "t1")}, "__r": bson.A{"latest"}},
 			// another model's item, in the latest and an older version
-			bson.M{"id": "s2", "project": "p1", "modelid": "m-src", "fields": bson.A{text, ref("ref", "o1")}, "__r": bson.A{"latest", "public"}},
-			bson.M{"id": "s2", "project": "p1", "modelid": "m-src", "fields": bson.A{ref("ref", "o1")}, "__r": bson.A{}},
+			bson.M{"id": "s2", "project": "p1", "modelid": "m-src", "schema": "s-src", "fields": bson.A{text, ref("ref", "o1")}, "__r": bson.A{"latest", "public"}},
+			bson.M{"id": "s2", "project": "p1", "modelid": "m-src", "schema": "s-src", "fields": bson.A{ref("ref", "o1")}, "__r": bson.A{}},
 			// item that doesn't exist
-			bson.M{"id": "s3", "project": "p2", "modelid": "m-src", "fields": bson.A{ref("ref", "missing")}, "__r": bson.A{"latest"}},
+			bson.M{"id": "s3", "project": "p2", "modelid": "m-src", "schema": "s-src", "fields": bson.A{ref("ref", "missing")}, "__r": bson.A{"latest"}},
 			// multiple values: only the valid one is kept
-			bson.M{"id": "s4", "project": "p2", "modelid": "m-src", "fields": bson.A{ref("refs", "t1", "o1", "missing")}, "__r": bson.A{"latest"}},
+			bson.M{"id": "s4", "project": "p2", "modelid": "m-src", "schema": "s-src", "fields": bson.A{ref("refs", "t1", "o1", "missing")}, "__r": bson.A{"latest"}},
 			// field no schema knows as a reference field: left alone
-			bson.M{"id": "s5", "project": "p2", "modelid": "m-src", "fields": bson.A{ref("deleted-field", "o1")}, "__r": bson.A{"latest"}},
+			bson.M{"id": "s5", "project": "p2", "modelid": "m-src", "schema": "s-src", "fields": bson.A{ref("deleted-field", "o1")}, "__r": bson.A{"latest"}},
 		})
 		require.NoError(t, err)
 	}
@@ -205,4 +205,56 @@ func TestReferenceFieldModel_KeepsOtherFields(t *testing.T) {
 	delete(before, "fields")
 	delete(after, "fields")
 	assert.Equal(t, before, after)
+}
+
+func TestReferenceFieldModel_CopiedFieldIDs(t *testing.T) {
+	ctx := context.Background()
+	db := mongotest.Connect(t)(t)
+
+	// a copied model's schema keeps the field ids, and a one-way reference can then target another model
+	refField := func(model string) bson.M {
+		return bson.M{"id": "ref", "typeproperty": bson.M{"type": "reference", "reference": bson.M{"model": model}}}
+	}
+	_, err := db.Collection("schema").InsertMany(ctx, []any{
+		bson.M{"id": "s-a", "fields": bson.A{refField("m-x")}},
+		bson.M{"id": "s-b", "fields": bson.A{refField("m-y")}},
+	})
+	require.NoError(t, err)
+
+	item := func(id, schema, ref string) bson.M {
+		return bson.M{"id": id, "project": "p1", "modelid": "m-" + schema, "schema": schema, "__r": bson.A{"latest"},
+			"fields": bson.A{bson.M{"f": "ref", "v": bson.M{"t": "reference", "v": bson.A{ref}}}}}
+	}
+	_, err = db.Collection("item").InsertMany(ctx, []any{
+		bson.M{"id": "x1", "project": "p1", "modelid": "m-x", "fields": bson.A{}, "__r": bson.A{"latest"}},
+		bson.M{"id": "y1", "project": "p1", "modelid": "m-y", "fields": bson.A{}, "__r": bson.A{"latest"}},
+		item("a-valid", "s-a", "x1"),
+		item("b-valid", "s-b", "y1"),
+		item("a-wrong", "s-a", "y1"),
+		item("b-wrong", "s-b", "x1"),
+	})
+	require.NoError(t, err)
+
+	got, err := referenceFieldModel(ctx, db, true, false)
+	require.NoError(t, err)
+	assert.Equal(t, referenceFieldModelResult{WrongModel: 2, Versions: 2, Items: 2}, got)
+
+	ref := func(id string) bson.A {
+		var doc struct {
+			Fields []struct {
+				V struct {
+					V bson.A `bson:"v"`
+				} `bson:"v"`
+			} `bson:"fields"`
+		}
+		require.NoError(t, db.Collection("item").FindOne(ctx, bson.M{"id": id}).Decode(&doc))
+		if len(doc.Fields) == 0 {
+			return nil
+		}
+		return doc.Fields[0].V.V
+	}
+	assert.Equal(t, bson.A{"x1"}, ref("a-valid"))
+	assert.Equal(t, bson.A{"y1"}, ref("b-valid"))
+	assert.Nil(t, ref("a-wrong"))
+	assert.Nil(t, ref("b-wrong"))
 }
