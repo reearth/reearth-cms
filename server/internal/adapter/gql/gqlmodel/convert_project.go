@@ -4,7 +4,7 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
@@ -146,4 +146,3 @@ func FromPostingSettings(p *UpdatePostingSettingsInput) *interfaces.PostingSetti
 	}
 	return &interfaces.PostingSettingsParam{AllowedOrigins: origins}
 }
-

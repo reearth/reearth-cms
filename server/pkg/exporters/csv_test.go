@@ -9,7 +9,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -21,8 +20,8 @@ func TestBuildCSVHeaders(t *testing.T) {
 	sf2 := schema.NewField(schema.NewGeometryEditor(gest).TypeProperty()).NewID().Name("geo2").Key(id.RandomKey()).MustBuild()
 	sf3 := schema.NewField(schema.MustNewInteger(new(int64(1)), new(int64(100))).TypeProperty()).NewID().Name("age").Key(id.NewKey("age")).MustBuild()
 	sf4 := schema.NewField(schema.NewBool().TypeProperty()).NewID().Name("isMarried").Key(id.NewKey("isMarried")).MustBuild()
-	s1 := schema.New().NewID().Fields([]*schema.Field{sf1, sf3, sf4}).Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).MustBuild()
-	s2 := schema.New().NewID().Fields([]*schema.Field{sf1, sf2, sf3, sf4}).Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).MustBuild()
+	s1 := schema.New().NewID().Fields([]*schema.Field{sf1, sf3, sf4}).Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).MustBuild()
+	s2 := schema.New().NewID().Fields([]*schema.Field{sf1, sf2, sf3, sf4}).Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).MustBuild()
 	sp1 := schema.NewPackage(s1, nil, nil, nil)
 	sp2 := schema.NewPackage(s2, nil, nil, nil)
 
@@ -47,7 +46,7 @@ func TestRowFromItem(t *testing.T) {
 	sf2 := schema.NewField(schema.NewGeometryEditor(gest).TypeProperty()).NewID().Name("geo2").Key(id.RandomKey()).MustBuild()
 	sf3 := schema.NewField(schema.MustNewInteger(new(int64(1)), new(int64(100))).TypeProperty()).NewID().Name("age").Key(id.NewKey("age")).MustBuild()
 	sf4 := schema.NewField(schema.NewBool().TypeProperty()).NewID().Name("isMarried").Key(id.NewKey("isMarried")).MustBuild()
-	s := schema.New().ID(sid).Fields([]*schema.Field{sf1, sf2, sf3, sf4}).Workspace(accountdomain.NewWorkspaceID()).Project(pid).MustBuild()
+	s := schema.New().ID(sid).Fields([]*schema.Field{sf1, sf2, sf3, sf4}).Workspace(id.NewWorkspaceID()).Project(pid).MustBuild()
 	sp := schema.NewPackage(s, nil, nil, nil)
 	fi1 := item.NewField(sf1.ID(), value.TypeGeometryObject.Value("{\"coordinates\":[139.28179282584915,36.58570985749664],\"type\":\"Point\"}").AsMultiple(), nil)
 	fi2 := item.NewField(sf2.ID(), value.TypeGeometryEditor.Value("{\"coordinates\":[139.28179282584915,36.58570985749664],\"type\":\"Point\"}").AsMultiple(), nil)

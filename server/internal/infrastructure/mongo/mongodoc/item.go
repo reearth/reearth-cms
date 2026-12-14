@@ -7,7 +7,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -128,7 +127,7 @@ func (d *ItemDocument) Model() (*item.Item, error) {
 		ID(itmId).
 		Project(pid).
 		Schema(sid).
-		UpdatedByUser(accountdomain.UserIDFromRef(d.UpdatedByUser)).
+		UpdatedByUser(id.UserIDFromRef(d.UpdatedByUser)).
 		UpdatedByIntegration(id.IntegrationIDFromRef(d.UpdatedByIntegration)).
 		Model(mid).
 		MetadataItem(id.ItemIDFromRef(d.MetadataItem)).
@@ -139,7 +138,7 @@ func (d *ItemDocument) Model() (*item.Item, error) {
 		Timestamp(d.Timestamp).
 		Thread(id.ThreadIDFromRef(d.Thread))
 
-	if uId := accountdomain.UserIDFromRef(d.User); uId != nil {
+	if uId := id.UserIDFromRef(d.User); uId != nil {
 		ib = ib.User(*uId)
 	}
 

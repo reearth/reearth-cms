@@ -92,10 +92,7 @@ const MultiValueBooleanField: React.FC<Props> = ({
         <Button
           icon={<Icon icon="plus" />}
           type="primary"
-          onClick={() => {
-            if (!checked) checked = [];
-            onChange?.([...checked, false]);
-          }}>
+          onClick={() => onChange?.([...(checked || []), false])}>
           {t("New")}
         </Button>
       )}

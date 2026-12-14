@@ -6,70 +6,53 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/reearth/reearth-cms/server/pkg/id"
+
 	adapterhttp "github.com/reearth/reearth-cms/server/internal/adapter/http"
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/idx"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/text/language"
 )
 
-func baseSeederHTTPUser(ctx context.Context, r *repo.Container, _ *gateway.Container) error {
-	metadata := user.NewMetadata()
-	metadata.SetTheme(user.ThemeDark)
-	metadata.SetLang(language.Japanese)
-
+func baseSeederHTTPUser(ctx context.Context, r *repo.Container, g *gateway.Container) error {
 	u := user.New().ID(uId1).
 		Name("e2e").
 		Email("e2e@e2e.com").
-		Auths([]user.Auth{
-			{
-				Provider: "provider",
-				Sub:      "sub",
-			},
-		}).
-		Metadata(metadata).
+		Auths([]string{"provider"}).
+		Theme(user.ThemeDark).
+		Lang(language.Japanese).
 		Workspace(wId).
 		MustBuild()
-	if err := r.User.Save(ctx, u); err != nil {
-		return err
-	}
 	u2 := user.New().ID(uId2).
 		Name("e2e2").
 		Email("e2e2@e2e.com").
-		Metadata(metadata).
+		Theme(user.ThemeDark).
+		Lang(language.Japanese).
 		MustBuild()
-	if err := r.User.Save(ctx, u2); err != nil {
-		return err
-	}
 	u3 := user.New().ID(uId3).
 		Name("e2e2").
 		Email("e2e3@e2e.com").
-		Metadata(metadata).
+		Theme(user.ThemeDark).
+		Lang(language.Japanese).
 		MustBuild()
-	if err := r.User.Save(ctx, u3); err != nil {
+	if err := accounts(g).SaveUsers(ctx, u, u2, u3); err != nil {
 		return err
 	}
-	roleOwner := workspace.Member{
-		Role: workspace.RoleOwner,
-	}
 
-	wMetadata := workspace.NewMetadata()
 	w := workspace.New().ID(wId).
 		Name("e2e").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uId1: roleOwner,
+		Users(map[id.UserID]workspace.UserMember{
+			uId1: {Role: workspace.RoleOwner},
 		}).
-		Integrations(map[idx.ID[accountdomain.Integration]]workspace.Member{
-			iId1: roleOwner,
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			iId1: {Role: workspace.RoleOwner, Active: true},
 		}).
-		Metadata(wMetadata).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w); err != nil {
 		return err
 	}
 
@@ -82,7 +65,7 @@ func TestSignUp(t *testing.T) {
 		Name:        "name",
 		Email:       "test@example.com",
 		Password:    "Jwhdpk7diw",
-		WorkspaceID: &wId,
+		WorkspaceID: new(wId),
 	}
 	jsonData, err := json.Marshal(input)
 	if err != nil {
@@ -96,7 +79,7 @@ func TestSignUp(t *testing.T) {
 	o.Value("email").String().IsEqual("test@example.com")
 	o.Value("id").String().NotEmpty()
 
-	u, err := ar.User.FindByEmail(context.Background(), "test@example.com")
+	u, err := ar.FindUserByEmail(context.Background(), "test@example.com")
 	assert.NoError(t, err)
 	assert.Equal(t, "name", u.Name())
 	assert.Equal(t, wId, u.Workspace())

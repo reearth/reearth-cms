@@ -13,10 +13,8 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountinfrastructure/accountmemory"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/text/language"
 )
@@ -25,15 +23,15 @@ func TestGenerateUserOperator(t *testing.T) {
 	ctx := context.Background()
 
 	// Setup test data
-	wId := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wId := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	pId := id.NewProjectID()
 
 	tests := []struct {
 		name         string
 		user         *user.User
 		defaultLang  string
-		setupRepos   func() *repo.Container
+		setupAppCtx  func() *ApplicationContext
 		expectedLang string
 		expectError  bool
 	}{
@@ -41,7 +39,7 @@ func TestGenerateUserOperator(t *testing.T) {
 			name:         "nil user returns nil operator",
 			user:         nil,
 			defaultLang:  "en",
-			setupRepos:   func() *repo.Container { return nil },
+			setupAppCtx:  func() *ApplicationContext { return nil },
 			expectedLang: "",
 			expectError:  false,
 		},
@@ -54,8 +52,8 @@ func TestGenerateUserOperator(t *testing.T) {
 				Workspace(wId).
 				MustBuild(),
 			defaultLang: "en",
-			setupRepos: func() *repo.Container {
-				return setupTestRepos(t, wId, uId, pId, workspace.RoleOwner)
+			setupAppCtx: func() *ApplicationContext {
+				return setupTestAppCtx(t, wId, uId, pId, workspace.RoleOwner)
 			},
 			expectedLang: "en",
 			expectError:  false,
@@ -63,19 +61,17 @@ func TestGenerateUserOperator(t *testing.T) {
 		{
 			name: "user with metadata but root language uses default language",
 			user: func() *user.User {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.Und) // root/undefined language
 				return user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.Und). // root/undefined language
 					MustBuild()
 			}(),
 			defaultLang: "en",
-			setupRepos: func() *repo.Container {
-				return setupTestRepos(t, wId, uId, pId, workspace.RoleOwner)
+			setupAppCtx: func() *ApplicationContext {
+				return setupTestAppCtx(t, wId, uId, pId, workspace.RoleOwner)
 			},
 			expectedLang: "en",
 			expectError:  false,
@@ -83,19 +79,17 @@ func TestGenerateUserOperator(t *testing.T) {
 		{
 			name: "user with Japanese language in metadata",
 			user: func() *user.User {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.Japanese)
 				return user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.Japanese).
 					MustBuild()
 			}(),
 			defaultLang: "en",
-			setupRepos: func() *repo.Container {
-				return setupTestRepos(t, wId, uId, pId, workspace.RoleOwner)
+			setupAppCtx: func() *ApplicationContext {
+				return setupTestAppCtx(t, wId, uId, pId, workspace.RoleOwner)
 			},
 			expectedLang: "ja",
 			expectError:  false,
@@ -103,19 +97,17 @@ func TestGenerateUserOperator(t *testing.T) {
 		{
 			name: "user with French language in metadata",
 			user: func() *user.User {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.French)
 				return user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.French).
 					MustBuild()
 			}(),
 			defaultLang: "en-US",
-			setupRepos: func() *repo.Container {
-				return setupTestRepos(t, wId, uId, pId, workspace.RoleOwner)
+			setupAppCtx: func() *ApplicationContext {
+				return setupTestAppCtx(t, wId, uId, pId, workspace.RoleOwner)
 			},
 			expectedLang: "fr",
 			expectError:  false,
@@ -123,19 +115,17 @@ func TestGenerateUserOperator(t *testing.T) {
 		{
 			name: "user with empty default language and user language",
 			user: func() *user.User {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.German)
 				return user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.German).
 					MustBuild()
 			}(),
 			defaultLang: "",
-			setupRepos: func() *repo.Container {
-				return setupTestRepos(t, wId, uId, pId, workspace.RoleOwner)
+			setupAppCtx: func() *ApplicationContext {
+				return setupTestAppCtx(t, wId, uId, pId, workspace.RoleOwner)
 			},
 			expectedLang: "de",
 			expectError:  false,
@@ -143,19 +133,17 @@ func TestGenerateUserOperator(t *testing.T) {
 		{
 			name: "user with reader role",
 			user: func() *user.User {
-				metadata := user.NewMetadata()
-				metadata.SetLang(language.English)
 				return user.New().
 					ID(uId).
 					Name("test").
 					Email("test@example.com").
 					Workspace(wId).
-					Metadata(metadata).
+					Lang(language.English).
 					MustBuild()
 			}(),
 			defaultLang: "ja",
-			setupRepos: func() *repo.Container {
-				return setupTestRepos(t, wId, uId, pId, workspace.RoleReader)
+			setupAppCtx: func() *ApplicationContext {
+				return setupTestAppCtx(t, wId, uId, pId, workspace.RoleReader)
 			},
 			expectedLang: "en",
 			expectError:  false,
@@ -167,10 +155,7 @@ func TestGenerateUserOperator(t *testing.T) {
 			t.Parallel()
 			var appCtx *ApplicationContext
 			if tt.user != nil {
-				repos := tt.setupRepos()
-				appCtx = &ApplicationContext{
-					Repos: repos,
-				}
+				appCtx = tt.setupAppCtx()
 			}
 
 			op, err := generateUserOperator(ctx, appCtx, tt.user, tt.defaultLang)
@@ -198,8 +183,8 @@ func TestGenerateUserOperator(t *testing.T) {
 
 func TestGenerateUserOperator_WorkspaceRoles(t *testing.T) {
 	ctx := context.Background()
-	wId := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wId := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	pId := id.NewProjectID()
 
 	tests := []struct {
@@ -247,10 +232,7 @@ func TestGenerateUserOperator_WorkspaceRoles(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			repos := setupTestRepos(t, wId, uId, pId, tt.role)
-			appCtx := &ApplicationContext{
-				Repos: repos,
-			}
+			appCtx := setupTestAppCtx(t, wId, uId, pId, tt.role)
 
 			u := user.New().
 				ID(uId).
@@ -300,15 +282,15 @@ func TestGenerateUserOperator_WorkspaceRoles(t *testing.T) {
 	}
 }
 
-// setupTestRepos creates a test repository container with a workspace and project
-func setupTestRepos(t *testing.T, wId accountdomain.WorkspaceID, uId accountdomain.UserID, pId id.ProjectID, role workspace.Role) *repo.Container {
+// setupTestAppCtx creates an application context with a workspace and project
+func setupTestAppCtx(t *testing.T, wId id.WorkspaceID, uId id.UserID, pId id.ProjectID, role workspace.Role) *ApplicationContext {
 	t.Helper()
 
 	// Create workspace with user role
 	w := workspace.New().
 		ID(wId).
 		Name("test-workspace").
-		Members(map[accountdomain.UserID]workspace.Member{
+		Users(map[id.UserID]workspace.UserMember{
 			uId: {Role: role},
 		}).
 		MustBuild()
@@ -317,29 +299,22 @@ func setupTestRepos(t *testing.T, wId accountdomain.WorkspaceID, uId accountdoma
 	p := project.New().
 		ID(pId).
 		Name("test-project").
-		Workspace(accountdomain.WorkspaceID(wId)).
+		Workspace(wId).
 		Alias("test-alias").
 		MustBuild()
-
-	// Setup memory repos
-	workspaceRepo := accountmemory.NewWorkspace()
-	_ = workspaceRepo.Save(context.Background(), w)
 
 	projectRepo := memory.NewProject()
 	_ = projectRepo.Save(context.Background(), p)
 
-	return &repo.Container{
-		Workspace: workspaceRepo,
-		Project:   projectRepo,
-	}
+	return appCtxWithRepos(t, &repo.Container{Project: projectRepo}, w)
 }
 
 func TestGenerateUserOperator_MultipleWorkspaces(t *testing.T) {
 	ctx := context.Background()
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 
-	wId1 := accountdomain.NewWorkspaceID()
-	wId2 := accountdomain.NewWorkspaceID()
+	wId1 := id.NewWorkspaceID()
+	wId2 := id.NewWorkspaceID()
 	pId1 := id.NewProjectID()
 	pId2 := id.NewProjectID()
 
@@ -347,7 +322,7 @@ func TestGenerateUserOperator_MultipleWorkspaces(t *testing.T) {
 	w1 := workspace.New().
 		ID(wId1).
 		Name("workspace-owner").
-		Members(map[accountdomain.UserID]workspace.Member{
+		Users(map[id.UserID]workspace.UserMember{
 			uId: {Role: workspace.RoleOwner},
 		}).
 		MustBuild()
@@ -355,7 +330,7 @@ func TestGenerateUserOperator_MultipleWorkspaces(t *testing.T) {
 	w2 := workspace.New().
 		ID(wId2).
 		Name("workspace-reader").
-		Members(map[accountdomain.UserID]workspace.Member{
+		Users(map[id.UserID]workspace.UserMember{
 			uId: {Role: workspace.RoleReader},
 		}).
 		MustBuild()
@@ -364,34 +339,23 @@ func TestGenerateUserOperator_MultipleWorkspaces(t *testing.T) {
 	p1 := project.New().
 		ID(pId1).
 		Name("project1").
-		Workspace(accountdomain.WorkspaceID(wId1)).
+		Workspace(wId1).
 		Alias("proj1").
 		MustBuild()
 
 	p2 := project.New().
 		ID(pId2).
 		Name("project2").
-		Workspace(accountdomain.WorkspaceID(wId2)).
+		Workspace(wId2).
 		Alias("proj2").
 		MustBuild()
 
 	// Setup repos
-	workspaceRepo := accountmemory.NewWorkspace()
-	_ = workspaceRepo.Save(ctx, w1)
-	_ = workspaceRepo.Save(ctx, w2)
-
 	projectRepo := memory.NewProject()
 	_ = projectRepo.Save(ctx, p1)
 	_ = projectRepo.Save(ctx, p2)
 
-	repos := &repo.Container{
-		Workspace: workspaceRepo,
-		Project:   projectRepo,
-	}
-
-	appCtx := &ApplicationContext{
-		Repos: repos,
-	}
+	appCtx := appCtxWithRepos(t, &repo.Container{Project: projectRepo}, w1, w2)
 
 	u := user.New().
 		ID(uId).
@@ -415,8 +379,8 @@ func TestGenerateUserOperator_MultipleWorkspaces(t *testing.T) {
 
 func TestGenerateUserOperator_LanguagePriority(t *testing.T) {
 	ctx := context.Background()
-	wId := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wId := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	pId := id.NewProjectID()
 
 	tests := []struct {
@@ -459,20 +423,14 @@ func TestGenerateUserOperator_LanguagePriority(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			repos := setupTestRepos(t, wId, uId, pId, workspace.RoleOwner)
-			appCtx := &ApplicationContext{
-				Repos: repos,
-			}
-
-			metadata := user.NewMetadata()
-			metadata.SetLang(tt.userLang)
+			appCtx := setupTestAppCtx(t, wId, uId, pId, workspace.RoleOwner)
 
 			u := user.New().
 				ID(uId).
 				Name("test").
 				Email("test@example.com").
 				Workspace(wId).
-				Metadata(metadata).
+				Lang(tt.userLang).
 				MustBuild()
 
 			op, err := generateUserOperator(ctx, appCtx, u, tt.defaultLang)

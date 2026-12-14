@@ -15,7 +15,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
@@ -127,7 +126,7 @@ func (r *ProjectRepo) Search(ctx context.Context, f interfaces.ProjectFilter) (p
 	return r.paginate(ctx, filter, f.Sort, f.Pagination)
 }
 
-func (r *ProjectRepo) FindByIDOrAlias(ctx context.Context, wId accountdomain.WorkspaceID, idOrAlias project.IDOrAlias) (*project.Project, error) {
+func (r *ProjectRepo) FindByIDOrAlias(ctx context.Context, wId id.WorkspaceID, idOrAlias project.IDOrAlias) (*project.Project, error) {
 	pId := idOrAlias.ID()
 	alias := idOrAlias.Alias()
 	if pId.IsNil() && (alias == nil || *alias == "") {
@@ -153,7 +152,7 @@ func (r *ProjectRepo) FindByIDOrAlias(ctx context.Context, wId accountdomain.Wor
 	return r.findOne(ctx, combinedFilter, o)
 }
 
-func (r *ProjectRepo) IsAliasAvailable(ctx context.Context, wId accountdomain.WorkspaceID, alias string) (bool, error) {
+func (r *ProjectRepo) IsAliasAvailable(ctx context.Context, wId id.WorkspaceID, alias string) (bool, error) {
 	if alias == "" {
 		return false, nil
 	}
@@ -176,7 +175,7 @@ func (r *ProjectRepo) FindByPublicAPIKey(ctx context.Context, key string) (*proj
 	})
 }
 
-func (r *ProjectRepo) CountByWorkspace(ctx context.Context, wId accountdomain.WorkspaceID) (int, error) {
+func (r *ProjectRepo) CountByWorkspace(ctx context.Context, wId id.WorkspaceID) (int, error) {
 	filter := bson.M{
 		"workspace": wId.String(),
 	}
@@ -192,7 +191,7 @@ func (r *ProjectRepo) Save(ctx context.Context, project *project.Project) error 
 	return r.client.SaveOne(ctx, id, doc)
 }
 
-func (r *ProjectRepo) Star(ctx context.Context, projectID id.ProjectID, userID accountdomain.UserID) (*project.Project, error) {
+func (r *ProjectRepo) Star(ctx context.Context, projectID id.ProjectID, userID id.UserID) (*project.Project, error) {
 	c := mongodoc.NewProjectConsumer()
 	if err := r.client.FindOne(ctx, bson.M{"id": projectID.String()}, c); err != nil {
 		return nil, err

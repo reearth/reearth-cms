@@ -1,26 +1,10 @@
 package gqlmodel
 
 import (
-	apiuser "github.com/reearth/reearth-accounts/server/pkg/user"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/samber/lo"
-	"golang.org/x/text/language"
-
-	"github.com/reearth/reearthx/util"
 )
-
-func SimpleToUser(u *user.Simple) *User {
-	if u == nil {
-		return nil
-	}
-
-	return &User{
-		ID:   IDFrom(u.ID),
-		Name: u.Name,
-		Host: lo.EmptyableToPtr(u.Host),
-	}
-}
 
 func ToUser(u *user.User) *User {
 	if u == nil {
@@ -39,56 +23,16 @@ func ToMe(u *user.User) *Me {
 		return nil
 	}
 
-	// Handle metadata safely
-	var lang language.Tag
-	var theme user.Theme
-	var photoURL string
-
-	if metadata := u.Metadata(); metadata != nil {
-		lang = metadata.Lang()
-		theme = metadata.Theme()
-		photoURL = metadata.PhotoURL()
-	}
-
 	return &Me{
 		ID:                IDFrom(u.ID()),
 		Name:              u.Name(),
 		Email:             u.Email(),
-		Lang:              lang,
+		Lang:              u.Lang(),
 		Host:              lo.EmptyableToPtr(u.Host()),
-		Theme:             Theme(theme),
+		Theme:             Theme(u.Theme()),
 		MyWorkspaceID:     IDFrom(u.Workspace()),
-		Auths:             util.Map(u.Auths(), func(a user.Auth) string { return a.Provider }),
-		ProfilePictureURL: new(photoURL),
-	}
-}
-
-func ToMeFromAPI(u *apiuser.User) *Me {
-	if u == nil {
-		return nil
-	}
-
-	// Handle metadata safely
-	var lang language.Tag
-	var theme user.Theme
-	var photoURL string
-
-	if metadata := u.Metadata(); metadata != nil {
-		lang = metadata.Lang()
-		theme = user.Theme(metadata.Theme())
-		photoURL = metadata.PhotoURL()
-	}
-
-	return &Me{
-		ID:                IDFrom(u.ID()),
-		Name:              u.Name(),
-		Email:             u.Email(),
-		Lang:              lang,
-		Host:              lo.EmptyableToPtr(u.Host()),
-		Theme:             Theme(theme),
-		MyWorkspaceID:     IDFrom(u.Workspace()),
-		Auths:             util.Map((u.Auths()), func(a apiuser.Auth) string { return a.Provider }),
-		ProfilePictureURL: new(photoURL),
+		Auths:             u.Auths(),
+		ProfilePictureURL: new(u.PhotoURL()),
 	}
 }
 
@@ -112,8 +56,8 @@ func ToWorkspace(t *workspace.Workspace) *Workspace {
 		return nil
 	}
 
-	usersMap := t.Members().Users()
-	integrationsMap := t.Members().Integrations()
+	usersMap := t.Users()
+	integrationsMap := t.Integrations()
 	members := make([]WorkspaceMember, 0, len(usersMap)+len(integrationsMap))
 	for u, m := range usersMap {
 		members = append(members, &WorkspaceUserMember{
@@ -126,7 +70,7 @@ func ToWorkspace(t *workspace.Workspace) *Workspace {
 		members = append(members, &WorkspaceIntegrationMember{
 			IntegrationID: IDFrom(i),
 			Role:          ToRole(m.Role),
-			Active:        !m.Disabled,
+			Active:        m.Active,
 			InvitedByID:   IDFrom(m.InvitedBy),
 			InvitedBy:     nil,
 			Integration:   nil,

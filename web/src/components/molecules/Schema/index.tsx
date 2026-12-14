@@ -251,7 +251,7 @@ const Schema: React.FC<Props> = ({
     ],
   );
 
-  const DropdownMenu = useCallback(
+  const dropdownMenu = useMemo(
     () => (
       <Dropdown key="more" menu={{ items: dropdownItems }} placement="bottomRight">
         <Button type="text" icon={<Icon icon="more" size={AntdToken.FONT.SIZE_XL} />} />
@@ -344,7 +344,7 @@ const Schema: React.FC<Props> = ({
                     </Button>
                   ),
 
-                  <DropdownMenu key="more" />,
+                  dropdownMenu,
                 ]}
               />
               {selectedSchemaType === "model" && (

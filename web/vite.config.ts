@@ -11,7 +11,6 @@ import { readEnv } from "read-env";
 import { defineConfig, loadEnv } from "vite";
 import type { Plugin } from "vite";
 import cesium from "vite-plugin-cesium";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { configDefaults } from "vitest/config";
 
 import pkg from "./package.json";
@@ -34,6 +33,9 @@ export default defineConfig({
     host: "127.0.0.1",
   },
   envPrefix: "REEARTH_CMS_",
+  resolve: {
+    tsconfigPaths: true,
+  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __REEARTH_COMMIT_HASH__: JSON.stringify(process.env.GITHUB_SHA || commitHash),
@@ -44,7 +46,6 @@ export default defineConfig({
     cesium({ cesiumBaseUrl: `cesium-${cesiumPackageJson.version}/` }),
     serverHeaders(),
     config(),
-    tsconfigPaths(),
     injectCommitHashMeta(process.env.GITHUB_SHA || commitHash),
   ],
   css: {

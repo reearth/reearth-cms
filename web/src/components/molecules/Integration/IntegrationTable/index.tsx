@@ -162,17 +162,14 @@ const IntegrationTable: React.FC<Props> = ({
     [deleteLoading, handleRemove, hasDeleteRight, t],
   );
 
-  const ConnectButton = useCallback(
-    () => (
-      <Button
-        type="primary"
-        onClick={onIntegrationConnectModalOpen}
-        icon={<Icon icon="api" />}
-        disabled={!hasConnectRight}>
-        {t("Connect Integration")}
-      </Button>
-    ),
-    [hasConnectRight, onIntegrationConnectModalOpen, t],
+  const connectButton = (
+    <Button
+      type="primary"
+      onClick={onIntegrationConnectModalOpen}
+      icon={<Icon icon="api" />}
+      disabled={!hasConnectRight}>
+      {t("Connect Integration")}
+    </Button>
   );
 
   return (
@@ -183,7 +180,7 @@ const IntegrationTable: React.FC<Props> = ({
         extra={
           <>
             <PlaygroundLink url="./integrations/docs" />
-            <ConnectButton />
+            {connectButton}
           </>
         }
       />
@@ -193,7 +190,7 @@ const IntegrationTable: React.FC<Props> = ({
             <Title>{t("No integration yet")}</Title>
             <Action>
               {t("Create a new")}
-              <ConnectButton />
+              {connectButton}
             </Action>
             <span>
               <Trans i18nKey="readDocument" components={{ l: <a href="" /> }} />

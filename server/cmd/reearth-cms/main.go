@@ -7,16 +7,13 @@ import (
 
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
+	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interactor"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	integration2 "github.com/reearth/reearth-cms/server/pkg/integration"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/samber/lo"
@@ -81,19 +78,16 @@ func main() {
 		log.Infof("config: %s", conf.Print())
 
 		// Init repositories
-		repos, gateways, acRepos, acGateways := app.InitReposAndGateways(ctx, conf)
+		repos, gateways := app.InitReposAndGateways(ctx, conf)
 
-		uc := interactor.New(repos, gateways, acRepos, acGateways, interactor.ContainerConfig{
-			SignupSecret:    conf.SignupSecret,
-			AuthSrvUIDomain: conf.Host_Web,
-		})
+		uc := interactor.New(repos, gateways)
 
 		// get op from user id
 		var op *usecase.Operator
 		if uIdStr != nil && *uIdStr != "" {
-			op, err = generateUserOperator(ctx, *uIdStr, repos, acRepos)
+			op, err = generateUserOperator(ctx, *uIdStr, repos, gateways.Accounts)
 		} else if iIdStr != nil && *iIdStr != "" {
-			op, err = generateIntegrationOperator(ctx, *iIdStr, repos, acRepos)
+			op, err = generateIntegrationOperator(ctx, *iIdStr, repos, gateways.Accounts)
 		}
 		if err != nil || op == nil {
 			log.Fatalf("failed to generate operator: %v", err)
@@ -128,12 +122,12 @@ func main() {
 	}
 }
 
-func generateUserOperator(ctx context.Context, uIdStr string, repo *repo.Container, accRepo *accountrepo.Container) (*usecase.Operator, error) {
+func generateUserOperator(ctx context.Context, uIdStr string, repo *repo.Container, accounts gateway.Account) (*usecase.Operator, error) {
 	uId, err := user.IDFrom(uIdStr)
 	if err != nil {
 		return nil, err
 	}
-	w, err := accRepo.Workspace.FindByUser(ctx, uId)
+	w, err := accounts.FindWorkspacesByUser(ctx, uId)
 	if err != nil {
 		return nil, err
 	}
@@ -148,8 +142,8 @@ func generateUserOperator(ctx context.Context, uIdStr string, repo *repo.Contain
 		return nil, err
 	}
 
-	acop := &accountusecase.Operator{
-		User: &uId,
+	acop := &usecase.AccountOperator{
+		User: new(uId),
 
 		ReadableWorkspaces:     rw,
 		WritableWorkspaces:     ww,
@@ -169,12 +163,12 @@ func generateUserOperator(ctx context.Context, uIdStr string, repo *repo.Contain
 	}, nil
 }
 
-func generateIntegrationOperator(ctx context.Context, iIdStr string, repo *repo.Container, accRepo *accountrepo.Container) (*usecase.Operator, error) {
-	iId, err := accountdomain.IntegrationIDFrom(iIdStr)
+func generateIntegrationOperator(ctx context.Context, iIdStr string, repo *repo.Container, accounts gateway.Account) (*usecase.Operator, error) {
+	iId, err := id.IntegrationIDFrom(iIdStr)
 	if err != nil {
 		return nil, err
 	}
-	w, err := accRepo.Workspace.FindByIntegration(ctx, iId)
+	w, err := accounts.FindWorkspacesByIntegration(ctx, iId)
 	if err != nil {
 		return nil, err
 	}
@@ -190,14 +184,14 @@ func generateIntegrationOperator(ctx context.Context, iIdStr string, repo *repo.
 	}
 
 	return &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:                   nil,
 			ReadableWorkspaces:     rw,
 			WritableWorkspaces:     ww,
 			MaintainableWorkspaces: mw,
 			OwningWorkspaces:       ow,
 		},
-		Integration:          integration2.IDFromRef(iId.StringRef()),
+		Integration:          &iId,
 		Lang:                 language.English.String(),
 		ReadableProjects:     rp,
 		WritableProjects:     wp,
@@ -206,7 +200,7 @@ func generateIntegrationOperator(ctx context.Context, iIdStr string, repo *repo.
 	}, nil
 }
 
-func operatorProjects(ctx context.Context, g *repo.Container, w workspace.List, rw, ww, mw, ow user.WorkspaceIDList) (id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, error) {
+func operatorProjects(ctx context.Context, g *repo.Container, w workspace.List, rw, ww, mw, ow id.WorkspaceIDList) (id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, error) {
 	rp := id.ProjectIDList{}
 	wp := id.ProjectIDList{}
 	mp := id.ProjectIDList{}
@@ -218,7 +212,7 @@ func operatorProjects(ctx context.Context, g *repo.Container, w workspace.List, 
 	var cur *usecasex.Cursor
 	for {
 		projects, pi, err := g.Project.Search(ctx, interfaces.ProjectFilter{
-			WorkspaceIds: new(accountdomain.WorkspaceIDList(w.IDs())),
+			WorkspaceIds: new(w.IDs()),
 			Pagination: usecasex.CursorPagination{
 				After: cur,
 				First: new(int64(100)),
