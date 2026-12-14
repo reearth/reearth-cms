@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"go.uber.org/mock/gomock"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
@@ -22,24 +21,23 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 )
 
 func TestModel_FindByID(t *testing.T) {
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(user.NewID()),
 		},
 	}
 	opNoUser := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{},
+		AcOperator: &usecase.AccountOperator{},
 	}
 
 	// each case gets its own model instances to avoid shared-pointer mutation races
@@ -126,7 +124,7 @@ func TestModel_FindByID(t *testing.T) {
 			db := memory.New()
 			for _, m := range tc.seeds {
 				assert.NoError(t, db.Model.Save(ctx, m))
-				p := project.New().ID(m.Project()).Workspace(accountdomain.NewWorkspaceID()).MustBuild()
+				p := project.New().ID(m.Project()).Workspace(id.NewWorkspaceID()).MustBuild()
 				assert.NoError(t, db.Project.Save(ctx, p))
 			}
 
@@ -138,7 +136,7 @@ func TestModel_FindByID(t *testing.T) {
 				gateways = &gateway.Container{Authorization: mockAuth}
 			}
 
-			modelUC := NewModel(db, gateways)
+			modelUC := NewModel(db, withAccounts(gateways))
 			got, err := modelUC.FindByID(ctx, tc.id, tc.operator)
 			if tc.wantErr != nil {
 				assert.EqualError(t, err, tc.wantErr.Error())
@@ -152,12 +150,12 @@ func TestModel_FindByID(t *testing.T) {
 
 func TestModel_FindBySchema(t *testing.T) {
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(user.NewID()),
 		},
 	}
 	opNoUser := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{},
+		AcOperator: &usecase.AccountOperator{},
 	}
 
 	// each case gets its own schema ID + model instance to avoid shared-pointer mutation races
@@ -246,7 +244,7 @@ func TestModel_FindBySchema(t *testing.T) {
 			db := memory.New()
 			for _, m := range tc.seeds {
 				assert.NoError(t, db.Model.Save(ctx, m))
-				p := project.New().ID(m.Project()).Workspace(accountdomain.NewWorkspaceID()).MustBuild()
+				p := project.New().ID(m.Project()).Workspace(id.NewWorkspaceID()).MustBuild()
 				assert.NoError(t, db.Project.Save(ctx, p))
 			}
 
@@ -258,7 +256,7 @@ func TestModel_FindBySchema(t *testing.T) {
 				gateways = &gateway.Container{Authorization: mockAuth}
 			}
 
-			modelUC := NewModel(db, gateways)
+			modelUC := NewModel(db, withAccounts(gateways))
 			got, err := modelUC.FindBySchema(ctx, tc.id, tc.operator)
 			if tc.wantErr != nil {
 				assert.EqualError(t, err, tc.wantErr.Error())
@@ -373,7 +371,7 @@ func TestModel_CheckKey(t *testing.T) {
 				err := db.Project.Save(ctx, p.Clone())
 				assert.NoError(t, err)
 			}
-			u := NewModel(db, nil)
+			u := NewModel(db, withAccounts(nil))
 
 			got, err := u.CheckKey(ctx, tt.args.pId, tt.args.s)
 			if tt.wantErr != nil {
@@ -389,8 +387,8 @@ func TestModel_CheckKey(t *testing.T) {
 func TestModel_Create(t *testing.T) {
 	// mId := id.NewModelID()
 	// sId := id.NewSchemaID()
-	wid1 := accountdomain.NewWorkspaceID()
-	// wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	// wid2 := id.NewWorkspaceID()
 	//
 	pid1 := id.NewProjectID()
 	p1 := project.New().ID(pid1).Workspace(wid1).UpdatedAt(time.Now().Add(-time.Hour)).MustBuild()
@@ -401,7 +399,7 @@ func TestModel_Create(t *testing.T) {
 	u := user.New().NewID().Email("aaa@bbb.com").Workspace(wid1).MustBuild()
 	op := &usecase.Operator{
 		OwningProjects: []id.ProjectID{pid1},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(u.ID()),
 		},
 	}
@@ -604,7 +602,7 @@ func TestModel_Create(t *testing.T) {
 				assert.NoError(t, err)
 			}
 
-			u := NewModel(db, gw)
+			u := NewModel(db, withAccounts(gw))
 
 			got, err := u.Create(ctx, tt.args.param, tt.args.operator)
 			if tt.wantErr != nil {
@@ -625,11 +623,11 @@ func TestModel_Create(t *testing.T) {
 func TestModel_Delete(t *testing.T) {
 	t.Parallel()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	op := &usecase.Operator{
 		OwningProjects: []id.ProjectID{},
-		AcOperator: &accountusecase.Operator{
-			User: accountdomain.NewUserID().Ref(),
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
 		},
 	}
 
@@ -644,7 +642,7 @@ func TestModel_Delete(t *testing.T) {
 		t.Parallel()
 		ctx := context.Background()
 		db := memory.New()
-		u := NewModel(db, nil)
+		u := NewModel(db, withAccounts(nil))
 
 		sp := *schema.NewPackage(nil, nil, nil, nil)
 		err := u.Delete(ctx, id.NewModelID(), sp, op)
@@ -667,10 +665,10 @@ func TestModel_Delete(t *testing.T) {
 		// operator does not own this project
 		restrictedOp := &usecase.Operator{
 			OwningProjects: []id.ProjectID{},
-			AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+			AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 		}
 		sp := *schema.NewPackage(s, nil, nil, nil)
-		u := NewModel(db, nil)
+		u := NewModel(db, withAccounts(nil))
 		err := u.Delete(ctx, m.ID(), sp, restrictedOp)
 		assert.ErrorIs(t, err, interfaces.ErrOperationDenied)
 	})
@@ -686,7 +684,7 @@ func TestModel_Delete(t *testing.T) {
 
 		ownerOp := &usecase.Operator{
 			OwningProjects: []id.ProjectID{p.ID()},
-			AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+			AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 		}
 
 		assert.NoError(t, db.Project.Save(ctx, p.Clone()))
@@ -694,7 +692,7 @@ func TestModel_Delete(t *testing.T) {
 		assert.NoError(t, db.Schema.Save(ctx, s.Clone()))
 
 		// seed a view for the model
-		v := view.New().NewID().Model(m.ID()).Project(p.ID()).Schema(s.ID()).User(accountdomain.NewUserID()).MustBuild()
+		v := view.New().NewID().Model(m.ID()).Project(p.ID()).Schema(s.ID()).User(id.NewUserID()).MustBuild()
 		assert.NoError(t, db.View.Save(ctx, v))
 
 		// seed an item for the model
@@ -702,7 +700,7 @@ func TestModel_Delete(t *testing.T) {
 		assert.NoError(t, db.Item.Save(ctx, it))
 
 		sp := *schema.NewPackage(s, nil, nil, nil)
-		u := NewModel(db, nil)
+		u := NewModel(db, withAccounts(nil))
 		err := u.Delete(ctx, m.ID(), sp, ownerOp)
 		assert.NoError(t, err)
 
@@ -779,7 +777,7 @@ func TestModel_Delete(t *testing.T) {
 
 		ownerOp := &usecase.Operator{
 			OwningProjects: []id.ProjectID{p.ID()},
-			AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+			AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 		}
 
 		assert.NoError(t, db.Project.Save(ctx, p.Clone()))
@@ -788,7 +786,7 @@ func TestModel_Delete(t *testing.T) {
 		assert.NoError(t, db.Schema.Save(ctx, meta.Clone()))
 
 		sp := *schema.NewPackage(s, meta, nil, nil)
-		u := NewModel(db, nil)
+		u := NewModel(db, withAccounts(nil))
 		err := u.Delete(ctx, m.ID(), sp, ownerOp)
 		assert.NoError(t, err)
 
@@ -833,7 +831,7 @@ func TestModel_Delete(t *testing.T) {
 
 		ownerOp := &usecase.Operator{
 			OwningProjects: []id.ProjectID{p.ID()},
-			AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+			AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 		}
 
 		assert.NoError(t, db.Project.Save(ctx, p.Clone()))
@@ -843,7 +841,7 @@ func TestModel_Delete(t *testing.T) {
 		assert.NoError(t, db.Schema.Save(ctx, s2.Clone()))
 
 		sp := *schema.NewPackage(s1, nil, nil, nil)
-		u := NewModel(db, nil)
+		u := NewModel(db, withAccounts(nil))
 		assert.NoError(t, u.Delete(ctx, m1.ID(), sp, ownerOp))
 
 		// s2 should still exist
@@ -866,7 +864,7 @@ func TestModel_Delete(t *testing.T) {
 		m := newModel(p.ID(), s.ID())
 		ownerOp := &usecase.Operator{
 			OwningProjects: []id.ProjectID{p.ID()},
-			AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+			AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 		}
 
 		assert.NoError(t, db.Project.Save(ctx, p.Clone()))
@@ -885,7 +883,7 @@ func TestModel_Delete(t *testing.T) {
 		}
 
 		sp := *schema.NewPackage(s, nil, nil, nil)
-		assert.NoError(t, NewModel(db, nil).Delete(ctx, m.ID(), sp, ownerOp))
+		assert.NoError(t, NewModel(db, withAccounts(nil)).Delete(ctx, m.ID(), sp, ownerOp))
 
 		// three pages of at most 100 items, then an empty page that ends the loop
 		assert.Equal(t, []int{100, 100, 50, 0}, items.pages)
@@ -915,12 +913,12 @@ func (r *pageRecordingItemRepo) FindByModel(ctx context.Context, modelID id.Mode
 
 func TestModel_FindByIDs(t *testing.T) {
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(user.NewID()),
 		},
 	}
 	opNoUser := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{},
+		AcOperator: &usecase.AccountOperator{},
 	}
 
 	// newM creates a model with a unique project ID each time.
@@ -1008,7 +1006,7 @@ func TestModel_FindByIDs(t *testing.T) {
 			db := memory.New()
 			for _, m := range tc.seeds {
 				assert.NoError(t, db.Model.Save(ctx, m))
-				p := project.New().ID(m.Project()).Workspace(accountdomain.NewWorkspaceID()).MustBuild()
+				p := project.New().ID(m.Project()).Workspace(id.NewWorkspaceID()).MustBuild()
 				assert.NoError(t, db.Project.Save(ctx, p))
 			}
 
@@ -1020,7 +1018,7 @@ func TestModel_FindByIDs(t *testing.T) {
 				gateways = &gateway.Container{Authorization: mockAuth}
 			}
 
-			modelUC := NewModel(db, gateways)
+			modelUC := NewModel(db, withAccounts(gateways))
 			got, err := modelUC.FindByIDs(ctx, tc.ids, tc.operator)
 			if tc.wantErr != nil {
 				assert.EqualError(t, err, tc.wantErr.Error())
@@ -1035,21 +1033,21 @@ func TestModel_FindByIDs(t *testing.T) {
 func TestModel_Update(t *testing.T) {
 	t.Parallel()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	p := project.New().NewID().Workspace(wid).MustBuild()
 	m := model.New().NewID().Key(id.RandomKey()).Project(p.ID()).Schema(id.NewSchemaID()).MustBuild()
 
 	ownerOp := &usecase.Operator{
 		OwningProjects: []id.ProjectID{p.ID()},
-		AcOperator:     &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+		AcOperator:     &usecase.AccountOperator{User: id.NewUserID().Ref()},
 	}
 	maintainerOp := &usecase.Operator{
 		MaintainableProjects: []id.ProjectID{p.ID()},
-		AcOperator:           &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+		AcOperator:           &usecase.AccountOperator{User: id.NewUserID().Ref()},
 	}
 	writerOp := &usecase.Operator{
 		WritableProjects: []id.ProjectID{p.ID()},
-		AcOperator:       &accountusecase.Operator{User: accountdomain.NewUserID().Ref()},
+		AcOperator:       &usecase.AccountOperator{User: id.NewUserID().Ref()},
 	}
 
 	setup := func() interfaces.Model {
@@ -1057,7 +1055,7 @@ func TestModel_Update(t *testing.T) {
 		db := memory.New()
 		_ = db.Project.Save(ctx, p.Clone())
 		_ = db.Model.Save(ctx, m.Clone())
-		return NewModel(db, nil)
+		return NewModel(db, withAccounts(nil))
 	}
 
 	enabled := true
@@ -1108,7 +1106,7 @@ func TestModel_Update(t *testing.T) {
 }
 
 func TestModel_UpdateOrder(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	p := project.New().ID(pid).Workspace(wid).MustBuild()
 	m1 := model.New().NewID().Key(id.RandomKey()).Schema(id.NewSchemaID()).Project(pid).MustBuild()
@@ -1116,7 +1114,7 @@ func TestModel_UpdateOrder(t *testing.T) {
 
 	op := &usecase.Operator{
 		WritableProjects: []id.ProjectID{pid},
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(user.NewID()),
 		},
 	}
@@ -1178,7 +1176,7 @@ func TestModel_UpdateOrder(t *testing.T) {
 				gateways = &gateway.Container{Authorization: mockAuth}
 			}
 
-			modelUC := NewModel(db, gateways)
+			modelUC := NewModel(db, withAccounts(gateways))
 			got, err := modelUC.UpdateOrder(ctx, tc.ids, op)
 			if tc.wantErr != nil {
 				assert.EqualError(t, err, tc.wantErr.Error())
@@ -1213,12 +1211,12 @@ func TestNewModel(t *testing.T) {
 }
 
 func TestModel_Copy(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	p := project.New().NewID().Workspace(wid).MustBuild()
 	op := &usecase.Operator{
 		OwningProjects: []id.ProjectID{p.ID()},
-		AcOperator: &accountusecase.Operator{
-			User: accountdomain.NewUserID().Ref(),
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
 		},
 	}
 
@@ -1361,7 +1359,7 @@ func TestModel_Copy(t *testing.T) {
 				gw.Authorization = mockAuth
 			}
 
-			modelUC := NewModel(db, gw)
+			modelUC := NewModel(db, withAccounts(gw))
 			got, err := modelUC.Copy(ctx, tt.param, op)
 			if tt.wantErr != nil {
 				assert.EqualError(t, err, tt.wantErr.Error())
@@ -1378,13 +1376,13 @@ func TestModel_FindOrCreateSchema(t *testing.T) {
 	t.Parallel()
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: new(user.NewID()),
 		},
 	}
 
 	// model path fixtures
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	sid := id.NewSchemaID()
 	m := model.New().NewID().Key(id.RandomKey()).Schema(sid).Project(pid).MustBuild()
@@ -1392,7 +1390,7 @@ func TestModel_FindOrCreateSchema(t *testing.T) {
 	s := schema.New().ID(sid).Workspace(wid).Project(pid).TitleField(nil).MustBuild()
 
 	// group path fixtures
-	gwid := accountdomain.NewWorkspaceID()
+	gwid := id.NewWorkspaceID()
 	gpid := id.NewProjectID()
 	gsid := id.NewSchemaID()
 	gp := project.New().ID(gpid).Workspace(gwid).MustBuild()
@@ -1513,7 +1511,7 @@ func TestModel_FindOrCreateSchema(t *testing.T) {
 				gateways = &gateway.Container{Authorization: mockAuth}
 			}
 
-			modelUC := NewModel(db, gateways)
+			modelUC := NewModel(db, withAccounts(gateways))
 			got, err := modelUC.FindOrCreateSchema(ctx, tc.param, op)
 			if tc.wantErr != nil {
 				assert.EqualError(t, err, tc.wantErr.Error())

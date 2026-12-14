@@ -74,6 +74,7 @@ paths:
                   type: string
                 alias:
                   type: string
+                  description: '省略または空の場合、サーバーが `p-{projectId}` を生成します。'
                 requestRoles:
                   type: array
                   items:

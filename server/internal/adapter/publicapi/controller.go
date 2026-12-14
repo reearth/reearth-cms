@@ -12,17 +12,14 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 )
 
 type Controller struct {
-	project   repo.Project
-	workspace accountrepo.Workspace
-	usecases  *interfaces.Container
+	project  repo.Project
+	usecases *interfaces.Container
 }
 
 type WPMContext struct {
@@ -34,11 +31,10 @@ type WPMContext struct {
 	PublicModels  id.ModelIDList
 }
 
-func NewController(workspace accountrepo.Workspace, project repo.Project, usecases *interfaces.Container) *Controller {
+func NewController(project repo.Project, usecases *interfaces.Container) *Controller {
 	return &Controller{
-		workspace: workspace,
-		project:   project,
-		usecases:  usecases,
+		project:  project,
+		usecases: usecases,
 	}
 }
 
@@ -92,7 +88,7 @@ func (c *Controller) loadWPMContextForWrite(ctx context.Context, wAlias, pAlias,
 }
 
 func (c *Controller) loadWP(ctx context.Context, wAlias, pAlias string) (*workspace.Workspace, *project.Project, error) {
-	w, err := c.workspace.FindByIDOrAlias(ctx, accountdomain.WorkspaceIDOrAlias(wAlias))
+	w, err := c.usecases.Workspace.FindByIDOrAlias(ctx, workspace.IDOrAlias(wAlias))
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return nil, nil, rerror.ErrNotFound

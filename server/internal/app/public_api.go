@@ -9,7 +9,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/adapter/publicapi"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"golang.org/x/text/language"
 )
 
@@ -72,7 +71,7 @@ func AnonymousOperatorMiddleware() echo.MiddlewareFunc {
 
 func generateAnonymousOperator(lang string) (*usecase.Operator, error) {
 	return &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: nil,
 		},
 		Integration: nil,

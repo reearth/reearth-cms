@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
@@ -22,7 +22,7 @@ var (
 
 type Project struct {
 	id            ID
-	workspaceID   accountdomain.WorkspaceID
+	workspaceID   id.WorkspaceID
 	alias         string
 	name          string
 	description   string
@@ -86,7 +86,7 @@ func (p *Project) Topics() []string {
 	return p.topics
 }
 
-func (p *Project) Workspace() accountdomain.WorkspaceID {
+func (p *Project) Workspace() id.WorkspaceID {
 	return p.workspaceID
 }
 
@@ -136,7 +136,7 @@ func (p *Project) UpdateLicense(license string) {
 	p.license = license
 }
 
-func (p *Project) Star(uId accountdomain.UserID) {
+func (p *Project) Star(uId id.UserID) {
 	if p == nil {
 		return
 	}
@@ -148,7 +148,7 @@ func (p *Project) Star(uId accountdomain.UserID) {
 	p.starredBy = append(p.starredBy, uIdStr)
 }
 
-func (p *Project) Unstar(uId accountdomain.UserID) {
+func (p *Project) Unstar(uId id.UserID) {
 	if p == nil {
 		return
 	}

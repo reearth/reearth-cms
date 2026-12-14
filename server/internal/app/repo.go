@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/auth0"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/fs"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/gcp"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
@@ -13,9 +12,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/policy"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountinfrastructure/accountmongo"
-	"github.com/reearth/reearthx/account/accountusecase/accountgateway"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/spf13/afero"
@@ -25,32 +21,43 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/go.mongodb.org/mongo-driver/mongo/otelmongo"
 )
 
-func initAccountDB(client *mongo.Client, txAvailable bool, ctx context.Context, conf *Config) *accountrepo.Container {
+func initAccountDB(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config) gateway.Account {
 	accountDatabase := conf.DB_Account
 	log.Infof("account database: %s", accountDatabase)
 
-	accountUsers := make([]accountrepo.User, 0, len(conf.DB_Users))
+	hostUsers := make([]account.HostUsers, 0, len(conf.DB_Users))
 	for _, u := range conf.DB_Users {
 		c, err := mongo.Connect(ctx, options.Client().ApplyURI(u.URI).SetMonitor(otelmongo.NewMonitor()))
 		if err != nil {
 			log.Fatalf("mongo error: %+v\n", err)
 		}
-		accountUsers = append(accountUsers, accountmongo.NewUserWithHost(mongox.NewClient(accountDatabase, c), u.Name))
+		hostUsers = append(hostUsers, account.HostUsers{Host: u.Name, Client: c})
 	}
 
-	acRepos, err := accountmongo.New(ctx, client, accountDatabase, txAvailable, false, accountUsers)
+	accounts, err := account.New(ctx, account.MongoConfig{
+		Client:      client,
+		Database:    accountDatabase,
+		Transaction: txAvailable,
+		HostUsers:   hostUsers,
+	}, account.Auth0Config{
+		Domain:       conf.Auth0.Domain,
+		ClientID:     conf.Auth0.ClientID,
+		ClientSecret: conf.Auth0.ClientSecret,
+	}, account.ReearthxConfig{
+		SignupSecret:    conf.SignupSecret,
+		AuthSrvUIDomain: conf.Host_Web,
+	})
 	if err != nil {
 		log.Fatalf("Failed to init mongo: %+v\n", err)
 	}
-
-	return acRepos
+	return accounts
 }
 
-func initCMSDB(client *mongo.Client, txAvailable bool, acRepos *accountrepo.Container, ctx context.Context, conf *Config) *repo.Container {
+func initCMSDB(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config) *repo.Container {
 	cmsDatabase := conf.DB_CMS
 	log.Infof("cms database: %s", cmsDatabase)
 
-	repos, err := mongorepo.New(ctx, client, cmsDatabase, txAvailable, acRepos)
+	repos, err := mongorepo.New(ctx, client, cmsDatabase, txAvailable)
 	if err != nil {
 		log.Fatalf("Failed to init mongo: %+v\n", err)
 	}
@@ -58,9 +65,8 @@ func initCMSDB(client *mongo.Client, txAvailable bool, acRepos *accountrepo.Cont
 	return repos
 }
 
-func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *gateway.Container, *accountrepo.Container, *accountgateway.Container) {
+func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *gateway.Container) {
 	gateways := &gateway.Container{}
-	acGateways := &accountgateway.Container{}
 
 	// Mongo
 	monitor := otelmongo.NewMonitor()
@@ -78,8 +84,8 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 
 	txAvailable := mongox.IsTransactionAvailable(conf.DB)
 
-	acRepos := initAccountDB(client, txAvailable, ctx, conf)
-	cmsRepos := initCMSDB(client, txAvailable, acRepos, ctx, conf)
+	dbAccounts := initAccountDB(ctx, client, txAvailable, conf)
+	cmsRepos := initCMSDB(ctx, client, txAvailable, conf)
 
 	// File
 	var fileRepo gateway.File
@@ -107,11 +113,6 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 		log.Fatalf("file: init error: %+v", err)
 	}
 	gateways.File = fileRepo
-
-	// Auth0
-	auth := auth0.New(conf.Auth0.Domain, conf.Auth0.ClientID, conf.Auth0.ClientSecret)
-	gateways.Authenticator = auth
-	acGateways.Authenticator = auth
 
 	// CloudTasks
 	if conf.Task.GCPProject != "" {
@@ -149,27 +150,22 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 	}
 	gateways.PolicyChecker = policyChecker
 
-	// Accounts API - External GraphQL client for accounts operations
-	if conf.Account_Api.Enabled && conf.Account_Api.Host != "" {
+	// Accounts: users and workspaces, read from the accounts database.
+	gateways.Accounts = dbAccounts
+	if conf.Account_Api.Enabled && conf.Account_Api.Host != "" && conf.Account_Api.Check_Permission {
 		timeout := conf.Account_Api.Timeout
 		if timeout == 0 {
 			timeout = 30 // Default 30 seconds
 		}
-		transport := NewDynamicAuthTransport()
-		gateways.Accounts = account.New(conf.Account_Api.Host, timeout, transport)
-		if conf.Account_Api.Check_Permission {
-			gateways.Authorization = account.NewAuthorization(conf.Account_Api.Host, timeout, transport)
-		}
-		log.Infof("accounts api: external GraphQL API configured: %s (timeout: %ds)", conf.Account_Api.Host, timeout)
-	} else {
-		log.Infof("accounts api: not configured or disabled")
+		gateways.Authorization = account.NewAuthorization(conf.Account_Api.Host, timeout, NewDynamicAuthTransport())
+		log.Infof("accounts api: permission checks via %s (timeout: %ds)", conf.Account_Api.Host, timeout)
 	}
 
 	// Job PubSub - In-memory pub/sub for job progress notifications
 	gateways.JobPubSub = memory.NewJobPubSub()
 	log.Infof("job pubsub: in-memory pub/sub initialized")
 
-	return cmsRepos, gateways, acRepos, acGateways
+	return cmsRepos, gateways
 }
 
 func NewLogMonitor() *event.CommandMonitor {

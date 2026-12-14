@@ -3,12 +3,12 @@ package operator
 import (
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestOperator(t *testing.T) {
-	uID := accountdomain.NewUserID()
+	uID := id.NewUserID()
 	iID := NewIntegrationID()
 
 	uOp := OperatorFromUser(uID)
