@@ -28,10 +28,9 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -39,10 +38,10 @@ import (
 
 var (
 	secret  = "secret_1234567890"
-	wId0    = accountdomain.NewWorkspaceID()
-	wId1    = accountdomain.NewWorkspaceID()
-	uId     = accountdomain.NewUserID()
-	uId_2   = accountdomain.NewUserID()
+	wId0    = id.NewWorkspaceID()
+	wId1    = id.NewWorkspaceID()
+	uId     = id.NewUserID()
+	uId_2   = id.NewUserID()
 	iId     = id.NewIntegrationID()
 	mId0    = id.NewModelID()
 	mId1    = id.NewModelID()
@@ -127,16 +126,13 @@ var (
 func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) error {
 	defer util.MockNow(now)()
 
-	metadata := user.NewMetadata()
-
 	// region user & integration & workspace & project
 	u := user.New().ID(uId).
 		Name("e2e").
 		Email("e2e@e2e.com").
 		Workspace(wId0).
-		Metadata(metadata).
 		MustBuild()
-	if err := r.User.Save(ctx, u); err != nil {
+	if err := accounts(g).SaveUsers(ctx, u); err != nil {
 		return err
 	}
 
@@ -144,9 +140,8 @@ func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) er
 		Name("e2e2").
 		Email("e2e2@e2e.com").
 		Workspace(wId1).
-		Metadata(user.NewMetadata()).
 		MustBuild()
-	if err := r.User.Save(ctx, u2); err != nil {
+	if err := accounts(g).SaveUsers(ctx, u2); err != nil {
 		return err
 	}
 
@@ -156,27 +151,25 @@ func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) er
 		Description("i1 desc").
 		LogoUrl(lo.Must(url.Parse("https://test.com"))).
 		Token(secret).
-		Developer(accountdomain.NewUserID()).
+		Developer(id.NewUserID()).
 		MustBuild()
 	if err := r.Integration.Save(ctx, i); err != nil {
 		return err
 	}
 
-	iid, err := accountdomain.IntegrationIDFrom(i.ID().String())
+	iid, err := id.IntegrationIDFrom(i.ID().String())
 	if err != nil {
 		return err
 	}
 
-	wMetadata := workspace.NewMetadata()
 	w := workspace.New().
 		ID(wId0).
 		Name("e2e").
 		Personal(false).
-		Members(map[accountdomain.UserID]workspace.Member{uId: {Role: workspace.RoleOwner, InvitedBy: u.ID()}}).
-		Integrations(map[workspace.IntegrationID]workspace.Member{iid: {Role: workspace.RoleOwner, InvitedBy: u.ID()}}).
-		Metadata(wMetadata).
+		Users(map[id.UserID]workspace.UserMember{uId: {Role: workspace.RoleOwner}}).
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{iid: {Role: workspace.RoleOwner, InvitedBy: u.ID(), Active: true}}).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w); err != nil {
 		return err
 	}
 
@@ -184,10 +177,9 @@ func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) er
 		ID(wId1).
 		Name("e2e").
 		Personal(false).
-		Members(map[accountdomain.UserID]workspace.Member{uId_2: {Role: workspace.RoleOwner, InvitedBy: u2.ID()}}).
-		Metadata(workspace.NewMetadata()).
+		Users(map[id.UserID]workspace.UserMember{uId_2: {Role: workspace.RoleOwner}}).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w2); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w2); err != nil {
 		return err
 	}
 

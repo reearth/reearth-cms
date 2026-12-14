@@ -3,7 +3,7 @@ package workspacesettings
 import (
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -47,7 +47,7 @@ func TestBuilder_NewID(t *testing.T) {
 }
 
 func TestBuilder_Build(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	rid := NewResourceID()
 	pp := NewCesiumResourceProps("foo", "bar", "baz", "test", "test")
 	tt := NewTerrainResource(rid, TerrainTypeCesiumIon, pp)
@@ -74,7 +74,7 @@ func TestBuilder_Build(t *testing.T) {
 }
 
 func TestBuilder_MustBuild(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	rid := NewResourceID()
 	pp := NewCesiumResourceProps("foo", "bar", "baz", "test", "test")
 	tt := NewTerrainResource(rid, TerrainTypeCesiumIon, pp)

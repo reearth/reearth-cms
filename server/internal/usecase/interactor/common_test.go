@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"go.uber.org/mock/gomock"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway/gatewaymock"
@@ -17,14 +16,12 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/operator"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/task"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase/accountinteractor"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 )
 
 func TestCommon_createEvent(t *testing.T) {
@@ -33,25 +30,24 @@ func TestCommon_createEvent(t *testing.T) {
 	uID := user.NewID()
 	a := asset.New().NewID().Thread(asset.NewThreadID().Ref()).
 		Project(project.NewID()).Size(100).CreatedByUser(uID).NewUUID().MustBuild()
-	ws := workspace.New().NewID().MustBuild()
 	wh := integration.NewWebhookBuilder().NewID().Name("aaa").
 		Url(lo.Must(url.Parse("https://example.com"))).Active(true).
 		Trigger(integration.WebhookTrigger{event.AssetCreate: true}).MustBuild()
 	integration := integration.New().NewID().Developer(uID).Name("xxx").Webhook([]*integration.Webhook{wh}).MustBuild()
-	iid, err := accountdomain.IntegrationIDFrom(integration.ID().String())
-	assert.NoError(t, err)
-	lo.Must0(ws.Members().AddIntegration(iid, workspace.RoleOwner, uID))
+	ws := workspace.New().NewID().Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+		integration.ID(): {Role: workspace.RoleOwner, Active: true, InvitedBy: uID},
+	}).MustBuild()
 
 	db := memory.New()
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 	mRunner := gatewaymock.NewMockTaskRunner(mockCtrl)
-	gw := &gateway.Container{
+	gw := withAccounts(&gateway.Container{
 		TaskRunner: mRunner,
-	}
+	})
 
 	ctx := context.Background()
-	lo.Must0(db.Workspace.Save(ctx, ws))
+	lo.Must0(accounts(gw).SaveWorkspaces(ctx, ws))
 	lo.Must0(db.Integration.Save(ctx, integration))
 	mRunner.EXPECT().Run(ctx, gomock.Any()).Times(1).Return(nil)
 
@@ -81,15 +77,14 @@ func TestCommon_webhook(t *testing.T) {
 	a := asset.New().NewID().Thread(asset.NewThreadID().Ref()).NewUUID().
 		Project(project.NewID()).Size(100).CreatedByUser(uID).
 		MustBuild()
-	ws := workspace.New().NewID().MustBuild()
 	wh := integration.NewWebhookBuilder().NewID().Name("aaa").
 		Url(lo.Must(url.Parse("https://example.com"))).Active(true).
 		Trigger(integration.WebhookTrigger{event.AssetCreate: true}).MustBuild()
 	integration := integration.New().NewID().Developer(uID).Name("xxx").
 		Webhook([]*integration.Webhook{wh}).MustBuild()
-	iid, err := accountdomain.IntegrationIDFrom(integration.ID().String())
-	assert.NoError(t, err)
-	lo.Must0(ws.Members().AddIntegration(iid, workspace.RoleOwner, uID))
+	ws := workspace.New().NewID().Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+		integration.ID(): {Role: workspace.RoleOwner, Active: true, InvitedBy: uID},
+	}).MustBuild()
 	ev := event.New[any]().NewID().Timestamp(now).Type(event.AssetCreate).
 		Operator(operator.OperatorFromUser(uID)).Object(a).MustBuild()
 
@@ -97,16 +92,16 @@ func TestCommon_webhook(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 	mRunner := gatewaymock.NewMockTaskRunner(mockCtrl)
-	gw := &gateway.Container{
+	gw := withAccounts(&gateway.Container{
 		TaskRunner: mRunner,
-	}
+	})
 
 	ctx := context.Background()
 	// no workspace
-	err = webhook(ctx, db, gw, Event{Workspace: ws.ID()}, ev)
+	err := webhook(ctx, db, gw, Event{Workspace: ws.ID()}, ev)
 	assert.Error(t, err)
 
-	lo.Must0(db.Workspace.Save(ctx, ws))
+	lo.Must0(accounts(gw).SaveWorkspaces(ctx, ws))
 	// no webhook call since no integration
 	mRunner.EXPECT().Run(ctx, task.WebhookPayload{
 		Webhook: wh,
@@ -125,12 +120,12 @@ func TestCommon_webhook(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
-	uc := New(nil, nil, &accountrepo.Container{}, nil, ContainerConfig{})
+	uc := New(nil, nil)
 	assert.NotNil(t, uc)
 	assert.Equal(t, interfaces.Container{
 		Asset:             NewAsset(nil, nil),
-		Workspace:         accountinteractor.NewWorkspace(&accountrepo.Container{}, nil),
-		User:              accountinteractor.NewUser(&accountrepo.Container{}, nil, "", ""),
+		Workspace:         NewWorkspace(nil),
+		User:              NewUser(nil),
 		Item:              NewItem(nil, nil),
 		View:              NewView(nil, nil),
 		Project:           NewProject(nil, nil),

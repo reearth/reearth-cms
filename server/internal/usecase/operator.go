@@ -5,10 +5,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/integration"
 	"github.com/reearth/reearth-cms/server/pkg/operator"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 )
 
 type Operator struct {
@@ -21,16 +18,58 @@ type Operator struct {
 	OwningProjects       project.IDList
 	MaintainableProjects project.IDList
 
-	AcOperator *accountusecase.Operator
+	AcOperator *AccountOperator
+}
+
+// AccountOperator is the account side of an operator: the user, if any, and
+// the workspaces the operator can access, by role.
+type AccountOperator struct {
+	User                   *id.UserID
+	ReadableWorkspaces     id.WorkspaceIDList
+	WritableWorkspaces     id.WorkspaceIDList
+	MaintainableWorkspaces id.WorkspaceIDList
+	OwningWorkspaces       id.WorkspaceIDList
+}
+
+func (o *AccountOperator) AllReadableWorkspaces() id.WorkspaceIDList {
+	return append(o.ReadableWorkspaces, o.AllWritableWorkspaces()...)
+}
+
+func (o *AccountOperator) AllWritableWorkspaces() id.WorkspaceIDList {
+	return append(o.WritableWorkspaces, o.AllMaintainableWorkspaces()...)
+}
+
+func (o *AccountOperator) AllMaintainableWorkspaces() id.WorkspaceIDList {
+	return append(o.MaintainableWorkspaces, o.AllOwningWorkspaces()...)
+}
+
+func (o *AccountOperator) AllOwningWorkspaces() id.WorkspaceIDList {
+	return o.OwningWorkspaces
+}
+
+func (o *AccountOperator) IsReadableWorkspace(ws ...id.WorkspaceID) bool {
+	return o.AllReadableWorkspaces().Intersect(ws).Len() > 0
+}
+
+func (o *AccountOperator) IsWritableWorkspace(ws ...id.WorkspaceID) bool {
+	return o.AllWritableWorkspaces().Intersect(ws).Len() > 0
+}
+
+func (o *AccountOperator) IsMaintainingWorkspace(ws ...id.WorkspaceID) bool {
+	return o.AllMaintainableWorkspaces().Intersect(ws).Len() > 0
+}
+
+func (o *AccountOperator) IsOwningWorkspace(ws ...id.WorkspaceID) bool {
+	return o.AllOwningWorkspaces().Intersect(ws).Len() > 0
 }
 
 type Ownable interface {
-	User() *accountdomain.UserID
+	User() *id.UserID
 	Integration() *id.IntegrationID
 	Project() id.ProjectID
 }
 
-func (o *Operator) Workspaces(r workspace.Role) []accountdomain.WorkspaceID {
+func (o *Operator) Workspaces(r workspace.Role) []id.WorkspaceID {
 	if o == nil {
 		return nil
 	}
@@ -49,42 +88,42 @@ func (o *Operator) Workspaces(r workspace.Role) []accountdomain.WorkspaceID {
 	return nil
 }
 
-func (o *Operator) AllReadableWorkspaces() user.WorkspaceIDList {
+func (o *Operator) AllReadableWorkspaces() id.WorkspaceIDList {
 	if o == nil {
 		return nil
 	}
 	return append(o.AcOperator.ReadableWorkspaces, o.AllWritableWorkspaces()...)
 }
 
-func (o *Operator) AllWritableWorkspaces() user.WorkspaceIDList {
+func (o *Operator) AllWritableWorkspaces() id.WorkspaceIDList {
 	return append(o.AcOperator.WritableWorkspaces, o.AllMaintainingWorkspaces()...)
 }
 
-func (o *Operator) AllMaintainingWorkspaces() user.WorkspaceIDList {
+func (o *Operator) AllMaintainingWorkspaces() id.WorkspaceIDList {
 	return append(o.AcOperator.MaintainableWorkspaces, o.AllOwningWorkspaces()...)
 }
 
-func (o *Operator) AllOwningWorkspaces() user.WorkspaceIDList {
+func (o *Operator) AllOwningWorkspaces() id.WorkspaceIDList {
 	return o.AcOperator.OwningWorkspaces
 }
 
-func (o *Operator) IsReadableWorkspace(workspace ...accountdomain.WorkspaceID) bool {
+func (o *Operator) IsReadableWorkspace(workspace ...id.WorkspaceID) bool {
 	return o.AllReadableWorkspaces().Intersect(workspace).Len() > 0
 }
 
-func (o *Operator) IsWritableWorkspace(workspace ...accountdomain.WorkspaceID) bool {
+func (o *Operator) IsWritableWorkspace(workspace ...id.WorkspaceID) bool {
 	return o.AllWritableWorkspaces().Intersect(workspace).Len() > 0
 }
 
-func (o *Operator) IsMaintainingWorkspace(workspace ...accountdomain.WorkspaceID) bool {
+func (o *Operator) IsMaintainingWorkspace(workspace ...id.WorkspaceID) bool {
 	return o.AllMaintainingWorkspaces().Intersect(workspace).Len() > 0
 }
 
-func (o *Operator) IsOwningWorkspace(workspace ...accountdomain.WorkspaceID) bool {
+func (o *Operator) IsOwningWorkspace(workspace ...id.WorkspaceID) bool {
 	return o.AllOwningWorkspaces().Intersect(workspace).Len() > 0
 }
 
-func (o *Operator) AddNewWorkspace(workspace accountdomain.WorkspaceID) {
+func (o *Operator) AddNewWorkspace(workspace id.WorkspaceID) {
 	o.AcOperator.OwningWorkspaces = append(o.AcOperator.OwningWorkspaces, workspace)
 }
 

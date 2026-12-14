@@ -40,6 +40,17 @@ The dry run logs, per metadata item, each thread with its workspace and comment 
 ./db-migrations --cmd=metadata-item-threads --wet-run # apply
 ```
 
+### project-alias
+
+Sets the alias of every project that has none (empty, `null`, or missing) to `p-{projectId}`, the same alias the server generates when a project is created without one. An empty alias is still covered by the unique `re_alias` index, so a workspace could hold only one project without an alias.
+
+The dry run logs the number of projects with an empty alias.
+
+```bash
+./db-migrations --cmd=project-alias           # dry run
+./db-migrations --cmd=project-alias --wet-run # apply
+```
+
 ### reference-field-model
 
 Removes reference field values that point at an item of another model than the field's target model. Every version of every item is checked, and a field left without values is removed. Values in fields that no schema defines as a reference field are not touched.

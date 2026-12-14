@@ -6,7 +6,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/asset"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/utils"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/samber/lo"
 	"go.mongodb.org/mongo-driver/bson"
@@ -126,7 +125,7 @@ func (d *AssetDocument) Model() (*asset.Asset, error) {
 		Public(d.Public)
 
 	if d.User != nil {
-		uid, err := accountdomain.UserIDFrom(*d.User)
+		uid, err := id.UserIDFrom(*d.User)
 		if err != nil {
 			return nil, err
 		}
@@ -142,7 +141,7 @@ func (d *AssetDocument) Model() (*asset.Asset, error) {
 	}
 
 	if d.UpdatedByUser != nil {
-		uid, err := accountdomain.UserIDFrom(*d.UpdatedByUser)
+		uid, err := id.UserIDFrom(*d.UpdatedByUser)
 		if err != nil {
 			return nil, err
 		}

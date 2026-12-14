@@ -3,7 +3,7 @@ package thread
 import (
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -16,13 +16,13 @@ type Tests []struct {
 
 type Input struct {
 	id        ID
-	workspace accountdomain.WorkspaceID
+	workspace id.WorkspaceID
 	comments  []*Comment
 }
 
 func TestBuilder_Build(t *testing.T) {
 	var thid = NewID()
-	var wid = accountdomain.NewWorkspaceID()
+	var wid = id.NewWorkspaceID()
 	c := []*Comment{}
 
 	tests := Tests{
@@ -62,7 +62,7 @@ func TestBuilder_Build(t *testing.T) {
 
 func TestBuilder_MustBuild(t *testing.T) {
 	thid := NewID()
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	c := []*Comment{}
 
 	tests := Tests{
@@ -119,7 +119,7 @@ func TestBuilder_MustBuild(t *testing.T) {
 
 func TestBuilder_NewID(t *testing.T) {
 	c := []*Comment{}
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	a := New().NewID().Workspace(wid).Comments(c).MustBuild()
 	assert.False(t, a.id.IsNil())
 }

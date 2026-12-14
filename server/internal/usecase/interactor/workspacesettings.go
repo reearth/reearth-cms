@@ -8,9 +8,9 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/rbac"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 )
@@ -34,13 +34,13 @@ func (ws *WorkspaceSettings) authz() gateway.Authorization {
 	return ws.gateways.Authorization
 }
 
-func (ws *WorkspaceSettings) Fetch(ctx context.Context, wid accountdomain.WorkspaceIDList, op *usecase.Operator) (result workspacesettings.List, err error) {
+func (ws *WorkspaceSettings) Fetch(ctx context.Context, wid id.WorkspaceIDList, op *usecase.Operator) (result workspacesettings.List, err error) {
 	if len(wid) > 0 {
 		if err := doCheckPermission(ctx, ws.gateways, rbac.ResourceWorkspaceSettings, rbac.ActionRead, wid...); err != nil {
 			return nil, err
 		}
 	}
-	if !lo.EveryBy(wid, func(id accountdomain.WorkspaceID) bool {
+	if !lo.EveryBy(wid, func(id id.WorkspaceID) bool {
 		return op.IsReadableWorkspace(id)
 	}) {
 		return nil, interfaces.ErrOperationDenied

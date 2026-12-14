@@ -3,7 +3,7 @@ package project
 import (
 	"slices"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearthx/util"
 )
 
@@ -17,8 +17,8 @@ func (l List) IDs() IDList {
 	return ids
 }
 
-func (l List) Workspaces() accountdomain.WorkspaceIDList {
-	return util.Map(l, func(p *Project) accountdomain.WorkspaceID { return p.Workspace() })
+func (l List) Workspaces() id.WorkspaceIDList {
+	return util.Map(l, func(p *Project) id.WorkspaceID { return p.Workspace() })
 }
 
 func (l List) SortByID() List {

@@ -16,28 +16,26 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	p := project.New().NewID().Workspace(wid).MustBuild()
 	op := &usecase.Operator{
 		OwningProjects: []id.ProjectID{p.ID()},
-		AcOperator: &accountusecase.Operator{
-			User: accountdomain.NewUserID().Ref(),
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
 		},
 	}
 
 	op1 := &usecase.Operator{
 		ReadableProjects: []id.ProjectID{p.ID()},
-		AcOperator: &accountusecase.Operator{
-			User: accountdomain.NewUserID().Ref(),
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
 		},
 	}
 
@@ -191,7 +189,7 @@ func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
 			t.Parallel()
 			ctx := context.Background()
 			db := memory.New()
-			u := NewSchema(db, nil)
+			u := NewSchema(db, withAccounts(nil))
 			for _, m := range tt.seeds.model {
 				assert.NoError(t, db.Model.Save(ctx, m.Clone()))
 			}
@@ -217,7 +215,7 @@ func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
 }
 
 func TestAsset_GuessSchemaFields(t *testing.T) {
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	ws := workspace.New().NewID().MustBuild()
 	proj1 := project.New().NewID().Workspace(ws.ID()).MustBuild()
@@ -278,9 +276,9 @@ func TestAsset_GuessSchemaFields(t *testing.T) {
 		Size(uint64(len(fileContent2))).
 		Build()
 
-	acop := &accountusecase.Operator{
+	acop := &usecase.AccountOperator{
 		User:             &uid,
-		OwningWorkspaces: []accountdomain.WorkspaceID{ws.ID()},
+		OwningWorkspaces: []id.WorkspaceID{ws.ID()},
 	}
 	op := &usecase.Operator{
 		AcOperator:     acop,
@@ -402,7 +400,7 @@ func TestAsset_GuessSchemaFields(t *testing.T) {
 			args: args{
 				assetID: a1.ID(),
 				op: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{},
+					AcOperator: &usecase.AccountOperator{},
 				},
 			},
 			want:    &interfaces.GuessSchemaFieldsData{},

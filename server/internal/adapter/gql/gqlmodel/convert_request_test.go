@@ -6,7 +6,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/util"
 	"github.com/stretchr/testify/assert"
 )
@@ -17,14 +16,14 @@ func TestToRequest(t *testing.T) {
 	req := request.New().
 		NewID().
 		Project(id.NewProjectID()).
-		Workspace(accountdomain.NewWorkspaceID()).
+		Workspace(id.NewWorkspaceID()).
 		Items(request.ItemList{itm}).
 		Title("foo").
 		Description("xxx").
 		State(request.StateClosed).
 		Thread(id.NewThreadID().Ref()).
-		Reviewers(accountdomain.UserIDList{accountdomain.NewUserID()}).
-		CreatedBy(accountdomain.NewUserID()).
+		Reviewers(id.UserIDList{id.NewUserID()}).
+		CreatedBy(id.NewUserID()).
 		ClosedAt(new(util.Now())).
 		ApprovedAt(new(util.Now())).
 		UpdatedAt(util.Now()).
