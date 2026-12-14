@@ -217,32 +217,36 @@ func TestIntegrationDeleteItemCommentAPI(t *testing.T) {
 		IsEqual(map[string]any{"error": "invalid params"})
 }
 
-// Item comments are only served or changed under the item's own model. itmId2 belongs to mId2.
+// Item comments are only served or changed under the item's own model. itmId1 belongs to mId1.
 func TestIntegrationItemCommentAPIURLScope(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeeder)
 	auth := func(r *httpexpect.Request) *httpexpect.Request {
 		return r.WithHeader("authorization", "Bearer "+secret)
 	}
 
-	auth(iAPIItemCommentList(e, wId0, pid, mId1, itmId2)).
+	auth(iAPIItemCommentList(e, wId0, pid, mId2, itmId1)).
 		Expect().
 		Status(http.StatusNotFound)
 
-	auth(iAPIItemCommentCreate(e, wId0, pid, mId1, itmId2)).
+	auth(iAPIItemCommentCreate(e, wId0, pid, mId2, itmId1)).
 		WithJSON(map[string]any{"content": "test"}).
 		Expect().
 		Status(http.StatusNotFound)
 
-	auth(iAPIItemCommentUpdate(e, wId0, pid, mId1, itmId2, id.NewCommentID())).
+	auth(iAPIItemCommentUpdate(e, wId0, pid, mId2, itmId1, id.NewCommentID())).
 		WithJSON(map[string]any{"content": "test"}).
 		Expect().
 		Status(http.StatusNotFound)
 
-	auth(iAPIItemCommentDelete(e, wId0, pid, mId1, itmId2, id.NewCommentID())).
+	auth(iAPIItemCommentDelete(e, wId0, pid, mId2, itmId1, id.NewCommentID())).
 		Expect().
 		Status(http.StatusNotFound)
 
-	auth(iAPIItemCommentList(e, wId0, pid, mId2, itmId2)).
+	// the comment was not added under the wrong path: itmId1 still has only its seeded comment
+	auth(iAPIItemCommentList(e, wId0, pid, mId1, itmId1)).
 		Expect().
-		Status(http.StatusOK)
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		Value("comments").Array().Length().IsEqual(1)
 }
