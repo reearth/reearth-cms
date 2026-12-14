@@ -57,6 +57,74 @@ describe("Member add modal", () => {
     expect(onUsersAddToWorkspaceMock).toBeCalledWith([{ userId: member.id, role: "READER" }]);
   });
 
+  test("An older search that resolves late does not overwrite newer results", async () => {
+    const oldUser = { id: "old-id", name: "old-user" };
+    const newUser = { id: "new-id", name: "new-user" };
+    let resolveOldSearch: (users: (typeof member)[]) => void = () => {};
+    const onUserSearchMock = vi.fn((value: string) =>
+      value === "abc"
+        ? new Promise<(typeof member)[]>(resolve => {
+            resolveOldSearch = resolve;
+          })
+        : Promise.resolve([newUser]),
+    );
+
+    render(
+      <MemberAddModal
+        open={open}
+        searchLoading={searchLoading}
+        addLoading={addLoading}
+        onUserSearch={onUserSearchMock}
+        onClose={onClose}
+        onSubmit={onUsersAddToWorkspace}
+      />,
+    );
+
+    const searchInput = screen.getByLabelText("Search user");
+    await user.click(searchInput);
+    await user.type(searchInput, "abc");
+    await expect.poll(() => onUserSearchMock).toHaveBeenCalledWith("abc");
+
+    await user.type(searchInput, "d");
+    await expect.poll(() => onUserSearchMock).toHaveBeenCalledWith("abcd");
+    await expect.poll(() => screen.getByText(newUser.name)).toBeVisible();
+
+    resolveOldSearch([oldUser]);
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    expect(screen.queryByText(oldUser.name)).not.toBeInTheDocument();
+    expect(screen.getByText(newUser.name)).toBeVisible();
+  });
+
+  test("Selecting a user cancels a search that has not started yet", async () => {
+    const onUserSearchMock = vi.fn(onUserSearch);
+
+    render(
+      <MemberAddModal
+        open={open}
+        searchLoading={searchLoading}
+        addLoading={addLoading}
+        onUserSearch={onUserSearchMock}
+        onClose={onClose}
+        onSubmit={onUsersAddToWorkspace}
+      />,
+    );
+
+    const searchInput = screen.getByLabelText("Search user");
+    await user.click(searchInput);
+    await user.type(searchInput, "test");
+    await expect.poll(() => screen.getByText(member.name)).toBeVisible();
+
+    // Start a new search and pick a result before its 300ms delay has passed.
+    await user.type(searchInput, "x");
+    await user.click(screen.getByText(member.name));
+    await new Promise(resolve => setTimeout(resolve, 600));
+
+    expect(onUserSearchMock).not.toHaveBeenCalledWith("testx");
+    expect(screen.getByText("Selected Members (1)")).toBeVisible();
+    expect(screen.getAllByText(member.name)).toHaveLength(1);
+  });
+
   test("Loadings are displayed successfully", async () => {
     render(
       <MemberAddModal
