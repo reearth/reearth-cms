@@ -81,8 +81,9 @@ func convertFields(fields *[]integrationapi.Field, sp *schema.Package, appendDef
 		fields = &[]integrationapi.Field{}
 	}
 
+	groups := inputItemGroups(*fields, sp, isMeta)
 	for _, field := range *fields {
-		sf := sp.FieldByIDOrKey(field.Id, id.NewKeyFromPtr(field.Key))
+		sf := inputSchemaField(sp, field, isMeta, groups)
 		if sf == nil {
 			continue
 		}
@@ -106,6 +107,86 @@ func convertFields(fields *[]integrationapi.Field, sp *schema.Package, appendDef
 		res = appendGroupFieldsDefaultValue(sp, res)
 	}
 	return res
+}
+
+// inputSchemaField resolves a field input against the schema its value is saved to: the model
+// schema (or the metadata schema for metadata inputs) for a top-level input, and the input's
+// group schema for an input inside a group. A key that exists both at top level and in a group
+// therefore resolves to the field the value is actually written to.
+func inputSchemaField(sp *schema.Package, in integrationapi.Field, isMeta bool, groups map[id.ItemGroupID]*schema.Schema) *schema.Field {
+	key := id.NewKeyFromPtr(in.Key)
+	if in.Group == nil {
+		if isMeta {
+			return sp.MetaSchema().FieldByIDOrKey(in.Id, key)
+		}
+		return sp.Schema().FieldByIDOrKey(in.Id, key)
+	}
+	if gs, ok := groups[*in.Group]; ok {
+		return gs.FieldByIDOrKey(in.Id, key)
+	}
+	// The request does not say which group this item group belongs to, e.g. an update that only
+	// changes values inside an existing group. Field IDs are unique across group schemas, so an ID
+	// resolves exactly; a key-only input whose key exists in several groups resolves to one of them.
+	// Item.ApplyInput still saves the value to the right group either way; only the tag name to
+	// ID conversion depends on this choice.
+	for _, gs := range sp.GroupSchemas() {
+		if f := gs.FieldByIDOrKey(in.Id, key); f != nil {
+			return f
+		}
+	}
+	return nil
+}
+
+// inputItemGroups maps each item group set by the request's top-level group field inputs to the
+// schema of that field's group, so inputs inside those item groups resolve against the right group.
+func inputItemGroups(fields []integrationapi.Field, sp *schema.Package, isMeta bool) map[id.ItemGroupID]*schema.Schema {
+	res := map[id.ItemGroupID]*schema.Schema{}
+	if isMeta {
+		return res
+	}
+	for _, f := range fields {
+		if f.Group != nil {
+			continue
+		}
+		sf := sp.Schema().FieldByIDOrKey(f.Id, id.NewKeyFromPtr(f.Key))
+		if sf == nil {
+			continue
+		}
+		fg, ok := schema.FieldGroupFromTypeProperty(sf.TypeProperty())
+		if !ok {
+			continue
+		}
+		gs := sp.GroupSchema(fg.Group())
+		if gs == nil {
+			continue
+		}
+		for _, igID := range itemGroupIDsFrom(f.Value) {
+			res[igID] = gs
+		}
+	}
+	return res
+}
+
+// itemGroupIDsFrom reads the item group IDs of a group field input value: one ID, or a list of
+// IDs for a multiple group field.
+func itemGroupIDsFrom(v any) []id.ItemGroupID {
+	var raw []any
+	switch vv := v.(type) {
+	case string:
+		raw = []any{vv}
+	case []any:
+		raw = vv
+	case []string:
+		raw = lo.ToAnySlice(vv)
+	}
+	return lo.FilterMap(raw, func(r any, _ int) (id.ItemGroupID, bool) {
+		s, ok := r.(string)
+		if !ok {
+			return id.ItemGroupID{}, false
+		}
+		igID, err := id.ItemGroupIDFrom(s)
+		return igID, err == nil
+	})
 }
 
 func appendGroupFieldsDefaultValue(sp *schema.Package, res item.FieldInputList) item.FieldInputList {
