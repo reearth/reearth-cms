@@ -111,19 +111,14 @@ func (s *Server) FieldUpdate(ctx context.Context, request FieldUpdateRequestObje
 		return FieldUpdate404Response{}, rerror.ErrNotFound
 	}
 
+	// partial update: only the values sent in the body are changed
 	param := interfaces.UpdateFieldParam{
-		FieldID:      f.ID(),
-		ModelID:      m.ID().Ref(),
-		SchemaID:     sch.ID(),
-		Name:         request.Body.Key,
-		Description:  nil,
-		Key:          request.Body.Key,
-		Multiple:     request.Body.Multiple,
-		Unique:       new(false),
-		Required:     request.Body.Required,
-		IsTitle:      new(false),
-		TypeProperty: nil,
-		DefaultValue: nil,
+		FieldID:  f.ID(),
+		ModelID:  m.ID().Ref(),
+		SchemaID: sch.ID(),
+		Key:      request.Body.Key,
+		Multiple: request.Body.Multiple,
+		Required: request.Body.Required,
 	}
 	f, err = uc.Schema.UpdateField(ctx, param, op)
 	if err != nil {
