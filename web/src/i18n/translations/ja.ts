@@ -239,6 +239,7 @@ export default {
   "each defaultValue item should be greater than minimum": "各デフォルト値はminimum以上である必要があります",
   "each defaultValue item should be less than maximum": "各デフォルト値はmaximum以下である必要があります",
   "each defaultValue item should be less than maxLength": "各デフォルト値はmaxLength以下である必要があります",
+  "Early access": "テスト公開中",
   "Edit": "編集",
   "Edit geometry": "ジオメトリを編集",
   "Editable on the map": "地図上で編集可能",

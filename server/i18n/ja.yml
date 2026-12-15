@@ -6,6 +6,10 @@ Geo field max size exceeded: ジオメトリフィールドの最大サイズを
 Metadata items cannot have comments: メタデータアイテムにはコメントできません。
 Options could not be empty!: 選択フィールドは空にできません
 URL field max length exceeded: URLフィールドの最大文字数を超えています。
+URL is invalid: URLが無効です。
+URL points to a non-public address: URLが公開されていないアドレスを指しているため、取得できません。
+URL redirected too many times: URLのリダイレクト回数が多すぎます。
+URL scheme must be http or https: URLのスキームはhttpまたはhttpsである必要があります。
 a Geometry field can have at most 1,000 geometries: Geometryフィールドに入れられるジオメトリは最大1,000個です。
 a Geometry field value can have at most 100,000 coordinates: Geometryフィールドの値に入れられる座標は最大100,000個です。
 a GeometryCollection must have a list of geometries: GeometryCollectionにはジオメトリのリストが必要です。
