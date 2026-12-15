@@ -2608,6 +2608,11 @@ func baseSeederWithTagFields(ctx context.Context, r *repo.Container, gr *gateway
 	return r.Model.Save(ctx, m)
 }
 
+// tagJSON is how the integration API returns a tag field value.
+func tagJSON(t *schema.Tag) map[string]any {
+	return map[string]any{"id": t.ID().String(), "name": t.Name(), "color": string(t.Color())}
+}
+
 // Tag values are sent as tag names. Malformed values must return a field validation error, not panic.
 func TestIntegrationItemAPITagFields(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeederWithTagFields)
@@ -2637,8 +2642,8 @@ func TestIntegrationItemAPITagFields(t *testing.T) {
 			JSON().Object().
 			Value("metadataFields").
 			IsEqual([]any{
-				map[string]any{"id": tagFId.String(), "type": "tag", "value": tagB.ID().String(), "key": tagKey.String()},
-				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagA.ID().String(), tagB.ID().String()}, "key": tagsKey.String()},
+				map[string]any{"id": tagFId.String(), "type": "tag", "value": tagJSON(tagB), "key": tagKey.String()},
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagA), tagJSON(tagB)}, "key": tagsKey.String()},
 			})
 	})
 
@@ -2657,7 +2662,7 @@ func TestIntegrationItemAPITagFields(t *testing.T) {
 			JSON().Object().
 			Value("metadataFields").
 			IsEqual([]any{
-				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagB.ID().String(), tagA.ID().String()}, "key": tagsKey.String()},
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagB), tagJSON(tagA)}, "key": tagsKey.String()},
 			})
 	})
 
