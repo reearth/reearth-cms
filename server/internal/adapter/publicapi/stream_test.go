@@ -314,7 +314,8 @@ func TestItems_Streaming(t *testing.T) {
 			// the output of the old handler: the whole export buffered in memory
 			c, _ := newStreamContext(f.ctx)
 			c.Request().URL.RawQuery = strings.TrimPrefix(tt.query, "?")
-			p := paginationFrom(c)
+			p, err := paginationFrom[id.Item](c)
+			require.NoError(t, err)
 			var want bytes.Buffer
 			require.NoError(t, f.ctrl.GetPublicItems(f.ctx, f.wAlias, f.pAlias, f.mKey, tt.ext, p, &want))
 
