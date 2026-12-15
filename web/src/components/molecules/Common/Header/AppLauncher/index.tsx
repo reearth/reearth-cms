@@ -32,6 +32,7 @@ type ProductItem = LauncherLink & {
 type DataServiceItem = LauncherLink & {
   title: string;
   description: string;
+  icon: IconName;
 };
 
 type OtherItem = LauncherLink & {
@@ -88,18 +89,21 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
     {
       title: "Terrain",
       description: t("Open terrain tiles for 3D globes"),
+      icon: "logoTerrain",
       href: Constant.DATA_SERVICE_URLS.TERRAIN,
       testId: DATA_TEST_ID.AppLauncher__Terrain,
     },
     {
       title: "Buildings",
       description: t("Open 3D buildings tiles for the world"),
+      icon: "logoBuildings",
       href: Constant.DATA_SERVICE_URLS.BUILDINGS,
       testId: DATA_TEST_ID.AppLauncher__Buildings,
     },
     {
       title: "Papers",
       description: t("Open Map Tile Service"),
+      icon: "logoPapers",
       href: Constant.DATA_SERVICE_URLS.PAPERS,
       testId: DATA_TEST_ID.AppLauncher__Papers,
     },
@@ -208,16 +212,19 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
       <SectionLabel>{t("Re:Earth data services")}</SectionLabel>
       <DataServiceList>
         {dataServices.map(service => (
-          <DataServiceItem key={service.testId}>
-            {renderLink(
-              service,
-              <>
-                <DataServiceTitle>{service.title}</DataServiceTitle>
-                <ExternalIcon icon="arrowUpRight" />
-              </>,
-            )}
-            <RowDescription>{service.description}</RowDescription>
-          </DataServiceItem>
+          <DataServiceRow key={service.testId}>
+            <Icon icon={service.icon} size={28} />
+            <DataServiceItem>
+              {renderLink(
+                service,
+                <>
+                  <DataServiceTitle>{service.title}</DataServiceTitle>
+                  <ExternalIcon icon="arrowUpRight" />
+                </>,
+              )}
+              <RowDescription>{service.description}</RowDescription>
+            </DataServiceItem>
+          </DataServiceRow>
         ))}
       </DataServiceList>
 
@@ -430,10 +437,17 @@ const DataServiceList = styled.div`
   gap: ${AntdToken.SPACING.XS}px;
 `;
 
+const DataServiceRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${AntdToken.SPACING.SM}px;
+`;
+
 const DataServiceItem = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
 
   > a {
     display: flex;

@@ -4,6 +4,7 @@ import {
   UrlTemplateImageryProvider,
   CesiumTerrainProvider,
   Credit,
+  CreditDisplay,
   IonResource,
   EllipsoidTerrainProvider,
   buildModuleUrl,
@@ -25,6 +26,7 @@ const REEARTH_TERRAIN_CREDIT = new Credit(
   false,
 );
 const BLACK_MARBLE_CREDIT = new Credit("NASA Earth Observatory / Black Marble", false);
+const ION_LOGO_CREDIT = CreditDisplay.cesiumCredit;
 
 const getReearthLandConfig = () => {
   const tilesUrl = window.REEARTH_CONFIG?.tilesUrl ?? "https://tiles.reearth.land";
@@ -186,7 +188,17 @@ const cesiumIonGet = ({
   });
 };
 
-export const terrainGet = (terrains: TerrainResource[]) => {
+// CesiumJS shows the ion logo on every viewer by default, but ion is only used
+// once a workspace adds a Cesium ion terrain with its own access token.
+export const syncIonLogoCredit = (terrains: TerrainResource[]): void => {
+  const usesIon = terrains.some(
+    terrain => terrain.type === "CESIUM_ION" && terrain.props.cesiumIonAccessToken !== "",
+  );
+  // Cesium's typing omits undefined, but CreditDisplay treats it as "no logo".
+  CreditDisplay.cesiumCredit = usesIon ? ION_LOGO_CREDIT : (undefined as unknown as Credit);
+};
+
+export const terrainGet =(terrains: TerrainResource[]) => {
   const result: ProviderViewModel[] = [];
   result.push(ellipsoid);
   terrains.forEach(terrain => {
