@@ -215,12 +215,12 @@ func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
 }
 
 func TestSchema_UpdateField(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	p := project.New().NewID().Workspace(wid).MustBuild()
 	op := &usecase.Operator{
 		OwningProjects: []id.ProjectID{p.ID()},
-		AcOperator: &accountusecase.Operator{
-			User: accountdomain.NewUserID().Ref(),
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
 		},
 	}
 
@@ -273,25 +273,6 @@ func TestSchema_UpdateField(t *testing.T) {
 				TypeProperty: schema.NewText(nil).TypeProperty(),
 			},
 			wantErr: interfaces.ErrInvalidTypeProperty,
-		},
-		{
-			name: "same type",
-			param: interfaces.UpdateFieldParam{
-				ModelID:  &mId,
-				SchemaID: sId,
-				FieldID:  fText.ID(),
-				Type:     new(value.TypeText),
-			},
-		},
-		{
-			name: "different type",
-			param: interfaces.UpdateFieldParam{
-				ModelID:  &mId,
-				SchemaID: sId,
-				FieldID:  fText.ID(),
-				Type:     new(value.TypeInteger),
-			},
-			wantErr: interfaces.ErrFieldTypeChanged,
 		},
 		{
 			name: "key already used in the schema",

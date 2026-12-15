@@ -515,7 +515,6 @@ func TestIntegrationFieldUpdateAPI(t *testing.T) {
 		WithHeader("authorization", "Bearer "+secret).
 		WithJSON(map[string]any{
 			"key":      "fKey1Updated",
-			"type":     "bool",
 			"multiple": true,
 			"required": true,
 		}).
@@ -625,22 +624,6 @@ func TestIntegrationFieldUpdateAPI(t *testing.T) {
 		Object().
 		HasValue("id", fId6.String()).
 		HasValue("required", true)
-
-	// type can't be changed: the same type is accepted, a different one is rejected
-	iAPIFieldUpdate(e, wId0, pid, sid1, fId1).
-		WithHeader("authorization", "Bearer "+secret).
-		WithJSON(map[string]any{"type": "text"}).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object().
-		HasValue("type", "text")
-
-	iAPIFieldUpdate(e, wId0, pid, sid1, fId1).
-		WithHeader("authorization", "Bearer "+secret).
-		WithJSON(map[string]any{"type": "integer"}).
-		Expect().
-		Status(http.StatusBadRequest)
 
 	// duplicate key in the same schema is rejected; the field's own key is accepted
 	iAPIFieldUpdate(e, wId0, pid, sid1, fId2).

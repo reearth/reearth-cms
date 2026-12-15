@@ -277,11 +277,6 @@ func (i Schema) UpdateField(ctx context.Context, param interfaces.UpdateFieldPar
 			return nil, interfaces.ErrFieldNotFound
 		}
 
-		// changing a field's type is not supported
-		if param.Type != nil && *param.Type != f.Type() {
-			return nil, interfaces.ErrFieldTypeChanged
-		}
-
 		if param.Key != nil && *param.Key != f.Key().String() && s.HasFieldByKey(*param.Key) {
 			return nil, id.ErrDuplicatedKey
 		}
