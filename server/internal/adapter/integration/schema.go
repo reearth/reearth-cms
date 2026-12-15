@@ -15,7 +15,6 @@ import (
 )
 
 var (
-	ErrMultipleReference   = errors.New("multiple reference is not supported")
 	ErrNotImplemented      = errors.New("not implemented")
 	ErrInvalidTypeProperty = rerror.NewE(i18n.T("invalid type property"))
 )
@@ -49,7 +48,7 @@ func (s *Server) FieldCreate(ctx context.Context, request FieldCreateRequestObje
 		return FieldCreate400Response{}, rerror.ErrNotFound
 	}
 
-	tp, dv, err := FromSchemaTypeProperty(*request.Body.Type, *request.Body.Multiple)
+	tp, dv, err := FromSchemaTypeProperty(*request.Body.Type)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +172,7 @@ func (s *Server) FieldDelete(ctx context.Context, request FieldDeleteRequestObje
 	}, err
 }
 
-func FromSchemaTypeProperty(t integrationapi.ValueType, multiple bool) (tpRes *schema.TypeProperty, dv *value.Multiple, err error) {
+func FromSchemaTypeProperty(t integrationapi.ValueType) (tpRes *schema.TypeProperty, dv *value.Multiple, err error) {
 	switch t {
 	case integrationapi.ValueTypeText:
 		tpRes = schema.NewText(nil).TypeProperty()
@@ -209,9 +208,6 @@ func FromSchemaTypeProperty(t integrationapi.ValueType, multiple bool) (tpRes *s
 		tpi, _ := schema.NewNumber(nil, nil)
 		tpRes = tpi.TypeProperty()
 	case integrationapi.ValueTypeReference:
-		if multiple {
-			return nil, nil, ErrMultipleReference
-		}
 		return nil, nil, ErrNotImplemented
 	case integrationapi.ValueTypeGroup:
 		return nil, nil, ErrNotImplemented

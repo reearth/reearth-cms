@@ -339,6 +339,63 @@ func TestSchema_UpdateField(t *testing.T) {
 	}
 }
 
+func TestSchema_CreateFields(t *testing.T) {
+	wid := id.NewWorkspaceID()
+	p := project.New().NewID().Workspace(wid).MustBuild()
+	op := &usecase.Operator{
+		OwningProjects: []id.ProjectID{p.ID()},
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
+		},
+	}
+
+	mId := id.NewModelID()
+	sId := id.NewSchemaID()
+	s1 := schema.New().ID(sId).Workspace(wid).Project(p.ID()).MustBuild()
+	refTP := schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()
+
+	tests := []struct {
+		name    string
+		params  []interfaces.CreateFieldParam
+		wantErr error
+	}{
+		{
+			name: "reference field not multiple",
+			params: []interfaces.CreateFieldParam{
+				{ModelID: &mId, SchemaID: sId, Type: value.TypeReference, Key: "ref", TypeProperty: refTP},
+			},
+		},
+		{
+			name: "reference field multiple",
+			params: []interfaces.CreateFieldParam{
+				{ModelID: &mId, SchemaID: sId, Type: value.TypeReference, Key: "ref", Multiple: true, TypeProperty: refTP},
+			},
+			wantErr: interfaces.ErrMultipleReference,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			db := memory.New()
+			u := NewSchema(db, nil)
+			require.NoError(t, db.Project.Save(ctx, p.Clone()))
+			require.NoError(t, db.Schema.Save(ctx, s1.Clone()))
+
+			got, err := u.CreateFields(ctx, sId, tt.params, op)
+
+			if tt.wantErr != nil {
+				assert.Equal(t, tt.wantErr, err)
+				assert.Nil(t, got)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Len(t, got, 1)
+		})
+	}
+}
+
 func TestAsset_GuessSchemaFields(t *testing.T) {
 	uid := id.NewUserID()
 

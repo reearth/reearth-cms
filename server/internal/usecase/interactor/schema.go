@@ -285,10 +285,6 @@ func (i Schema) UpdateField(ctx context.Context, param interfaces.UpdateFieldPar
 			return nil, id.ErrDuplicatedKey
 		}
 
-		if f.Type() == value.TypeReference && lo.FromPtr(param.Multiple) {
-			return nil, interfaces.ErrMultipleReference
-		}
-
 		// the reference and group checks only apply when the type property is being changed
 		if f.Type() == value.TypeReference && param.TypeProperty != nil {
 			err := i.updateCorrespondingField(ctx, s, f, param)
@@ -489,6 +485,10 @@ func (i Schema) UpdateFields(ctx context.Context, sid id.SchemaID, params []inte
 }
 
 func updateField(param interfaces.UpdateFieldParam, f *schema.Field) error {
+	if f.Type() == value.TypeReference && lo.FromPtr(param.Multiple) {
+		return interfaces.ErrMultipleReference
+	}
+
 	if param.Multiple != nil {
 		f.SetMultiple(*param.Multiple)
 	}
@@ -606,6 +606,10 @@ func (i Schema) CreateFields(ctx context.Context, sId id.SchemaID, createFieldsP
 			for _, createFieldParam := range createFieldsParams {
 				if s.HasFieldByKey(createFieldParam.Key) {
 					return nil, id.ErrDuplicatedKey
+				}
+
+				if createFieldParam.Type == value.TypeReference && createFieldParam.Multiple {
+					return nil, interfaces.ErrMultipleReference
 				}
 
 				newField, err := schema.NewField(createFieldParam.TypeProperty).
