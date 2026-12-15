@@ -86,8 +86,9 @@ components:
       name: start_cursor
       in: query
       description: |
-        Cursor for cursor-based pagination.
+        Cursor for cursor-based pagination: the `id` of an item or asset, usually the `nextCursor` of the previous page.
         Takes precedence over `offset` and `page` when provided.
+        A malformed cursor, or one that does not match an existing item or asset, returns `400`.
       schema:
         type: string
 
@@ -169,6 +170,17 @@ components:
   responses:
     UnauthorizedError:
       description: API key is invalid
+    InvalidStartCursorError:
+      description: The `start_cursor` is malformed or does not match an existing item or asset
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+          example:
+            error: invalid start_cursor
 
 paths:
   # --- Items ---
@@ -195,6 +207,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -224,6 +238,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -253,6 +269,8 @@ paths:
             text/csv:
               schema:
                 type: string
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -291,6 +309,8 @@ paths:
                     type: array
                     items:
                       type: object
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -474,6 +494,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -502,6 +524,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/InvalidStartCursorError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':

@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { trackGraphQLRequests } from "@reearth-cms/e2e/helpers/graphql.helper";
 
-import { config, getAccessToken } from "../config/config";
+import { config, getAccessToken, isCI } from "../config/config";
 import type { Config } from "../config/config";
 import { AssetsPage } from "../pages/assets.page";
 import { ContentPage } from "../pages/content.page";
@@ -89,7 +89,7 @@ export const test = base.extend<Fixtures>({
   slowMarker: [
     // eslint-disable-next-line no-empty-pattern
     async ({}, use, testInfo) => {
-      if (process.env.CI) testInfo.slow();
+      if (isCI) testInfo.slow();
       await use(undefined);
     },
     { auto: true },

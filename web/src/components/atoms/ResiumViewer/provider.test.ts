@@ -1,10 +1,42 @@
-import { Credit, CesiumTerrainProvider } from "cesium";
+import { Credit, CesiumTerrainProvider, CreditDisplay } from "cesium";
 import { test, expect, describe, vi, afterEach } from "vitest";
 
-import { imageryGet, terrainGet } from "./provider";
+import type { TerrainResource } from "@reearth-cms/components/molecules/Workspace/types";
+
+import { imageryGet, syncIonLogoCredit, terrainGet } from "./provider";
+
+const DEFAULT_CESIUM_CREDIT = CreditDisplay.cesiumCredit;
 
 afterEach(() => {
   vi.restoreAllMocks();
+  CreditDisplay.cesiumCredit = DEFAULT_CESIUM_CREDIT;
+});
+
+const terrainResource = (
+  type: TerrainResource["type"],
+  cesiumIonAccessToken: string,
+): TerrainResource => ({
+  id: "terrain",
+  type,
+  props: { name: "", url: "", image: "", cesiumIonAssetId: "", cesiumIonAccessToken },
+});
+
+describe("syncIonLogoCredit", () => {
+  test.each<{ name: string; terrains: TerrainResource[] }>([
+    { name: "no terrains", terrains: [] },
+    { name: "Re:Earth Terrain only", terrains: [terrainResource("REEARTH_TERRAIN", "")] },
+    { name: "Cesium ion terrain without token", terrains: [terrainResource("CESIUM_ION", "")] },
+  ])("hides the ion logo with $name", ({ terrains }) => {
+    syncIonLogoCredit(terrains);
+
+    expect(CreditDisplay.cesiumCredit).toBeUndefined();
+  });
+
+  test("shows the ion logo with Cesium ion terrain and token", () => {
+    syncIonLogoCredit([terrainResource("CESIUM_ION", "token")]);
+
+    expect(CreditDisplay.cesiumCredit.html).toContain("ion-credit.png");
+  });
 });
 
 describe("terrainGet", () => {

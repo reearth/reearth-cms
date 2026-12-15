@@ -1,8 +1,9 @@
+import { isCI } from "@reearth-cms/e2e/config/config";
 import type { Page } from "@reearth-cms/e2e/fixtures/test";
 
 export async function isCesiumViewerReady(
   page: Page,
-  interval: number = process.env.CI ? 5000 : 2000,
+  interval: number = isCI ? 5000 : 2000,
   maxWaitTime = 120000,
 ): Promise<boolean> {
   const canvas = page.locator("canvas").first();
