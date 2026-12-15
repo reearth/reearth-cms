@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import Badge from "@reearth-cms/components/atoms/Badge";
 import Modal from "@reearth-cms/components/atoms/Modal";
@@ -45,16 +45,16 @@ const LinkItemRequestModal: React.FC<Props> = ({
   onRequestTableReload,
 }) => {
   const t = useT();
-  const { pagination, submit, resetFlag, selectedRequestId, select, isDisabled, isLoading } =
-    useHooks(
-      items,
-      onLinkItemRequestModalCancel,
-      requestList,
-      requestModalTotalCount,
-      requestModalPage,
-      requestModalPageSize,
-      onChange,
-    );
+  const [searchResetKey, setSearchResetKey] = useState(0);
+  const { pagination, submit, selectedRequestId, select, isDisabled, isLoading } = useHooks(
+    items,
+    onLinkItemRequestModalCancel,
+    requestList,
+    requestModalTotalCount,
+    requestModalPage,
+    requestModalPageSize,
+    onChange,
+  );
 
   const columns: StretchColumn<Request>[] = useMemo(
     () => [
@@ -140,7 +140,7 @@ const LinkItemRequestModal: React.FC<Props> = ({
         allowClear
         placeholder={t("input search text")}
         onSearch={onRequestSearchTerm}
-        key={+resetFlag.current}
+        key={searchResetKey}
       />
     ),
   };
@@ -159,7 +159,7 @@ const LinkItemRequestModal: React.FC<Props> = ({
         },
       }}
       afterClose={() => {
-        resetFlag.current = !resetFlag.current;
+        setSearchResetKey(prev => prev + 1);
       }}
       confirmLoading={isLoading}
       cancelButtonProps={{ disabled: isLoading }}

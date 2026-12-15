@@ -12,11 +12,8 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integration"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
-	"github.com/reearth/reearthx/account/accountusecase/accountinteractor"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 )
@@ -53,8 +50,7 @@ func attachUserOperator(ctx context.Context, req *http.Request, appCtx *Applicat
 
 	if ai := adapter.GetAuthInfo(ctx); ai != nil {
 		var err error
-		userUsecase := accountinteractor.NewMultiUser(appCtx.AcRepos, appCtx.AcGateways, appCtx.Config.SignupSecret, appCtx.Config.Host_Web, appCtx.AcRepos.Users)
-		u, err = userUsecase.FetchBySub(ctx, ai.Sub)
+		u, err = appCtx.Gateways.Accounts.FindUserBySub(ctx, ai.Sub)
 		if err != nil {
 			return nil, err
 		}
@@ -62,13 +58,12 @@ func attachUserOperator(ctx context.Context, req *http.Request, appCtx *Applicat
 
 	if appCtx.Debug {
 		if val := req.Header.Get(debugUserHeaderKey); val != "" {
-			uId, err := accountdomain.UserIDFrom(val)
+			uId, err := user.IDFrom(val)
 			if err != nil {
 				return nil, err
 			}
-			us, err := appCtx.Repos.User.FindByID(ctx, uId)
-			if err == nil {
-				u = us
+			if du, err := appCtx.Gateways.Accounts.FindUserByID(ctx, uId); err == nil {
+				u = du
 			}
 		}
 	}
@@ -167,7 +162,7 @@ func generateUserOperator(ctx context.Context, appCtx *ApplicationContext, u *us
 
 	uid := u.ID()
 
-	w, err := appCtx.Repos.Workspace.FindByUser(ctx, uid)
+	w, err := appCtx.Gateways.Accounts.FindWorkspacesByUser(ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -183,14 +178,12 @@ func generateUserOperator(ctx context.Context, appCtx *ApplicationContext, u *us
 	}
 
 	lang := defaultLang
-	if metadata := u.Metadata(); metadata != nil {
-		if userLang := metadata.Lang(); !userLang.IsRoot() {
-			lang = userLang.String()
-		}
+	if userLang := u.Lang(); !userLang.IsRoot() {
+		lang = userLang.String()
 	}
 
-	acop := &accountusecase.Operator{
-		User: &uid,
+	acop := &usecase.AccountOperator{
+		User: new(uid),
 
 		ReadableWorkspaces:     rw,
 		WritableWorkspaces:     ww,
@@ -210,7 +203,7 @@ func generateUserOperator(ctx context.Context, appCtx *ApplicationContext, u *us
 	}, nil
 }
 
-func operatorProjects(ctx context.Context, appCtx *ApplicationContext, w workspace.List, rw, ww, mw, ow user.WorkspaceIDList) (id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, error) {
+func operatorProjects(ctx context.Context, appCtx *ApplicationContext, w workspace.List, rw, ww, mw, ow id.WorkspaceIDList) (id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, id.ProjectIDList, error) {
 	rp := id.ProjectIDList{}
 	wp := id.ProjectIDList{}
 	mp := id.ProjectIDList{}
@@ -222,7 +215,7 @@ func operatorProjects(ctx context.Context, appCtx *ApplicationContext, w workspa
 	var cur *usecasex.Cursor
 	for {
 		projects, pi, err := appCtx.Repos.Project.Search(ctx, interfaces.ProjectFilter{
-			WorkspaceIds: new(accountdomain.WorkspaceIDList(w.IDs())),
+			WorkspaceIds: new(w.IDs()),
 			Pagination: usecasex.CursorPagination{
 				After: cur,
 				First: new(int64(100)),
@@ -258,19 +251,15 @@ func generateIntegrationOperator(ctx context.Context, appCtx *ApplicationContext
 	}
 
 	iId := i.ID()
-	aid, err := accountdomain.IntegrationIDFrom(iId.String())
-	if err != nil {
-		return nil, err
-	}
-	w, err := appCtx.Repos.Workspace.FindByIntegration(ctx, aid)
+	w, err := appCtx.Gateways.Accounts.FindWorkspacesByIntegration(ctx, iId)
 	if err != nil {
 		return nil, err
 	}
 
-	rw := w.FilterByIntegrationRole(aid, workspace.RoleReader).IDs()
-	ww := w.FilterByIntegrationRole(aid, workspace.RoleWriter).IDs()
-	mw := w.FilterByIntegrationRole(aid, workspace.RoleMaintainer).IDs()
-	ow := w.FilterByIntegrationRole(aid, workspace.RoleOwner).IDs()
+	rw := w.FilterByIntegrationRole(iId, workspace.RoleReader).IDs()
+	ww := w.FilterByIntegrationRole(iId, workspace.RoleWriter).IDs()
+	mw := w.FilterByIntegrationRole(iId, workspace.RoleMaintainer).IDs()
+	ow := w.FilterByIntegrationRole(iId, workspace.RoleOwner).IDs()
 
 	rp, wp, mp, op, err := operatorProjects(ctx, appCtx, w, rw, ww, mw, ow)
 	if err != nil {
@@ -278,7 +267,7 @@ func generateIntegrationOperator(ctx context.Context, appCtx *ApplicationContext
 	}
 
 	return &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:                   nil,
 			ReadableWorkspaces:     rw,
 			WritableWorkspaces:     ww,

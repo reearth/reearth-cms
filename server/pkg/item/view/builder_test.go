@@ -7,7 +7,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -70,7 +69,7 @@ func TestBuilder_Columns(t *testing.T) {
 }
 
 func TestBuilder_User(t *testing.T) {
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 	b := New().User(uId)
 	assert.Equal(t, uId, b.v.user)
 }

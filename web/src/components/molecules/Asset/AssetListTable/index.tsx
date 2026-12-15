@@ -88,7 +88,7 @@ const AssetListTable: React.FC<Props> = ({
   const sortOrderGet = useCallback(
     (key: AssetSortType) =>
       sort?.type === key ? (sort.direction === "ASC" ? "ascend" : "descend") : null,
-    [sort?.direction, sort?.type],
+    [sort],
   );
 
   const columns: StretchColumn<Asset>[] = useMemo(

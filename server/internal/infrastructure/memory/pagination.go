@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 )
@@ -37,7 +38,7 @@ func (pg pager[T]) paginate(l []T, s *usecasex.Sort, p *usecasex.Pagination) ([]
 		if cursor != nil {
 			ce, ok := pg.find(*cursor)
 			if !ok {
-				return nil, nil, rerror.ErrInternalBy(errors.New("failed to find cursor element"))
+				return nil, nil, repo.ErrInvalidCursor
 			}
 			sorted = slices.DeleteFunc(sorted, func(e T) bool {
 				if after {

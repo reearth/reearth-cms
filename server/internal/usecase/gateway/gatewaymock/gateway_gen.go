@@ -16,7 +16,7 @@ import (
 	gateway "github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	rbac "github.com/reearth/reearth-cms/server/pkg/rbac"
 	task "github.com/reearth/reearth-cms/server/pkg/task"
-	workspace "github.com/reearth/reearthx/account/accountdomain/workspace"
+	workspace "github.com/reearth/reearth-cms/server/pkg/workspace"
 	gomock "go.uber.org/mock/gomock"
 )
 

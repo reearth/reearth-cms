@@ -15,7 +15,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/types"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 )
 
@@ -34,7 +33,7 @@ func NewSchema(r *repo.Container, g *gateway.Container) interfaces.Schema {
 // checkPermissions enforces a Cerbos check on the schema resource for the given
 // workspaces. When no workspace is supplied there is nothing to authorize
 // (e.g. an empty result set), so the check is skipped.
-func (i Schema) checkPermissions(ctx context.Context, action rbac.Action, workspaceIDs ...accountdomain.WorkspaceID) error {
+func (i Schema) checkPermissions(ctx context.Context, action rbac.Action, workspaceIDs ...id.WorkspaceID) error {
 	if len(workspaceIDs) == 0 {
 		return nil
 	}

@@ -11,7 +11,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/event"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integration"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -38,7 +37,7 @@ func integrationNow() time.Time {
 	return time.Now().Truncate(time.Millisecond).UTC()
 }
 
-func newIntegrationBuilder(developer accountdomain.UserID, webhooks ...*integration.Webhook) *integration.Builder {
+func newIntegrationBuilder(developer id.UserID, webhooks ...*integration.Webhook) *integration.Builder {
 	return integration.New().
 		NewID().
 		Name("integration").
@@ -51,7 +50,7 @@ func newIntegrationBuilder(developer accountdomain.UserID, webhooks ...*integrat
 		UpdatedAt(integrationNow())
 }
 
-func newIntegration(developer accountdomain.UserID, webhooks ...*integration.Webhook) *integration.Integration {
+func newIntegration(developer id.UserID, webhooks ...*integration.Webhook) *integration.Integration {
 	return newIntegrationBuilder(developer, webhooks...).MustBuild()
 }
 
@@ -94,7 +93,7 @@ func storedIntegrations(t *testing.T, r repo.Integration, ids id.IntegrationIDLi
 
 func testIntegrationFindByID(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u1, u2 := accountdomain.NewUserID(), accountdomain.NewUserID()
+	u1, u2 := id.NewUserID(), id.NewUserID()
 	u1i1 := newIntegration(u1, newIntegrationWebhook(true, integration.WebhookTrigger{event.ItemCreate: true}))
 	u1i2 := newIntegration(u1)
 	u2i1 := newIntegration(u2)
@@ -154,7 +153,7 @@ func testIntegrationFindByID(t *testing.T, newRepo integrationFactory) {
 
 func testIntegrationFindByIDs(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u1, u2 := accountdomain.NewUserID(), accountdomain.NewUserID()
+	u1, u2 := id.NewUserID(), id.NewUserID()
 	u1i1 := newIntegration(u1)
 	u1i2 := newIntegration(u1)
 	u2i1 := newIntegration(u2)
@@ -223,7 +222,7 @@ func testIntegrationFindByIDs(t *testing.T, newRepo integrationFactory) {
 
 func testIntegrationFindByUser(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u1, u2 := accountdomain.NewUserID(), accountdomain.NewUserID()
+	u1, u2 := id.NewUserID(), id.NewUserID()
 	u1i1 := newIntegration(u1)
 	u1i2 := newIntegration(u1)
 	u1i3 := newIntegration(u1)
@@ -235,7 +234,7 @@ func testIntegrationFindByUser(t *testing.T, newRepo integrationFactory) {
 	tests := []struct {
 		name    string
 		seeds   integration.List
-		args    accountdomain.UserID
+		args    id.UserID
 		want    integration.List
 		wantErr error
 	}{
@@ -254,7 +253,7 @@ func testIntegrationFindByUser(t *testing.T, newRepo integrationFactory) {
 		{
 			name:  "must find nothing for an unknown developer",
 			seeds: seeds,
-			args:  accountdomain.NewUserID(),
+			args:  id.NewUserID(),
 		},
 		{
 			name: "must find nothing in an empty repository",
@@ -278,7 +277,7 @@ func testIntegrationFindByUser(t *testing.T, newRepo integrationFactory) {
 
 func testIntegrationFindByToken(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u1 := accountdomain.NewUserID()
+	u1 := id.NewUserID()
 	i1 := newIntegration(u1)
 	i2 := newIntegration(u1)
 	custom := newIntegrationBuilder(u1).Token("secret_custom").MustBuild()
@@ -359,7 +358,7 @@ func testIntegrationFindByToken(t *testing.T, newRepo integrationFactory) {
 //   - a time that is not in UTC (e.g. the default UpdatedAt) is read back in UTC
 func testIntegrationRoundTrip(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u := accountdomain.NewUserID()
+	u := id.NewUserID()
 	allTriggers := integration.WebhookTrigger{
 		event.ItemCreate:       true,
 		event.ItemUpdate:       true,
@@ -499,7 +498,7 @@ func testIntegrationIsolation(t *testing.T, newRepo integrationFactory) {
 			t.Parallel()
 
 			r := newRepo(t)
-			saved := newIntegration(accountdomain.NewUserID(), newIntegrationWebhook(true, integration.WebhookTrigger{event.ItemCreate: true}))
+			saved := newIntegration(id.NewUserID(), newIntegrationWebhook(true, integration.WebhookTrigger{event.ItemCreate: true}))
 			want := saved.Clone()
 			require.NoError(t, r.Save(ctx, saved))
 			found, err := r.FindByID(ctx, saved.ID())
@@ -518,7 +517,7 @@ func testIntegrationIsolation(t *testing.T, newRepo integrationFactory) {
 
 func testIntegrationSave(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u1, u2 := accountdomain.NewUserID(), accountdomain.NewUserID()
+	u1, u2 := id.NewUserID(), id.NewUserID()
 	i1 := newIntegration(u1, newIntegrationWebhook(true, integration.WebhookTrigger{event.ItemCreate: true}))
 	i2 := newIntegration(u1)
 	i1Updated := integration.New().
@@ -586,10 +585,10 @@ func testIntegrationSave(t *testing.T, newRepo integrationFactory) {
 
 func testIntegrationRemove(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u := accountdomain.NewUserID()
+	u := id.NewUserID()
 	i1 := newIntegration(u)
 	i2 := newIntegration(u)
-	i3 := newIntegration(accountdomain.NewUserID())
+	i3 := newIntegration(id.NewUserID())
 	seeds := integration.List{i1, i2, i3}
 
 	tests := []struct {
@@ -639,10 +638,10 @@ func testIntegrationRemove(t *testing.T, newRepo integrationFactory) {
 
 func testIntegrationRemoveMany(t *testing.T, newRepo integrationFactory) {
 	ctx := context.Background()
-	u := accountdomain.NewUserID()
+	u := id.NewUserID()
 	i1 := newIntegration(u)
 	i2 := newIntegration(u)
-	i3 := newIntegration(accountdomain.NewUserID())
+	i3 := newIntegration(id.NewUserID())
 	seeds := integration.List{i1, i2, i3}
 
 	tests := []struct {

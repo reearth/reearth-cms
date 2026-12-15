@@ -9,113 +9,73 @@ import (
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/idx"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/text/language"
 )
 
 func baseSeederUser(ctx context.Context, r *repo.Container, g *gateway.Container) error {
-	auth := user.ReearthSub(uId1.String())
-
-	u1m := user.NewMetadata()
-	u1m.SetTheme(user.ThemeDark)
-	u1m.SetLang(language.English)
-
-	u2m := user.NewMetadata()
-	u2m.SetTheme(user.ThemeDefault)
-	u2m.SetLang(language.Japanese)
-
 	u := user.New().ID(uId1).
 		Name("e2e").
 		Email("e2e@e2e.com").
-		Auths([]user.Auth{*auth}).
+		Auths([]string{"reearth"}).
 		Workspace(wId).
-		Metadata(u1m).
+		Theme(user.ThemeDark).
+		Lang(language.English).
 		MustBuild()
-	if err := r.User.Save(ctx, u); err != nil {
-		return err
-	}
 	u2 := user.New().ID(uId2).
 		Name("e2e2").
 		Workspace(wId2).
 		Email("e2e2@e2e.com").
-		Metadata(u2m).
+		Theme(user.ThemeDefault).
+		Lang(language.Japanese).
 		MustBuild()
-	if err := r.User.Save(ctx, u2); err != nil {
-		return err
-	}
 	u3 := user.New().ID(uId3).
 		Name("e2e3").
 		Workspace(wId2).
 		Email("e2e3@e2e.com").
-		Metadata(u2m).
+		Theme(user.ThemeDefault).
+		Lang(language.Japanese).
 		MustBuild()
-	if err := r.User.Save(ctx, u3); err != nil {
-		return err
-	}
 	u4 := user.New().ID(uId4).
 		Name("e2e4").
 		Workspace(wId).
 		Email("e2e4@e2e.com").
-		Metadata(u2m).
+		Theme(user.ThemeDefault).
+		Lang(language.Japanese).
 		MustBuild()
-	if err := r.User.Save(ctx, u4); err != nil {
+	if err := accounts(g).SaveUsers(ctx, u, u2, u3, u4); err != nil {
 		return err
 	}
-	g.Accounts = account.NewInMemory2(user.List{u, u2, u3, u4})
-	roleOwner := workspace.Member{
-		Role:      workspace.RoleOwner,
-		InvitedBy: uId1,
-	}
-	roleMaintainer := workspace.Member{
-		Role:      workspace.RoleMaintainer,
-		InvitedBy: uId1,
-	}
-	roleReader := workspace.Member{
-		Role:      workspace.RoleReader,
-		InvitedBy: uId2,
-	}
 
-	wMetadata := workspace.NewMetadata()
+	integrationOwner := workspace.IntegrationMember{Role: workspace.RoleOwner, Active: true, InvitedBy: uId1}
 	w := workspace.New().ID(wId).
 		Name("e2e").
 		Alias("test-workspace").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uId1: roleOwner,
-			uId4: roleMaintainer,
+		Users(map[id.UserID]workspace.UserMember{
+			uId1: {Role: workspace.RoleOwner},
+			uId4: {Role: workspace.RoleMaintainer},
 		}).
-		Integrations(map[idx.ID[accountdomain.Integration]]workspace.Member{
-			iId1: roleOwner,
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			iId1: integrationOwner,
 		}).
-		Metadata(wMetadata).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w); err != nil {
-		return err
-	}
-
 	w2 := workspace.New().ID(wId2).
 		Name("e2e2").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uId1: roleOwner,
-			uId3: roleReader,
+		Users(map[id.UserID]workspace.UserMember{
+			uId1: {Role: workspace.RoleOwner},
+			uId3: {Role: workspace.RoleReader},
 		}).
-		Integrations(map[idx.ID[accountdomain.Integration]]workspace.Member{
-			iId1: roleOwner,
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			iId1: integrationOwner,
 		}).
-		Metadata(wMetadata).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w2); err != nil {
-		return err
-	}
-
-	return nil
+	return accounts(g).SaveWorkspaces(ctx, w, w2)
 }
 
 func TestUpdateMe(t *testing.T) {
@@ -142,9 +102,9 @@ func TestUpdateMe(t *testing.T) {
 func TestRemoveMyAuth(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederUser)
 
-	u, err := ar.User.FindByID(context.Background(), uId1)
+	u, err := ar.FindUserByID(context.Background(), uId1)
 	assert.Nil(t, err)
-	assert.Equal(t, &user.Auth{Provider: "reearth", Sub: "reearth|" + uId1.String()}, u.Auths().GetByProvider("reearth"))
+	assert.Equal(t, []string{"reearth"}, u.Auths())
 
 	query := `mutation { removeMyAuth(input: {auth: "reearth"}){ me{ id name email lang theme } }}`
 	request := GraphQLRequest{
@@ -160,15 +120,15 @@ func TestRemoveMyAuth(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object()
 
-	u, err = ar.User.FindByID(context.Background(), uId1)
+	u, err = ar.FindUserByID(context.Background(), uId1)
 	assert.Nil(t, err)
-	assert.Nil(t, u.Auths().Get("sub"))
+	assert.NotContains(t, u.Auths(), "reearth")
 }
 
 func TestDeleteMe(t *testing.T) {
 	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederUser)
 
-	u, err := ar.User.FindByID(context.Background(), uId1)
+	u, err := ar.FindUserByID(context.Background(), uId1)
 	assert.Nil(t, err)
 	assert.NotNil(t, u)
 
@@ -186,7 +146,7 @@ func TestDeleteMe(t *testing.T) {
 		WithHeader("X-Reearth-Debug-User", uId1.String()).
 		WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object()
 
-	_, err = ar.User.FindByID(context.Background(), uId1)
+	_, err = ar.FindUserByID(context.Background(), uId1)
 	assert.Equal(t, rerror.ErrNotFound, err)
 }
 

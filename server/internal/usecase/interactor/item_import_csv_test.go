@@ -17,8 +17,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
@@ -157,7 +155,7 @@ func csvTestSchema(keys ...string) *schema.Schema {
 	fields := lo.Map(keys, func(k string, _ int) *schema.Field {
 		return schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey(k)).MustBuild()
 	})
-	return schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).Fields(fields).MustBuild()
+	return schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).Fields(fields).MustBuild()
 }
 
 func TestBuildFieldMap(t *testing.T) {
@@ -265,10 +263,10 @@ func csvImportTestEnv(t *testing.T, schemaKeys ...string) (*Item, *repo.Containe
 	itemUC.ignoreEvent = true
 
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
-			User:               accountdomain.NewUserID().Ref(),
-			ReadableWorkspaces: []accountdomain.WorkspaceID{s.Workspace()},
-			WritableWorkspaces: []accountdomain.WorkspaceID{s.Workspace()},
+		AcOperator: &usecase.AccountOperator{
+			User:               id.NewUserID().Ref(),
+			ReadableWorkspaces: []id.WorkspaceID{s.Workspace()},
+			WritableWorkspaces: []id.WorkspaceID{s.Workspace()},
 		},
 		ReadableProjects: []id.ProjectID{s.Project()},
 		WritableProjects: []id.ProjectID{s.Project()},

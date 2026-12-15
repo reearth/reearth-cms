@@ -10,7 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,9 +25,9 @@ func TestContainer_Filtered_Request(t *testing.T) {
 		ri, _ := request.NewItemWithVersion(id.NewItemID(), version.New().OrRef())
 		r := request.New().
 			NewID().
-			Workspace(accountdomain.NewWorkspaceID()).
+			Workspace(id.NewWorkspaceID()).
 			Project(pid).
-			CreatedBy(accountdomain.NewUserID()).
+			CreatedBy(id.NewUserID()).
 			Thread(id.NewThreadID().Ref()).
 			Items(request.ItemList{ri}).
 			Title("t").
