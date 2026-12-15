@@ -10,7 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -35,7 +34,7 @@ type fieldResolutionFixture struct {
 func newFieldResolutionFixture(t *testing.T) fieldResolutionFixture {
 	t.Helper()
 
-	ws, pid, gid := accountdomain.NewWorkspaceID(), id.NewProjectID(), id.NewGroupID()
+	ws, pid, gid := id.NewWorkspaceID(), id.NewProjectID(), id.NewGroupID()
 	geoType := func() *schema.TypeProperty {
 		return schema.NewGeometryObject(schema.GeometryObjectSupportedTypeList{schema.GeometryObjectSupportedTypePoint}).TypeProperty()
 	}
@@ -65,7 +64,7 @@ const (
 // buildItem creates an item with two populated group instances. Top-level name/geometry are
 // only set when the corresponding argument is non-empty. When groupFirst is true the nested
 // fields come before the top-level ones in the item's field list.
-func (f fieldResolutionFixture) buildItem(topName, topGeo string, groupFirst bool) (*item.Item, []id.ItemGroupID) {
+func (f fieldResolutionFixture) buildItem(topName, topGeo string, groupFirst bool) *item.Item {
 	ig1, ig2 := id.NewItemGroupID(), id.NewItemGroupID()
 
 	nested := []*item.Field{
@@ -99,7 +98,7 @@ func (f fieldResolutionFixture) buildItem(topName, topGeo string, groupFirst boo
 		Fields(fields).
 		Anonymous(true).
 		MustBuild()
-	return itm, []id.ItemGroupID{ig1, ig2}
+	return itm
 }
 
 type fieldResolutionCase struct {
@@ -126,7 +125,7 @@ func TestCSV_DoesNotFallBackToNestedFields(t *testing.T) {
 			t.Parallel()
 
 			f := newFieldResolutionFixture(t)
-			itm, _ := f.buildItem(tt.topName, tt.topGeo, tt.groupFirst)
+			itm := f.buildItem(tt.topName, tt.topGeo, tt.groupFirst)
 
 			// Only supported top-level schema fields become columns: the group (and the
 			// geometry) are excluded and nested fields never contribute a column.
@@ -147,7 +146,7 @@ func TestMapFromItem_DoesNotFallBackToNestedFields(t *testing.T) {
 			t.Parallel()
 
 			f := newFieldResolutionFixture(t)
-			itm, _ := f.buildItem(tt.topName, tt.topGeo, tt.groupFirst)
+			itm := f.buildItem(tt.topName, tt.topGeo, tt.groupFirst)
 
 			m := MapFromItem(itm, f.sp, nil, nil)
 
@@ -181,7 +180,7 @@ func TestGeoJSON_DoesNotFallBackToNestedFields(t *testing.T) {
 			t.Parallel()
 
 			f := newFieldResolutionFixture(t)
-			itm, _ := f.buildItem(tt.topName, tt.topGeo, tt.groupFirst)
+			itm := f.buildItem(tt.topName, tt.topGeo, tt.groupFirst)
 
 			feature, ok := featureFromItem(itm, f.sp, f.topGeo.ID(), nil)
 			if tt.topGeo == "" {
@@ -217,7 +216,7 @@ func TestGeoJSON_DoesNotFallBackToNestedFields(t *testing.T) {
 		t.Parallel()
 
 		f := newFieldResolutionFixture(t)
-		itm, _ := f.buildItem("", topPoint, true)
+		itm := f.buildItem("", topPoint, true)
 
 		feature, ok := featureFromItem(itm, f.sp, f.topGeo.ID(), nil)
 		require.True(t, ok)

@@ -138,7 +138,7 @@ func TestItemsParamsFrom_GeoFieldResolution(t *testing.T) {
 	//   - group schema: "nested_geo" (geometry) and "dup" (geometry)
 	//   - meta schema: "meta_geo" (geometry)
 	buildPackage := func(withTopLevelGeo bool) (*schema.Package, *schema.Field) {
-		ws, pid := accountdomain.NewWorkspaceID(), id.NewProjectID()
+		ws, pid := id.NewWorkspaceID(), id.NewProjectID()
 		gid := id.NewGroupID()
 
 		groupSchema := schema.New().NewID().Workspace(ws).Project(pid).Fields([]*schema.Field{

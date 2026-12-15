@@ -441,7 +441,7 @@ func TestBuildFieldMap_TopLevelOnly(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			ws, pid, gid := accountdomain.NewWorkspaceID(), id.NewProjectID(), id.NewGroupID()
+			ws, pid, gid := id.NewWorkspaceID(), id.NewProjectID(), id.NewGroupID()
 			textField := func(k string) *schema.Field {
 				return schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey(k)).MustBuild()
 			}
