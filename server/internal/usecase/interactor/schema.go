@@ -175,6 +175,10 @@ func (i Schema) CreateField(ctx context.Context, param interfaces.CreateFieldPar
 			return nil, schema.ErrInvalidKey
 		}
 
+		if param.Type == value.TypeReference && param.Multiple {
+			return nil, interfaces.ErrMultipleReference
+		}
+
 		f, err := schema.NewField(param.TypeProperty).
 			NewID().
 			Unique(param.Unique).
@@ -279,6 +283,10 @@ func (i Schema) UpdateField(ctx context.Context, param interfaces.UpdateFieldPar
 
 		if param.Key != nil && *param.Key != f.Key().String() && s.HasFieldByKey(*param.Key) {
 			return nil, id.ErrDuplicatedKey
+		}
+
+		if f.Type() == value.TypeReference && lo.FromPtr(param.Multiple) {
+			return nil, interfaces.ErrMultipleReference
 		}
 
 		// the reference and group checks only apply when the type property is being changed

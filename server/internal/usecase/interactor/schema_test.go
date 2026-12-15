@@ -276,6 +276,25 @@ func TestSchema_UpdateField(t *testing.T) {
 			wantErr: interfaces.ErrInvalidTypeProperty,
 		},
 		{
+			name: "reference field set to multiple",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fRef.ID(),
+				Multiple: new(true),
+			},
+			wantErr: interfaces.ErrMultipleReference,
+		},
+		{
+			name: "reference field set to not multiple",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fRef.ID(),
+				Multiple: new(false),
+			},
+		},
+		{
 			name: "key already used in the schema",
 			param: interfaces.UpdateFieldParam{
 				ModelID:  &mId,
