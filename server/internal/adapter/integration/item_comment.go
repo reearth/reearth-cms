@@ -16,7 +16,7 @@ func (s *Server) ItemCommentList(ctx context.Context, request ItemCommentListReq
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
-	_, err := s.loadWPContext(ctx, request.WorkspaceIdOrAlias, request.ProjectIdOrAlias, &request.ModelIdOrKey)
+	wp, err := s.loadWPContext(ctx, request.WorkspaceIdOrAlias, request.ProjectIdOrAlias, &request.ModelIdOrKey)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return ItemCommentList404Response{}, err
@@ -30,6 +30,9 @@ func (s *Server) ItemCommentList(ctx context.Context, request ItemCommentListReq
 			return ItemCommentList404Response{}, err
 		}
 		return ItemCommentList400Response{}, err
+	}
+	if i.Value().Model() != wp.Model.ID() {
+		return ItemCommentList404Response{}, rerror.ErrNotFound
 	}
 
 	thId := i.Value().Thread()
@@ -67,6 +70,9 @@ func (s *Server) ItemCommentCreate(ctx context.Context, request ItemCommentCreat
 		}
 		return ItemCommentCreate400Response{}, err
 	}
+	if i.Value().Model() != wp.Model.ID() {
+		return ItemCommentCreate404Response{}, rerror.ErrNotFound
+	}
 
 	var comment *thread.Comment
 	if i.Value().Thread() == nil {
@@ -91,7 +97,7 @@ func (s *Server) ItemCommentUpdate(ctx context.Context, request ItemCommentUpdat
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
-	_, err := s.loadWPContext(ctx, request.WorkspaceIdOrAlias, request.ProjectIdOrAlias, &request.ModelIdOrKey)
+	wp, err := s.loadWPContext(ctx, request.WorkspaceIdOrAlias, request.ProjectIdOrAlias, &request.ModelIdOrKey)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return ItemCommentUpdate404Response{}, err
@@ -105,6 +111,9 @@ func (s *Server) ItemCommentUpdate(ctx context.Context, request ItemCommentUpdat
 			return ItemCommentUpdate404Response{}, err
 		}
 		return ItemCommentUpdate400Response{}, err
+	}
+	if i.Value().Model() != wp.Model.ID() {
+		return ItemCommentUpdate404Response{}, rerror.ErrNotFound
 	}
 
 	thId := i.Value().Thread()
@@ -123,7 +132,7 @@ func (s *Server) ItemCommentDelete(ctx context.Context, request ItemCommentDelet
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
-	_, err := s.loadWPContext(ctx, request.WorkspaceIdOrAlias, request.ProjectIdOrAlias, &request.ModelIdOrKey)
+	wp, err := s.loadWPContext(ctx, request.WorkspaceIdOrAlias, request.ProjectIdOrAlias, &request.ModelIdOrKey)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return ItemCommentDelete404Response{}, err
@@ -137,6 +146,9 @@ func (s *Server) ItemCommentDelete(ctx context.Context, request ItemCommentDelet
 			return ItemCommentDelete404Response{}, err
 		}
 		return ItemCommentDelete400Response{}, err
+	}
+	if i.Value().Model() != wp.Model.ID() {
+		return ItemCommentDelete404Response{}, rerror.ErrNotFound
 	}
 
 	thId := i.Value().Thread()
