@@ -3,7 +3,7 @@ package thread
 import (
 	"slices"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 )
 
 type Builder struct {
@@ -39,7 +39,7 @@ func (b *Builder) ID(id ID) *Builder {
 	return b
 }
 
-func (b *Builder) Workspace(wid accountdomain.WorkspaceID) *Builder {
+func (b *Builder) Workspace(wid id.WorkspaceID) *Builder {
 	b.th.workspace = wid
 	return b
 }

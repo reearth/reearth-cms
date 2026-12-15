@@ -108,6 +108,30 @@ func TestM2MAuthMiddleware(t *testing.T) {
 			wantCalled: false,
 		},
 		{
+			name: "wrong email",
+			token: signTestM2MToken(key, map[string]any{
+				"email":          "other@example.com",
+				"email_verified": true,
+			}),
+			wantStatus: http.StatusUnauthorized,
+			wantCalled: false,
+		},
+		{
+			name: "unverified email",
+			token: signTestM2MToken(key, map[string]any{
+				"email":          m2mTestEmail,
+				"email_verified": false,
+			}),
+			wantStatus: http.StatusUnauthorized,
+			wantCalled: false,
+		},
+		{
+			name:       "no email claim",
+			token:      signTestM2MToken(key, map[string]any{}),
+			wantStatus: http.StatusUnauthorized,
+			wantCalled: false,
+		},
+		{
 			name:       "missing token",
 			token:      "",
 			wantStatus: http.StatusBadRequest,
@@ -142,6 +166,54 @@ func TestM2MAuthMiddleware(t *testing.T) {
 			assert.NoError(t, err)
 			assert.Equal(t, tt.wantCalled, called)
 			assert.Equal(t, tt.wantStatus, w.Code)
+		})
+	}
+}
+
+func TestM2MAuthMiddleware_UnsetEmail(t *testing.T) {
+	t.Parallel()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	jwksServer := newTestJWKSServer(t, key)
+	cfg := newTestM2MConfig(jwksServer.URL)
+	cfg.AuthM2M.Email = ""
+
+	tests := []struct {
+		name   string
+		claims map[string]any
+	}{
+		{
+			name:   "empty email claim",
+			claims: map[string]any{"email": "", "email_verified": true},
+		},
+		{
+			name:   "no email claim",
+			claims: map[string]any{"email_verified": true},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := M2MAuthMiddleware(cfg)
+
+			e := echo.New()
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.Header.Set("Authorization", "Bearer "+signTestM2MToken(key, tt.claims))
+			w := httptest.NewRecorder()
+			c := e.NewContext(r, w)
+
+			called := false
+			err := m(func(c *echo.Context) error {
+				called = true
+				return c.String(http.StatusOK, "ok")
+			})(c)
+
+			assert.NoError(t, err)
+			assert.False(t, called)
+			assert.Equal(t, http.StatusUnauthorized, w.Code)
 		})
 	}
 }

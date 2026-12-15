@@ -5,10 +5,7 @@ import (
 
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
-	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountusecase"
 )
 
 type ContextKey string
@@ -29,10 +26,6 @@ func AttachUsecases(ctx context.Context, u *interfaces.Container, enableDataLoad
 	return ctx
 }
 
-func getUser(ctx context.Context) *user.User {
-	return adapter.User(ctx)
-}
-
 //
 //func getLang(ctx context.Context, lang *language.Tag) string {
 //	return adapter.Lang(ctx, lang)
@@ -40,13 +33,6 @@ func getUser(ctx context.Context) *user.User {
 
 func getOperator(ctx context.Context) *usecase.Operator {
 	return adapter.Operator(ctx)
-}
-
-func getAcOperator(ctx context.Context) *accountusecase.Operator {
-	if op := getOperator(ctx); op != nil {
-		return op.AcOperator
-	}
-	return nil
 }
 
 func usecases(ctx context.Context) *interfaces.Container {
@@ -59,8 +45,4 @@ func loaders(ctx context.Context) *Loaders {
 
 func dataloaders(ctx context.Context) *DataLoaders {
 	return ctx.Value(contextDataloaders).(*DataLoaders)
-}
-
-func gateways(ctx context.Context) *gateway.Container {
-	return adapter.Gateways(ctx)
 }

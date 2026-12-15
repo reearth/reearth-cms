@@ -1133,6 +1133,7 @@ type ProjectFilterParams struct {
 
 // ProjectCreateJSONBody defines body for ProjectCreate for application/json ContentType.
 type ProjectCreateJSONBody struct {
+	// Alias If omitted or empty, the server generates `p-{projectId}`.
 	Alias        *string               `json:"alias,omitempty"`
 	Description  *string               `json:"description,omitempty"`
 	License      *string               `json:"license,omitempty"`

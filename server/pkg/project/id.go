@@ -2,7 +2,6 @@ package project
 
 import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 )
 
 type ID = id.ProjectID
@@ -14,7 +13,7 @@ type IDList = id.ProjectIDList
 type ModelIDList = id.ModelIDList
 
 var NewID = id.NewProjectID
-var NewWorkspaceID = accountdomain.NewWorkspaceID
+var NewWorkspaceID = id.NewWorkspaceID
 var NewAPIKeyID = id.NewAPIKeyID
 var NewModelID = id.NewModelID
 

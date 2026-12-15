@@ -7,7 +7,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -21,7 +20,7 @@ func buildValidationTestFieldMultiple(key string, tp *schema.TypeProperty, requi
 }
 
 func buildValidationTestSchema(fields ...*schema.Field) *schema.Schema {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	return schema.New().NewID().Workspace(wid).Project(pid).Fields(fields).MustBuild()
 }

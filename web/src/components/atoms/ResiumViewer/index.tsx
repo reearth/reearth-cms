@@ -32,8 +32,10 @@ const ResiumViewer: React.FC<Props> = ({
   workspaceSettings,
 }) => {
   const t = useT();
-  const [properties, setProperties] = useState<Property>();
-  const [infoBoxVisibility, setInfoBoxVisibility] = useState(false);
+  const [properties, setProperties] = useState<Property | undefined>(() =>
+    passedProps ? sortProperties(passedProps) : undefined,
+  );
+  const [infoBoxVisibility, setInfoBoxVisibility] = useState(!!passedProps);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -88,13 +90,22 @@ const ResiumViewer: React.FC<Props> = ({
     setInfoBoxVisibility(false);
   }, []);
 
-  useEffect(() => {
+  // Show the properties picked from MVT imagery whenever they are passed in
+  const [prevPassedProps, setPrevPassedProps] = useState(passedProps);
+  if (passedProps !== prevPassedProps) {
+    setPrevPassedProps(passedProps);
     if (passedProps) {
       setSortedProperties(passedProps);
       setInfoBoxVisibility(true);
+    }
+  }
+
+  useEffect(() => {
+    if (passedProps) {
+      // Skip the Cesium click event that accompanies this MVT pick
       mvtClickedFlag.current = true;
     }
-  }, [passedProps, setSortedProperties]);
+  }, [passedProps]);
 
   useEffect(() => {
     let retryCount = 0;

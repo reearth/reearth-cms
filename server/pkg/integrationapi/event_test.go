@@ -9,14 +9,13 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/operator"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/stretchr/testify/assert"
 )
 
 func Test_NewOperator(t *testing.T) {
 
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	integrationID := id.NewIntegrationID()
 	opUser := operator.OperatorFromUser(uid)
 	opIntegration := operator.OperatorFromIntegration(integrationID)

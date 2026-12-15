@@ -5,26 +5,25 @@ import (
 
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"golang.org/x/text/language"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
-	"github.com/reearth/reearthx/account/accountdomain/user"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearthx/appx"
 )
 
 type ContextKey string
 
 const (
-	contextUser     ContextKey = "user"
-	contextOperator ContextKey = "operator"
-	contextAPIKeyId ContextKey = "api-key-id"
-	ContextAuthInfo ContextKey = "auth-info"
-	contextUsecases ContextKey = "usecases"
-	contextGateways ContextKey = "gateways"
-	contextAcRepos  ContextKey = "ac-repos"
-	contextJWTToken ContextKey = "jwtToken"
+	contextUser        ContextKey = "user"
+	contextOperator    ContextKey = "operator"
+	contextAPIKeyId    ContextKey = "api-key-id"
+	ContextAuthInfo    ContextKey = "auth-info"
+	ContextM2MAuthInfo ContextKey = "m2m-auth-info"
+	contextUsecases    ContextKey = "usecases"
+	contextGateways    ContextKey = "gateways"
+	contextJWTToken    ContextKey = "jwtToken"
 )
 
 func AttachUser(ctx context.Context, u *user.User) context.Context {
@@ -79,19 +78,6 @@ func Gateways(ctx context.Context) *gateway.Container {
 	return nil
 }
 
-func AttachAcRepos(ctx context.Context, r *accountrepo.Container) context.Context {
-	return context.WithValue(ctx, contextAcRepos, r)
-}
-
-func AcRepos(ctx context.Context) *accountrepo.Container {
-	if v := ctx.Value(contextAcRepos); v != nil {
-		if r, ok := v.(*accountrepo.Container); ok {
-			return r
-		}
-	}
-	return nil
-}
-
 func AttachAPIKeyId(ctx context.Context, a *project.APIKeyID) context.Context {
 	return context.WithValue(ctx, contextAPIKeyId, a)
 }
@@ -115,10 +101,8 @@ func Lang(ctx context.Context, lang *language.Tag) string {
 		return "en" // default language
 	}
 
-	if metadata := u.Metadata(); metadata != nil {
-		if l := metadata.Lang(); !l.IsRoot() {
-			return l.String()
-		}
+	if l := u.Lang(); !l.IsRoot() {
+		return l.String()
 	}
 
 	return "en" // default language

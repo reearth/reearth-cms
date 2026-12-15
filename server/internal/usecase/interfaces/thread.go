@@ -6,7 +6,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 )
@@ -26,7 +25,7 @@ const (
 )
 
 type CreateThreadWithCommentInput struct {
-	WorkspaceID  accountdomain.WorkspaceID
+	WorkspaceID  id.WorkspaceID
 	ResourceID   string
 	ResourceType ResourceType
 	Content      string

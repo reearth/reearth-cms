@@ -10,7 +10,6 @@ import (
 	repotest "github.com/reearth/reearth-cms/server/internal/usecase/repo/test"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -27,7 +26,7 @@ func TestProjectRepo(t *testing.T) {
 // (mongo returns nothing); interactor tests rely on it.
 func TestProject_MemorySpecific_SearchWithoutPagination(t *testing.T) {
 	ctx := context.Background()
-	w1, w2 := accountdomain.NewWorkspaceID(), accountdomain.NewWorkspaceID()
+	w1, w2 := id.NewWorkspaceID(), id.NewWorkspaceID()
 	w1p1 := project.New().NewID().Workspace(w1).MustBuild()
 	w1p2 := project.New().NewID().Workspace(w1).MustBuild()
 	w2p1 := project.New().NewID().Workspace(w2).MustBuild()
@@ -37,7 +36,7 @@ func TestProject_MemorySpecific_SearchWithoutPagination(t *testing.T) {
 		assert.NoError(t, r.Save(ctx, p))
 	}
 
-	got, pi, err := r.Search(ctx, interfaces.ProjectFilter{WorkspaceIds: &accountdomain.WorkspaceIDList{w1}})
+	got, pi, err := r.Search(ctx, interfaces.ProjectFilter{WorkspaceIds: &id.WorkspaceIDList{w1}})
 	assert.NoError(t, err)
 	assert.Equal(t, project.List{w1p1, w1p2}.SortByID(), got)
 	assert.Equal(t, int64(2), pi.TotalCount)
@@ -51,7 +50,7 @@ func TestProject_MemorySpecific_SearchWithoutPagination(t *testing.T) {
 func TestProject_MemorySpecific_Errors(t *testing.T) {
 	ctx := context.Background()
 	wantErr := errors.New("test")
-	w1 := accountdomain.NewWorkspaceID()
+	w1 := id.NewWorkspaceID()
 	w1p1 := project.New().NewID().Workspace(w1).MustBuild()
 
 	r := NewProject()
@@ -75,7 +74,7 @@ func TestProject_MemorySpecific_Errors(t *testing.T) {
 	_, err = r.FindByPublicAPIKey(ctx, "key")
 	assert.Same(t, wantErr, err)
 	assert.Same(t, wantErr, r.Save(ctx, w1p1))
-	_, err = r.Star(ctx, w1p1.ID(), accountdomain.NewUserID())
+	_, err = r.Star(ctx, w1p1.ID(), id.NewUserID())
 	assert.Same(t, wantErr, err)
 	assert.Same(t, wantErr, r.Remove(ctx, w1p1.ID()))
 }
