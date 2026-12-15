@@ -175,6 +175,10 @@ func (i Schema) CreateField(ctx context.Context, param interfaces.CreateFieldPar
 			return nil, schema.ErrInvalidKey
 		}
 
+		if param.Type == value.TypeReference && param.Multiple {
+			return nil, interfaces.ErrMultipleReference
+		}
+
 		f, err := schema.NewField(param.TypeProperty).
 			NewID().
 			Unique(param.Unique).
@@ -481,6 +485,10 @@ func (i Schema) UpdateFields(ctx context.Context, sid id.SchemaID, params []inte
 }
 
 func updateField(param interfaces.UpdateFieldParam, f *schema.Field) error {
+	if f.Type() == value.TypeReference && lo.FromPtr(param.Multiple) {
+		return interfaces.ErrMultipleReference
+	}
+
 	if param.Multiple != nil {
 		f.SetMultiple(*param.Multiple)
 	}
@@ -598,6 +606,10 @@ func (i Schema) CreateFields(ctx context.Context, sId id.SchemaID, createFieldsP
 			for _, createFieldParam := range createFieldsParams {
 				if s.HasFieldByKey(createFieldParam.Key) {
 					return nil, id.ErrDuplicatedKey
+				}
+
+				if createFieldParam.Type == value.TypeReference && createFieldParam.Multiple {
+					return nil, interfaces.ErrMultipleReference
 				}
 
 				newField, err := schema.NewField(createFieldParam.TypeProperty).

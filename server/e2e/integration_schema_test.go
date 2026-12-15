@@ -605,6 +605,12 @@ func TestIntegrationFieldUpdateAPI(t *testing.T) {
 		HasValue("id", fId3.String()).
 		HasValue("required", true)
 
+	iAPIFieldUpdate(e, wId0, pid, sid2, fId3).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"multiple": true}).
+		Expect().
+		Status(http.StatusBadRequest)
+
 	// group field
 	gsid := iAPIModelGet(e, wId0, pid, mId3).
 		WithHeader("authorization", "Bearer "+secret).
