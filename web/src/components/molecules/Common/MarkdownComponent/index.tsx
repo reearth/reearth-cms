@@ -9,7 +9,8 @@ import Dropdown from "@reearth-cms/components/atoms/Dropdown";
 import Icon from "@reearth-cms/components/atoms/Icon";
 import Tabs from "@reearth-cms/components/atoms/Tabs";
 import TextArea from "@reearth-cms/components/atoms/TextArea";
-import { getLicenseContent, license_options } from "@reearth-cms/data/license";
+import LicenseOptionItem from "@reearth-cms/components/molecules/Common/LicenseOptionItem";
+import { getGroupedLicenseOptions, getLicenseContent } from "@reearth-cms/data/license";
 import { useT } from "@reearth-cms/i18n";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
@@ -22,6 +23,9 @@ type Props = {
   onChooseLicenseTemplate?: (value: string) => void;
 };
 
+const LICENSE_MENU_MAX_WIDTH = 400;
+const LICENSE_MENU_MAX_HEIGHT = 400;
+
 const MarkdownComponent: React.FC<Props> = ({
   needsTemplate,
   activeTab,
@@ -33,19 +37,34 @@ const MarkdownComponent: React.FC<Props> = ({
   const t = useT();
 
   const items: MenuProps["items"] = useMemo(() => {
-    return license_options.map(option => ({
-      key: option.value,
-      label: option.label,
-      onClick: () => {
-        const value = getLicenseContent(option.value) ?? "";
-        onChooseLicenseTemplate?.(value);
-      },
+    return getGroupedLicenseOptions().map(group => ({
+      key: group.label,
+      type: "group",
+      label: t(group.label),
+      children: group.options.map(option => ({
+        key: option.value,
+        label: (
+          <LicenseOptionItem
+            label={option.label}
+            description={t(option.description)}
+            url={option.url}
+          />
+        ),
+        onClick: () => {
+          const value = getLicenseContent(option.value) ?? "";
+          onChooseLicenseTemplate?.(value);
+        },
+      })),
     }));
-  }, [onChooseLicenseTemplate]);
+  }, [onChooseLicenseTemplate, t]);
 
   const tabBarExtraContent = useMemo(() => {
     return needsTemplate ? (
-      <Dropdown menu={{ items }} placement="bottomLeft" trigger={["click"]}>
+      <Dropdown
+        menu={{ items, style: { maxHeight: LICENSE_MENU_MAX_HEIGHT, overflowY: "auto" } }}
+        placement="bottomLeft"
+        trigger={["click"]}
+        overlayStyle={{ maxWidth: LICENSE_MENU_MAX_WIDTH }}>
         <Button type="link" icon={<Icon icon="copyright" />}>
           {t("Choose a license template")}
         </Button>

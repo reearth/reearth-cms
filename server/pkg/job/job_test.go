@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/util"
 	"github.com/stretchr/testify/assert"
 )
@@ -15,7 +14,7 @@ func TestJob_Getters(t *testing.T) {
 	now := time.Now()
 	jid := NewID()
 	pid := id.NewProjectID()
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 	progress := NewProgress(50, 100)
 	payload := json.RawMessage(`{"test": "data"}`)
 	result := json.RawMessage(`{"result": "ok"}`)
@@ -342,7 +341,7 @@ func TestJob_Clone(t *testing.T) {
 		now := time.Now()
 		jid := NewID()
 		pid := id.NewProjectID()
-		uid := accountdomain.NewUserID()
+		uid := id.NewUserID()
 		startedAt := now.Add(-time.Hour)
 		completedAt := now
 

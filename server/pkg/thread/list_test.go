@@ -3,7 +3,7 @@ package thread
 import (
 	"testing"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -28,7 +28,7 @@ func TestList_SortByID(t *testing.T) {
 }
 
 func TestList_Clone(t *testing.T) {
-	th := New().NewID().Workspace(accountdomain.NewWorkspaceID()).MustBuild()
+	th := New().NewID().Workspace(id.NewWorkspaceID()).MustBuild()
 
 	list := List{th}
 	got := list.Clone()
@@ -37,38 +37,38 @@ func TestList_Clone(t *testing.T) {
 }
 
 func TestList_Workspaces(t *testing.T) {
-	wid1 := accountdomain.NewWorkspaceID()
-	wid2 := accountdomain.NewWorkspaceID()
+	wid1 := id.NewWorkspaceID()
+	wid2 := id.NewWorkspaceID()
 
 	tests := []struct {
 		name string
 		list List
-		want accountdomain.WorkspaceIDList
+		want id.WorkspaceIDList
 	}{
 		{
 			name: "nil list",
 			list: nil,
-			want: accountdomain.WorkspaceIDList{},
+			want: id.WorkspaceIDList{},
 		},
 		{
 			name: "empty list",
 			list: List{},
-			want: accountdomain.WorkspaceIDList{},
+			want: id.WorkspaceIDList{},
 		},
 		{
 			name: "single workspace deduplicated",
 			list: List{&Thread{workspace: wid1}, &Thread{workspace: wid1}},
-			want: accountdomain.WorkspaceIDList{wid1},
+			want: id.WorkspaceIDList{wid1},
 		},
 		{
 			name: "multiple workspaces deduplicated",
 			list: List{&Thread{workspace: wid1}, &Thread{workspace: wid1}, &Thread{workspace: wid2}},
-			want: accountdomain.WorkspaceIDList{wid1, wid2},
+			want: id.WorkspaceIDList{wid1, wid2},
 		},
 		{
 			name: "nil entries are skipped",
 			list: List{nil, &Thread{workspace: wid1}, nil, &Thread{workspace: wid2}},
-			want: accountdomain.WorkspaceIDList{wid1, wid2},
+			want: id.WorkspaceIDList{wid1, wid2},
 		},
 	}
 

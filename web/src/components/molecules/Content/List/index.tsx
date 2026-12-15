@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { Dispatch, Key, ReactNode, SetStateAction } from "react";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import type { MenuProps } from "@reearth-cms/components/atoms/Dropdown";
@@ -228,7 +228,7 @@ const ContentListMolecule: React.FC<Props> = ({
     ],
   );
 
-  const DropdownMenu = useCallback(
+  const dropdownMenu = useMemo(
     () => (
       <Dropdown key="more" menu={{ items: dropdownItems }} placement="bottomRight">
         <Button type="text" icon={<Icon icon="more" size={AntdToken.FONT.SIZE_XL} />} />
@@ -258,7 +258,7 @@ const ContentListMolecule: React.FC<Props> = ({
                 subTitle={model?.key ? `#${model.key}` : null}
                 extra={
                   <>
-                    <DropdownMenu key="more" />
+                    {dropdownMenu}
                     <Button
                       type="primary"
                       onClick={onItemAdd}

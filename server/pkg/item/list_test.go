@@ -8,7 +8,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -302,7 +301,7 @@ func TestList_AssetIDs(t *testing.T) {
 	groupAssetFieldID := id.NewFieldID()
 
 	// Create schema with asset and text fields
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	assetField := schema.NewField(schema.NewAsset().TypeProperty()).ID(assetFieldID).Key(id.RandomKey()).MustBuild()
 	textField := schema.NewField(schema.NewText(nil).TypeProperty()).ID(textFieldID).Key(id.RandomKey()).MustBuild()
@@ -504,7 +503,7 @@ func TestList_RefItemsIDs(t *testing.T) {
 	multiRefFieldID := id.NewFieldID()
 	textFieldID := id.NewFieldID()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	refField := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).ID(refFieldID).Key(id.RandomKey()).MustBuild()
 	multiRefField := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).ID(multiRefFieldID).Key(id.RandomKey()).Multiple(true).MustBuild()
@@ -609,7 +608,7 @@ func TestList_RefItemIDsByModels(t *testing.T) {
 	refID2 := id.NewItemID()
 	refID3 := id.NewItemID()
 
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	pid := id.NewProjectID()
 	sid := id.NewSchemaID()
 	mid := id.NewModelID()
@@ -730,7 +729,7 @@ func TestVersionedList_AssetIDs(t *testing.T) {
 	assetFieldID := id.NewFieldID()
 
 	assetField := schema.NewField(schema.NewAsset().TypeProperty()).ID(assetFieldID).Key(id.RandomKey()).Multiple(true).MustBuild()
-	s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).
+	s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).
 		Fields([]*schema.Field{assetField}).MustBuild()
 	sp := *schema.NewPackage(s, nil, nil, nil)
 

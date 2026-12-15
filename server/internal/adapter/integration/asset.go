@@ -147,12 +147,23 @@ func (s *Server) AssetDelete(ctx context.Context, req AssetDeleteRequestObject) 
 	uc := adapter.Usecases(ctx)
 	op := adapter.Operator(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetDelete404Response{}, err
 		}
 		return AssetDelete400Response{}, err
+	}
+
+	a, err := uc.Asset.FindByID(ctx, req.AssetId, op)
+	if err != nil {
+		if errors.Is(err, rerror.ErrNotFound) {
+			return AssetDelete404Response{}, err
+		}
+		return AssetDelete400Response{}, err
+	}
+	if a.Project() != wp.Project.ID() {
+		return AssetDelete404Response{}, rerror.ErrNotFound
 	}
 
 	aId, err := uc.Asset.Delete(ctx, req.AssetId, op)
@@ -172,7 +183,7 @@ func (s *Server) AssetBatchDelete(ctx context.Context, req AssetBatchDeleteReque
 	uc := adapter.Usecases(ctx)
 	op := adapter.Operator(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetBatchDelete404Response{}, err
@@ -182,6 +193,18 @@ func (s *Server) AssetBatchDelete(ctx context.Context, req AssetBatchDeleteReque
 
 	if req.Body == nil || req.Body.AssetIDs == nil || len(*req.Body.AssetIDs) == 0 {
 		return AssetBatchDelete400Response{}, ErrAtLeastOneAssetID
+	}
+
+	// Delete nothing if any of the assets belongs to another project.
+	assets, err := uc.Asset.FindByIDs(ctx, *req.Body.AssetIDs, op)
+	if err != nil {
+		if errors.Is(err, rerror.ErrNotFound) {
+			return AssetBatchDelete404Response{}, err
+		}
+		return AssetBatchDelete400Response{}, err
+	}
+	if lo.ContainsBy(assets, func(a *asset.Asset) bool { return a != nil && a.Project() != wp.Project.ID() }) {
+		return AssetBatchDelete404Response{}, rerror.ErrNotFound
 	}
 
 	ids, err := uc.Asset.BatchDelete(ctx, *req.Body.AssetIDs, op)
@@ -201,7 +224,7 @@ func (s *Server) AssetGet(ctx context.Context, req AssetGetRequestObject) (Asset
 	uc := adapter.Usecases(ctx)
 	op := adapter.Operator(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetGet404Response{}, err
@@ -215,6 +238,9 @@ func (s *Server) AssetGet(ctx context.Context, req AssetGetRequestObject) (Asset
 			return AssetGet404Response{}, err
 		}
 		return AssetGet400Response{}, err
+	}
+	if a.Project() != wp.Project.ID() {
+		return AssetGet404Response{}, rerror.ErrNotFound
 	}
 
 	f, err := uc.Asset.FindFileByID(ctx, req.AssetId, op)
@@ -268,7 +294,7 @@ func (s *Server) AssetContentGet(ctx context.Context, req AssetContentGetRequest
 	uc := adapter.Usecases(ctx)
 	op := adapter.Operator(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetContentGet404Response{}, err
@@ -283,7 +309,7 @@ func (s *Server) AssetContentGet(ctx context.Context, req AssetContentGetRequest
 		}
 		return AssetContentGet400Response{}, err
 	}
-	if a.FileName() != req.Filename {
+	if a.FileName() != req.Filename || a.Project() != wp.Project.ID() {
 		return AssetContentGet404Response{}, rerror.ErrNotFound
 	}
 
@@ -299,62 +325,4 @@ func (s *Server) AssetContentGet(ctx context.Context, req AssetContentGetRequest
 		Body:          rc,
 		ContentLength: int64(a.Size()),
 	}, nil
-}
-
-func (s *Server) AssetPublish(ctx context.Context, req AssetPublishRequestObject) (AssetPublishResponseObject, error) {
-	uc := adapter.Usecases(ctx)
-	op := adapter.Operator(ctx)
-
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
-	if err != nil {
-		if errors.Is(err, rerror.ErrNotFound) {
-			return AssetPublish404Response{}, err
-		}
-		return AssetPublish400Response{}, err
-	}
-
-	a, err := uc.Asset.Publish(ctx, req.AssetId, op)
-	if err != nil {
-		if errors.Is(err, rerror.ErrNotFound) {
-			return AssetPublish404Response{}, err
-		}
-		return AssetPublish400Response{}, err
-	}
-
-	f, err := uc.Asset.FindFileByID(ctx, req.AssetId, op)
-	if err != nil && !errors.Is(err, rerror.ErrNotFound) {
-		return AssetPublish404Response{}, err
-	}
-
-	aa := integrationapi.NewAsset(a, f, true)
-	return AssetPublish200JSONResponse(*aa), nil
-}
-
-func (s *Server) AssetUnpublish(ctx context.Context, req AssetUnpublishRequestObject) (AssetUnpublishResponseObject, error) {
-	uc := adapter.Usecases(ctx)
-	op := adapter.Operator(ctx)
-
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
-	if err != nil {
-		if errors.Is(err, rerror.ErrNotFound) {
-			return AssetUnpublish404Response{}, err
-		}
-		return AssetUnpublish400Response{}, err
-	}
-
-	a, err := uc.Asset.Unpublish(ctx, req.AssetId, op)
-	if err != nil {
-		if errors.Is(err, rerror.ErrNotFound) {
-			return AssetUnpublish404Response{}, err
-		}
-		return AssetUnpublish400Response{}, err
-	}
-
-	f, err := uc.Asset.FindFileByID(ctx, req.AssetId, op)
-	if err != nil && !errors.Is(err, rerror.ErrNotFound) {
-		return AssetUnpublish404Response{}, err
-	}
-
-	aa := integrationapi.NewAsset(a, f, true)
-	return AssetUnpublish200JSONResponse(*aa), nil
 }

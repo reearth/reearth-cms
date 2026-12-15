@@ -18,6 +18,7 @@ var commands = map[string]command{
 	"text-normalization":    TextNormalizationMigration,
 	"drop-event-collection": DropEventCollection,
 	"metadata-item-threads": MetadataItemThreads,
+	"project-alias":         ProjectAlias,
 }
 
 func main() {

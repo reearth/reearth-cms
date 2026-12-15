@@ -75,17 +75,23 @@ const APIKeyDetailsMolecule: React.FC<Props> = ({
   const t = useT();
   const [form] = Form.useForm<KeyFormType>();
   const [visible, setVisible] = useState(false);
-  const [isSaveDisabled, setIsSaveDisabled] = useState(true);
+  const isDisabledByRights = (isNewKey && !hasCreateRight) || (!isNewKey && !hasUpdateRight);
+  const [isSaveDisabled, setIsSaveDisabled] = useState(isDisabledByRights);
+  // Reset the save button state whenever the rights or the key mode change
+  const [prevRights, setPrevRights] = useState({ hasCreateRight, hasUpdateRight, isNewKey });
+  if (
+    prevRights.hasCreateRight !== hasCreateRight ||
+    prevRights.hasUpdateRight !== hasUpdateRight ||
+    prevRights.isNewKey !== isNewKey
+  ) {
+    setPrevRights({ hasCreateRight, hasUpdateRight, isNewKey });
+    setIsSaveDisabled(isDisabledByRights);
+  }
   const changedModels = useRef(new Map<string, boolean>());
 
   useEffect(() => {
     form.setFieldsValue(initialValues);
   }, [form, initialValues]);
-
-  useEffect(() => {
-    const isDisabled = (isNewKey && !hasCreateRight) || (!isNewKey && !hasUpdateRight);
-    setIsSaveDisabled(isDisabled);
-  }, [hasCreateRight, hasUpdateRight, isNewKey]);
 
   const handleSave = useCallback(async () => {
     try {
