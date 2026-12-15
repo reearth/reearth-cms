@@ -8,6 +8,9 @@ endif
 lint:
 	golangci-lint run --fix
 
+fmt:
+	golangci-lint fmt
+
 test:
 	go test -race ./...
 
@@ -49,4 +52,4 @@ grpc:
 gen-policies: gen-cerbos-policies
 	go run ./cmd/policy-generator
 
-.PHONY: lint test build check run-app run-db run-dex gql i18n i18n-ci oapi grpc gen-cerbos-policies gen-policies
+.PHONY: lint fmt test build check run-app run-db run-dex gql i18n i18n-ci oapi grpc gen-cerbos-policies gen-policies
