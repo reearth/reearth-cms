@@ -187,6 +187,12 @@ const Container = styled.div`
 
 const StyledViewer = styled(Viewer)<{ hidden?: boolean }>`
   visibility: ${({ hidden }) => (hidden ? "hidden" : "visible")};
+  /* No ancestor has a definite height, so Cesium's height: 100% chain never resolves */
+  aspect-ratio: 2 / 1;
+  .cesium-widget canvas {
+    /* An inline canvas leaves baseline space below it */
+    display: block;
+  }
   .cesium-baseLayerPicker-dropDown {
     box-sizing: content-box;
   }
