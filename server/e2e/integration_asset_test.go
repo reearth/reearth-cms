@@ -145,3 +145,36 @@ func TestIntegrationCreateAssetFromURLAPI(t *testing.T) {
 		HasValue("name", "evidence.txt")
 	assert.Equal(t, int32(1), hits.Load())
 }
+
+// An asset is only served or changed under its own project's path. aid4 belongs to pid2.
+func TestIntegrationAssetAPIURLScope(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	auth := func(r *httpexpect.Request) *httpexpect.Request {
+		return r.WithHeader("authorization", "Bearer "+secret)
+	}
+
+	auth(iAPIAssetGet(e, wId0, pid, aid4)).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIAssetDelete(e, wId0, pid, aid4)).
+		Expect().
+		Status(http.StatusNotFound)
+
+	// one asset of another project: nothing is deleted
+	auth(iAPIAssetBatchDelete(e, wId0, pid)).
+		WithJSON(map[string]any{"assetIds": []string{aid1.String(), aid4.String()}}).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIAssetGet(e, wId0, pid, aid1)).
+		Expect().
+		Status(http.StatusOK)
+
+	auth(iAPIAssetGet(e, wId0, pid2, aid4)).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		HasValue("id", aid4.String())
+}
