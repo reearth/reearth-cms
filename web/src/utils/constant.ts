@@ -83,6 +83,17 @@ export abstract class Constant {
     en: "https://docs.reearth.io/en/developer/cms/integration-api-reference/",
   };
 
+  public static readonly DOCUMENTATION = {
+    CMS_USER_MANUAL: {
+      ja: "",
+      en: "",
+    },
+    DEVELOPER_DOCS: {
+      ja: "https://docs.reearth.io/ja/developer/cms/overview/",
+      en: "https://docs.reearth.io/en/developer/cms/overview/",
+    },
+  };
+
   public static readonly SOCIAL_URLS = {
     DISCORD: "https://discord.com/invite/XJhYkQQDAu",
   };
