@@ -2562,3 +2562,127 @@ func iAPIItemFilterPost(e *httpexpect.Expect, workspaceIdOrAlias, projectIdOrAli
 	endpoint := "/api/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/filter"
 	return e.POST(endpoint, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey)
 }
+
+var (
+	tagMId     = id.NewModelID()
+	tagSId     = id.NewSchemaID()
+	tagMSId    = id.NewSchemaID()
+	tagTextFId = id.NewFieldID()
+	tagFId     = id.NewFieldID()
+	tagsFId    = id.NewFieldID()
+	tagKey     = id.NewKey("m-tag")
+	tagsKey    = id.NewKey("m-tags")
+	tagA       = schema.NewTag("tag-a", schema.TagColorVolcano)
+	tagB       = schema.NewTag("タグB", schema.TagColorOrange)
+)
+
+// baseSeederWithTagFields adds a model whose metadata schema has a single and a multiple tag field.
+func baseSeederWithTagFields(ctx context.Context, r *repo.Container, gr *gateway.Container) error {
+	if err := baseSeeder(ctx, r, gr); err != nil {
+		return err
+	}
+
+	text := schema.NewField(schema.NewText(nil).TypeProperty()).ID(tagTextFId).Key(id.NewKey("tag-model-text")).MustBuild()
+	s := schema.New().ID(tagSId).Workspace(wId0).Project(pid).Fields([]*schema.Field{text}).MustBuild()
+	if err := r.Schema.Save(ctx, s); err != nil {
+		return err
+	}
+
+	tf := lo.Must(schema.NewFieldTag(schema.TagList{tagA, tagB}))
+	tag := schema.NewField(tf.TypeProperty()).ID(tagFId).Key(tagKey).MustBuild()
+	tags := schema.NewField(tf.TypeProperty()).ID(tagsFId).Key(tagsKey).Multiple(true).MustBuild()
+	ms := schema.New().ID(tagMSId).Workspace(wId0).Project(pid).Fields([]*schema.Field{tag, tags}).MustBuild()
+	if err := r.Schema.Save(ctx, ms); err != nil {
+		return err
+	}
+
+	m := model.New().
+		ID(tagMId).
+		Name("tag model").
+		Key(id.NewKey("tag-model")).
+		Project(pid).
+		Schema(s.ID()).
+		Metadata(ms.ID().Ref()).
+		Order(10).
+		MustBuild()
+	return r.Model.Save(ctx, m)
+}
+
+// tagJSON is how the integration API returns a tag field value.
+func tagJSON(t *schema.Tag) map[string]any {
+	return map[string]any{"id": t.ID().String(), "name": t.Name(), "color": string(t.Color())}
+}
+
+// Tag values are sent as tag names. Malformed values must return a field validation error, not panic.
+func TestIntegrationItemAPITagFields(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeederWithTagFields)
+
+	create := func(metadataFields ...any) *httpexpect.Response {
+		return iAPIItemCreate(e, wId0, pid, tagMId).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"fields":         []any{map[string]any{"key": "tag-model-text", "value": "v"}},
+				"metadataFields": metadataFields,
+			}).
+			Expect()
+	}
+	assertFieldError := func(res *httpexpect.Response, field, code string) {
+		details := res.Status(http.StatusBadRequest).JSON().Object().Value("details").Array()
+		details.Length().IsEqual(1)
+		details.Value(0).Object().Value("field").IsEqual(field)
+		details.Value(0).Object().Value("code").IsEqual(code)
+	}
+
+	t.Run("create with tag names", func(t *testing.T) {
+		create(
+			map[string]any{"key": tagKey.String(), "value": "タグB"},
+			map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", "タグB"}},
+		).
+			Status(http.StatusOK).
+			JSON().Object().
+			Value("metadataFields").
+			IsEqual([]any{
+				map[string]any{"id": tagFId.String(), "type": "tag", "value": tagJSON(tagB), "key": tagKey.String()},
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagA), tagJSON(tagB)}, "key": tagsKey.String()},
+			})
+	})
+
+	t.Run("update a multiple tag field with tag names", func(t *testing.T) {
+		itemID := create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a"}}).
+			Status(http.StatusOK).
+			JSON().Object().Value("id").String().Raw()
+
+		iAPIItemUpdate(e, wId0, pid, tagMId, itemID).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"metadataFields": []any{map[string]any{"key": tagsKey.String(), "value": []any{"タグB", "tag-a"}}},
+			}).
+			Expect().
+			Status(http.StatusOK).
+			JSON().Object().
+			Value("metadataFields").
+			IsEqual([]any{
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagB), tagJSON(tagA)}, "key": tagsKey.String()},
+			})
+	})
+
+	t.Run("unknown tag name in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": "unknown"}), tagKey.String(), "CONSTRAINT_VIOLATION")
+	})
+
+	t.Run("unknown tag name in a multiple tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", "unknown"}}), tagsKey.String()+"[1]", "CONSTRAINT_VIOLATION")
+	})
+
+	t.Run("object value in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": map[string]any{"name": "tag-a"}}), tagKey.String(), "TYPE_MISMATCH")
+	})
+
+	t.Run("object in a multiple tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", map[string]any{}}}), tagsKey.String()+"[1]", "TYPE_MISMATCH")
+	})
+
+	t.Run("list in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": []any{"tag-a"}}), tagKey.String(), "TYPE_MISMATCH")
+	})
+}

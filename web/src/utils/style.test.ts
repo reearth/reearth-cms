@@ -100,7 +100,10 @@ describe("Style", () => {
     test("has app launcher logo plate colors", () => {
       expect(CustomColor.PRODUCT_LOGO_BG_VISUALIZER).toBe("#fcf4f4");
       expect(CustomColor.PRODUCT_LOGO_BG_CMS).toBe("#fffce7");
+      expect(CustomColor.PRODUCT_LOGO_BG_FLOW).toBe("#f4fcf5");
       expect(CustomColor.PRODUCT_LOGO_BG_NAVARA).toBe("#e8f4f7");
+      expect(CustomColor.EARLY_ACCESS_TAG_BG).toBe("#d6ffe6");
+      expect(CustomColor.EARLY_ACCESS_TAG_TEXT).toBe("#067533");
     });
   });
 

@@ -100,6 +100,7 @@ import LinkSolid from "./Icons/linkSolid.svg";
 import ListBullets from "./Icons/listBullets.svg";
 import LogoBuildings from "./Icons/logo-buildings.svg";
 import LogoCms from "./Icons/logo-cms.svg";
+import LogoFlow from "./Icons/logo-flow.svg";
 import LogoNavara from "./Icons/logo-navara.svg";
 import LogoPapers from "./Icons/logo-papers.svg";
 import LogoReearth from "./Icons/logo-reearth.svg";
@@ -234,6 +235,7 @@ const icons = {
   logoReearth: LogoReearth,
   logoVisualizer: LogoVisualizer,
   logoCms: LogoCms,
+  logoFlow: LogoFlow,
   logoNavara: LogoNavara,
   logoTerrain: LogoTerrain,
   logoBuildings: LogoBuildings,
