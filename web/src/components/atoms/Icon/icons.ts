@@ -99,6 +99,7 @@ import UnlinkSolid from "./Icons/linkSlashSolid.svg";
 import LinkSolid from "./Icons/linkSolid.svg";
 import ListBullets from "./Icons/listBullets.svg";
 import LogoCms from "./Icons/logo-cms.svg";
+import LogoFlow from "./Icons/logo-flow.svg";
 import LogoNavara from "./Icons/logo-navara.svg";
 import LogoReearth from "./Icons/logo-reearth.svg";
 import LogoVisualizer from "./Icons/logo-visualizer.svg";
@@ -231,6 +232,7 @@ const icons = {
   logoReearth: LogoReearth,
   logoVisualizer: LogoVisualizer,
   logoCms: LogoCms,
+  logoFlow: LogoFlow,
   logoNavara: LogoNavara,
   discord: DiscordOutlined,
   undo: UndoOutlined,

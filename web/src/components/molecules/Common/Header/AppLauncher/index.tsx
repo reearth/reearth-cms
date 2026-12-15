@@ -26,6 +26,7 @@ type ProductItem = LauncherLink & {
   title: string;
   icon: IconName;
   iconBackground: string;
+  earlyAccess?: boolean;
 };
 
 type DataServiceItem = LauncherLink & {
@@ -44,6 +45,7 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
 
   const dashboardBaseUrl = window.REEARTH_CONFIG?.dashboardBaseUrl;
   const visualizerBaseUrl = window.REEARTH_CONFIG?.visualizerBaseUrl;
+  const flowBaseUrl = window.REEARTH_CONFIG?.flowBaseUrl;
 
   const handleCmsClick = useCallback(() => {
     setOpen(false);
@@ -71,6 +73,14 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
       iconBackground: CustomColor.PRODUCT_LOGO_BG_CMS,
       onClick: handleCmsClick,
       testId: DATA_TEST_ID.AppLauncher__Cms,
+    },
+    {
+      title: "Flow",
+      icon: "logoFlow",
+      iconBackground: CustomColor.PRODUCT_LOGO_BG_FLOW,
+      href: flowBaseUrl,
+      earlyAccess: true,
+      testId: DATA_TEST_ID.AppLauncher__Flow,
     },
   ];
 
@@ -162,6 +172,7 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
                   <Icon icon={product.icon} size={40} />
                 </IconPlate>
                 <ProductTitle>{product.title}</ProductTitle>
+                {product.earlyAccess && <EarlyAccessTag>{t("Early access")}</EarlyAccessTag>}
               </>,
             )}
           </ProductTile>
@@ -355,6 +366,19 @@ const ProductTitle = styled.span`
   white-space: nowrap;
   text-align: center;
   font-size: ${AntdToken.FONT.SIZE}px;
+`;
+
+const EarlyAccessTag = styled.span`
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: ${AntdToken.RADIUS.SM}px;
+  background-color: ${CustomColor.EARLY_ACCESS_TAG_BG};
+  color: ${CustomColor.EARLY_ACCESS_TAG_TEXT};
+  font-size: ${AntdToken.FONT.SIZE_SM}px;
+  font-weight: ${AntdToken.FONT_WEIGHT.MEDIUM};
+  white-space: nowrap;
 `;
 
 const Row = styled.div`
