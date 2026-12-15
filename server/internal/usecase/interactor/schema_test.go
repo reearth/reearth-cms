@@ -20,6 +20,7 @@ import (
 	"github.com/reearth/reearthx/rerror"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
@@ -301,8 +302,8 @@ func TestSchema_UpdateField(t *testing.T) {
 			ctx := context.Background()
 			db := memory.New()
 			u := NewSchema(db, nil)
-			assert.NoError(t, db.Project.Save(ctx, p.Clone()))
-			assert.NoError(t, db.Schema.Save(ctx, s1.Clone()))
+			require.NoError(t, db.Project.Save(ctx, p.Clone()))
+			require.NoError(t, db.Schema.Save(ctx, s1.Clone()))
 
 			got, err := u.UpdateField(ctx, tt.param, op)
 
