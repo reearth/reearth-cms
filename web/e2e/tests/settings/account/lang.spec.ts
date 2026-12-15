@@ -1,8 +1,6 @@
 import { isCI } from "@reearth-cms/e2e/config/config";
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
 
-const isCI = !!process.env.CI;
-
 test("@smoke Language updating has succeeded", async ({ reearth, settingsPage }) => {
   test.skip(!isCI, "This test runs only in CI environment");
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
