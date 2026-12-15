@@ -26,6 +26,7 @@ type ProductItem = LauncherLink & {
   title: string;
   icon: IconName;
   iconBackground: string;
+  earlyAccess?: boolean;
 };
 
 type DataServiceItem = LauncherLink & {
@@ -45,6 +46,7 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
 
   const dashboardBaseUrl = window.REEARTH_CONFIG?.dashboardBaseUrl;
   const visualizerBaseUrl = window.REEARTH_CONFIG?.visualizerBaseUrl;
+  const flowBaseUrl = window.REEARTH_CONFIG?.flowBaseUrl;
 
   const handleCmsClick = useCallback(() => {
     setOpen(false);
@@ -72,6 +74,14 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
       iconBackground: CustomColor.PRODUCT_LOGO_BG_CMS,
       onClick: handleCmsClick,
       testId: DATA_TEST_ID.AppLauncher__Cms,
+    },
+    {
+      title: "Flow",
+      icon: "logoFlow",
+      iconBackground: CustomColor.PRODUCT_LOGO_BG_FLOW,
+      href: flowBaseUrl,
+      earlyAccess: true,
+      testId: DATA_TEST_ID.AppLauncher__Flow,
     },
   ];
 
@@ -155,84 +165,89 @@ const AppLauncher: React.FC<Props> = ({ onHomeNavigation }) => {
 
   const panel = (
     <Panel>
-      <SectionLabel>{t("Re:Earth products")}</SectionLabel>
-      <ProductGrid>
-        {products.map(product => (
-          <ProductTile key={product.testId}>
+      <PanelScroll>
+        <PanelContent>
+          <SectionLabel>{t("Re:Earth products")}</SectionLabel>
+          <ProductGrid>
+            {products.map(product => (
+              <ProductTile key={product.testId}>
+                {renderLink(
+                  product,
+                  <>
+                    <IconPlate style={{ backgroundColor: product.iconBackground }}>
+                      <Icon icon={product.icon} size={40} />
+                    </IconPlate>
+                    <ProductTitle>{product.title}</ProductTitle>
+                    {product.earlyAccess && <EarlyAccessTag>{t("Early access")}</EarlyAccessTag>}
+                  </>,
+                )}
+              </ProductTile>
+            ))}
+          </ProductGrid>
+
+          <Divider />
+
+          <SectionLabel>{t("Map engine")}</SectionLabel>
+          <Row>
             {renderLink(
-              product,
+              {
+                href: Constant.MAP_ENGINE_URLS.NAVARA,
+                testId: DATA_TEST_ID.AppLauncher__Navara,
+              },
               <>
-                <IconPlate style={{ backgroundColor: product.iconBackground }}>
-                  <Icon icon={product.icon} size={40} />
+                <IconPlate style={{ backgroundColor: CustomColor.PRODUCT_LOGO_BG_NAVARA }}>
+                  <Icon icon="logoNavara" size={40} />
                 </IconPlate>
-                <ProductTitle>{product.title}</ProductTitle>
+                <RowText>
+                  <RowTitle>
+                    Navara
+                    <ExternalIcon icon="arrowUpRight" />
+                  </RowTitle>
+                  <RowDescription>{t("3D map engine, MapLibre family")}</RowDescription>
+                </RowText>
               </>,
             )}
-          </ProductTile>
-        ))}
-      </ProductGrid>
+          </Row>
 
-      <Divider />
+          <Divider />
 
-      <SectionLabel>{t("Map engine")}</SectionLabel>
-      <Row>
-        {renderLink(
-          {
-            href: Constant.MAP_ENGINE_URLS.NAVARA,
-            testId: DATA_TEST_ID.AppLauncher__Navara,
-          },
-          <>
-            <IconPlate style={{ backgroundColor: CustomColor.PRODUCT_LOGO_BG_NAVARA }}>
-              <Icon icon="logoNavara" size={40} />
-            </IconPlate>
-            <RowText>
-              <RowTitle>
-                Navara
-                <ExternalIcon icon="arrowUpRight" />
-              </RowTitle>
-              <RowDescription>{t("3D map engine, MapLibre family")}</RowDescription>
-            </RowText>
-          </>,
-        )}
-      </Row>
+          <SectionLabel>{t("Re:Earth data services")}</SectionLabel>
+          <DataServiceList>
+            {dataServices.map(service => (
+              <DataServiceRow key={service.testId}>
+                <Icon icon={service.icon} size={28} />
+                <DataServiceItem>
+                  {renderLink(
+                    service,
+                    <>
+                      <DataServiceTitle>{service.title}</DataServiceTitle>
+                      <ExternalIcon icon="arrowUpRight" />
+                    </>,
+                  )}
+                  <RowDescription>{service.description}</RowDescription>
+                </DataServiceItem>
+              </DataServiceRow>
+            ))}
+          </DataServiceList>
 
-      <Divider />
+          <Divider />
 
-      <SectionLabel>{t("Re:Earth data services")}</SectionLabel>
-      <DataServiceList>
-        {dataServices.map(service => (
-          <DataServiceRow key={service.testId}>
-            <Icon icon={service.icon} size={28} />
-            <DataServiceItem>
-              {renderLink(
-                service,
-                <>
-                  <DataServiceTitle>{service.title}</DataServiceTitle>
-                  <ExternalIcon icon="arrowUpRight" />
-                </>,
-              )}
-              <RowDescription>{service.description}</RowDescription>
-            </DataServiceItem>
-          </DataServiceRow>
-        ))}
-      </DataServiceList>
-
-      <Divider />
-
-      <SectionLabel>{t("Other")}</SectionLabel>
-      <PillRow>
-        {others.map(other => (
-          <Pill key={other.testId}>
-            {renderLink(
-              other,
-              <>
-                <Icon icon={other.icon} size={16} />
-                {other.title}
-              </>,
-            )}
-          </Pill>
-        ))}
-      </PillRow>
+          <SectionLabel>{t("Other")}</SectionLabel>
+          <PillRow>
+            {others.map(other => (
+              <Pill key={other.testId}>
+                {renderLink(
+                  other,
+                  <>
+                    <Icon icon={other.icon} size={16} />
+                    {other.title}
+                  </>,
+                )}
+              </Pill>
+            ))}
+          </PillRow>
+        </PanelContent>
+      </PanelScroll>
     </Panel>
   );
 
@@ -271,18 +286,31 @@ const Trigger = styled.button`
   }
 `;
 
+// Chrome doesn't clip a scroll container's own scrollbar to its border-radius, so the rounding
+// and the scrolling live on separate elements.
 const Panel = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${AntdToken.SPACING.SM}px;
-  width: 312px;
-  max-width: calc(100vw - ${AntdToken.SPACING.XL}px);
-  max-height: calc(100vh - 64px);
-  overflow-y: auto;
-  padding: ${AntdToken.SPACING.BASE}px;
+  overflow: hidden;
   border-radius: ${AntdToken.RADIUS.LG}px;
   background-color: ${AntdColor.NEUTRAL.BG_WHITE};
   box-shadow: ${AntdToken.SHADOW.SECONDARY};
+`;
+
+const PanelScroll = styled.div`
+  max-height: calc(100vh - 64px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+`;
+
+// A fixed content width makes a classic scrollbar widen the panel instead of narrowing the tiles.
+const PanelContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${AntdToken.SPACING.SM}px;
+  box-sizing: border-box;
+  width: 312px;
+  max-width: calc(100vw - ${AntdToken.SPACING.XL}px);
+  padding: ${AntdToken.SPACING.BASE}px;
 
   a,
   button,
@@ -324,10 +352,9 @@ const Divider = styled.div`
 
 const ProductGrid = styled.div`
   display: grid;
-  /* 1fr columns in a max-content grid all resolve to the widest title, so tiles are equal width. */
-  grid-template-columns: repeat(3, 1fr);
-  width: max-content;
-  align-self: center;
+  /* minmax(0, 1fr) lets columns shrink when a classic scrollbar takes width, instead of overflowing. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
   gap: ${AntdToken.SPACING.XS}px;
 `;
 
@@ -340,6 +367,7 @@ const ProductTile = styled.div`
     align-items: center;
     gap: ${AntdToken.SPACING.XXS}px;
     width: 100%;
+    min-width: 0;
     padding: ${AntdToken.SPACING.XXS}px;
     border-radius: ${AntdToken.RADIUS.LG}px;
   }
@@ -359,9 +387,27 @@ const IconPlate = styled.div`
 
 const ProductTitle = styled.span`
   width: 100%;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: center;
   font-size: ${AntdToken.FONT.SIZE}px;
+`;
+
+const EarlyAccessTag = styled.span`
+  /* May spill into the tile's padding so 「テスト公開中」 fits a 88px tile, as on the dashboard. */
+  max-width: calc(100% + ${AntdToken.SPACING.XXS * 2}px);
+  height: 20px;
+  padding: 0 6px;
+  overflow: hidden;
+  line-height: 20px;
+  border-radius: ${AntdToken.RADIUS.SM}px;
+  background-color: ${CustomColor.EARLY_ACCESS_TAG_BG};
+  color: ${CustomColor.EARLY_ACCESS_TAG_TEXT};
+  font-size: ${AntdToken.FONT.SIZE_SM}px;
+  font-weight: ${AntdToken.FONT_WEIGHT.MEDIUM};
+  white-space: nowrap;
+  text-overflow: ellipsis;
 `;
 
 const Row = styled.div`
