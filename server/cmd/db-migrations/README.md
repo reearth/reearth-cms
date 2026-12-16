@@ -2,6 +2,19 @@
 
 This directory contains database migration scripts for Re:Earth CMS.
 
+The command exits with status 1 when the command is unknown, `REEARTH_CMS_DB` is not set, or the migration fails, so a job that runs it is marked as failed.
+
+## Running on the test environment
+
+The **run-migration-test** workflow (Actions → run-migration-test → Run workflow) runs a command with the `reearth-cms-db-migration` Cloud Run job of the test environment and prints its logs:
+
+- `cmd`: the command, picked from a list. A new command must be added to the list in the workflow too; `TestWorkflowCommands` fails until it is.
+- `dry_run`: checked by default; uncheck it to apply the changes (`--wet-run`)
+- `image`: the image to run, by default the server image deployed to the test environment. To run a command that is not deployed yet, push an image built from its branch to the same repository and set it here, and pick that branch in "Use workflow from" so the list has the command.
+- `timeout`: the maximum duration of the job, `60m` by default
+
+Dev and production are migrated from the `reearth-cloud` repository.
+
 ## Available Migrations
 
 ### text-normalization

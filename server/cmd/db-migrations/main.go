@@ -27,20 +27,17 @@ func main() {
 	flag.Parse()
 
 	if *cmd == "" {
-		fmt.Print("command is not set")
-		return
+		fail("command is not set")
 	}
 
 	command := commands[*cmd]
 	if command == nil {
-		fmt.Printf("command '%s' not found", *cmd)
-		return
+		fail("command '%s' not found", *cmd)
 	}
 
 	// load .env
 	if err := godotenv.Load(".env"); err != nil && !os.IsNotExist(err) {
-		fmt.Printf("load .env failed: %s\n", err)
-		return
+		fail("load .env failed: %s", err)
 	} else if err == nil {
 		fmt.Printf("config: .env loaded\n")
 	}
@@ -48,8 +45,7 @@ func main() {
 	// get db url
 	dbURL := os.Getenv("REEARTH_CMS_DB")
 	if dbURL == "" {
-		fmt.Print("REEARTH_CMS_DB is not set")
-		return
+		fail("REEARTH_CMS_DB is not set")
 	}
 
 	// get db name
@@ -62,8 +58,13 @@ func main() {
 	fmt.Printf("command: '%s' \n", *cmd)
 	ctx := context.Background()
 	if err := command(ctx, dbURL, dbName, *wet); err != nil {
-		fmt.Printf("faild: %s.\n", err)
-		return
+		fail("failed: %s.", err)
 	}
 	fmt.Printf("succeeded.\n")
+}
+
+// fail prints the message and exits with status 1, so that a job running the command is marked as failed.
+func fail(format string, args ...any) {
+	fmt.Printf(format+"\n", args...)
+	os.Exit(1)
 }
