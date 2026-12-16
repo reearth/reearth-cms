@@ -70,13 +70,13 @@ export class IntegrationsPage extends BasePage {
     return this.getByRole("button", { name: "arrow-left" });
   }
   get settingButton(): Locator {
-    return this.getByRole("button", { name: "setting" });
+    return this.getByTestId(DATA_TEST_ID.MyIntegrations__Webhook__Card__SettingsButton);
   }
   get webhookSwitch(): Locator {
     return this.getByRole("switch", { name: "OFF" });
   }
   get deleteWebhookButton(): Locator {
-    return this.getByRole("button", { name: "delete" });
+    return this.getByTestId(DATA_TEST_ID.MyIntegrations__Webhook__Card__DeleteButton);
   }
 
   // Content areas

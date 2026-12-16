@@ -348,6 +348,10 @@ export enum DATA_TEST_ID {
   MyIntegrations__Settings__Form__TokenCopyButton = "MyIntegrations__Settings__Form__TokenCopyButton",
   MyIntegrations__Settings__Form__CodeExampleCopyButton = "MyIntegrations__Settings__Form__CodeExampleCopyButton",
 
+  // Webhook (MyIntegrations)
+  MyIntegrations__Webhook__Card__SettingsButton = "MyIntegrations__Webhook__Card__SettingsButton",
+  MyIntegrations__Webhook__Card__DeleteButton = "MyIntegrations__Webhook__Card__DeleteButton",
+
   //  DangerZone (MyIntegrations)
   MyIntegrations__Settings__DangerZone__RemoveIntegrationButton = "MyIntegrations__Settings__DangerZone__RemoveIntegrationButton",
   MyIntegrations__Settings__DangerZone__ConfirmRemoveIntegrationButton = "MyIntegrations__Settings__DangerZone__ConfirmRemoveIntegrationButton",

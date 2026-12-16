@@ -5,7 +5,7 @@ let originalEmail: string;
 
 test.beforeEach(async ({ reearth, settingsPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  await settingsPage.textByName("Account").click();
+  await settingsPage.openAccountSettings();
   originalUsername = await settingsPage.accountNameInput.inputValue();
   originalEmail = await settingsPage.yourEmailInput.inputValue();
 });
@@ -27,7 +27,7 @@ test.afterEach(async ({ reearth, settingsPage }) => {
 test("Name and email updating has succeeded", async ({ reearth, settingsPage }) => {
   test.skip(process.env.ENV !== "oss", "This test is only for oss");
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  await settingsPage.textByName("Account").click();
+  await settingsPage.openAccountSettings();
 
   await settingsPage.accountNameInputExact.click();
   await settingsPage.accountNameInputExact.fill("new name");
