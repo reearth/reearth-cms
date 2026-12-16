@@ -1,22 +1,9 @@
-import { config } from "@reearth-cms/e2e/config/config";
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { parseConfigBoolean } from "@reearth-cms/e2e/helpers/format.helper";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
-const disableWorkspaceUI = parseConfigBoolean(config.disableWorkspaceUi);
-
-let workspaceName: string;
-test.beforeEach(async ({ reearth, workspacePage, settingsPage }) => {
-  test.skip(disableWorkspaceUI, "Workspace UI is disabled in this configuration");
+// CMS has one workspace, so these tests change its settings and undo each change.
+test.beforeEach(async ({ reearth, settingsPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  workspaceName = getId();
-  await workspacePage.createWorkspace(workspaceName);
   await settingsPage.settingsMenuItem.click();
-});
-
-test.afterEach(async ({ workspacePage }) => {
-  test.skip(disableWorkspaceUI, "Workspace UI is disabled in this configuration");
-  await workspacePage.deleteWorkspace();
 });
 
 test("Tiles CRUD has succeeded", async ({ settingsPage, page }) => {

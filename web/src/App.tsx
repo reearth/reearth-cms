@@ -15,7 +15,6 @@ import "@ant-design/v5-patch-for-react-19";
 import { AuthProvider } from "@reearth-cms/auth";
 import NotFound from "@reearth-cms/components/atoms/NotFound";
 import { UploaderProvider } from "@reearth-cms/components/molecules/Uploader/provider";
-import AccountSettings from "@reearth-cms/components/organisms/Account";
 import Asset from "@reearth-cms/components/organisms/Project/Asset/Asset";
 import AssetList from "@reearth-cms/components/organisms/Project/Asset/AssetList";
 import ContentDetails from "@reearth-cms/components/organisms/Project/Content/ContentDetails";
@@ -33,11 +32,9 @@ import ProjectSettings from "@reearth-cms/components/organisms/Project/settings"
 import Settings from "@reearth-cms/components/organisms/Settings/General";
 import Integration from "@reearth-cms/components/organisms/Settings/Integration";
 import IntegrationsDocs from "@reearth-cms/components/organisms/Settings/Integration/IntegrationsDocs";
-import Members from "@reearth-cms/components/organisms/Settings/Members";
 import MyIntegrationDetails from "@reearth-cms/components/organisms/Settings/MyIntegrationDetails";
 import MyIntegrations from "@reearth-cms/components/organisms/Settings/MyIntegrations";
 import Workspace from "@reearth-cms/components/organisms/Workspace";
-import WorkspaceSettings from "@reearth-cms/components/organisms/Workspace/Settings";
 import CMSPageWrapper from "@reearth-cms/components/pages/CMSPage";
 import RootPage from "@reearth-cms/components/pages/RootPage";
 import { Provider as GqlProvider } from "@reearth-cms/gql";
@@ -56,8 +53,6 @@ const router = createBrowserRouter(
       <Route path="workspace" element={<CMSPageWrapper />}>
         <Route index element={<Workspace />} />
         <Route path=":workspaceId" element={<Workspace />} />
-        <Route path=":workspaceId/account" element={<AccountSettings />} />
-        <Route path=":workspaceId/members" element={<Members />} />
         <Route path=":workspaceId/myIntegrations" element={<MyIntegrations />} />
         <Route
           path=":workspaceId/myIntegrations/:integrationId"
@@ -66,7 +61,6 @@ const router = createBrowserRouter(
         <Route path=":workspaceId/integrations" element={<Integration />} />
         <Route path=":workspaceId/integrations/docs" element={<IntegrationsDocs />} />
         <Route path=":workspaceId/settings" element={<Settings />} />
-        <Route path=":workspaceId/workspaceSettings" element={<WorkspaceSettings />} />
         <Route path=":workspaceId/project/:projectId" element={<ProjectOverview />} />
         <Route path=":workspaceId/project/:projectId/schema" element={<Schema />} />
         <Route path=":workspaceId/project/:projectId/schema/:modelId" element={<Schema />} />

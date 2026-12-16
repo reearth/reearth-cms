@@ -23,7 +23,6 @@ web/e2e/
 │   ├── field-editor.page.ts      # Field editor page interactions
 │   ├── integrations.page.ts      # Integrations page interactions
 │   ├── license.page.ts           # Project License page interactions
-│   ├── member.page.ts            # Member management page interactions
 │   ├── project.page.ts           # Project page interactions
 │   ├── project-settings.page.ts  # Project settings page interactions
 │   ├── readme.page.ts            # Project Readme page interactions
@@ -57,16 +56,10 @@ web/e2e/
     │   ├── request.spec.ts
     │   ├── schema.spec.ts
     │   └── settings.spec.ts
-    ├── settings/                 # Settings tests
-    │   ├── account/
-    │   │   ├── general.spec.ts
-    │   │   └── lang.spec.ts
-    │   ├── integrations.spec.ts
-    │   ├── member.spec.ts
-    │   ├── myIntegrations.spec.ts
-    │   └── settings.spec.ts
-    └── workspace/                # Workspace tests
-        └── workspace.spec.ts
+    └── settings/                 # Settings tests
+        ├── integrations.spec.ts
+        ├── myIntegrations.spec.ts
+        └── settings.spec.ts
 ```
 
 ## 🎯 Page Object Model (POM) Pattern
@@ -533,6 +526,5 @@ The E2E structure was refactored to follow POM standards:
 
 - `createProject(page)` → `projectPage.createProject(name)`
 - `createModel(page, name, key)` → `schemaPage.createModelFromSidebar(name, key)`
-- `createWorkspace(page)` → `workspacePage.createWorkspace(name)`
 - `createItem(page)` → `contentPage.createItem()`
 - All utility constants moved to test files as local constants
