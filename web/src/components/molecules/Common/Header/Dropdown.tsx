@@ -82,6 +82,13 @@ const StyledDropdownMenu = styled.div`
     background-color: ${CustomColor.HEADER_BG};
   }
 
+  .ant-avatar {
+    flex-shrink: 0;
+  }
+  .ant-dropdown-menu-title-content {
+    min-width: 0;
+  }
+
   svg {
     width: 16px;
     height: 16px;

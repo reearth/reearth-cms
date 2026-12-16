@@ -29,6 +29,8 @@ const CMSWrapper: React.FC = () => {
     handleWorkspaceModalOpen,
     handleWorkspaceCreate,
     handleNavigateToSettings,
+    handleWorkspaceSettingsNavigate,
+    handleMembersNavigate,
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,
@@ -47,6 +49,8 @@ const CMSWrapper: React.FC = () => {
           <MoleculeHeader
             onWorkspaceModalOpen={handleWorkspaceModalOpen}
             onNavigateToSettings={handleNavigateToSettings}
+            onWorkspaceSettingsNavigate={handleWorkspaceSettingsNavigate}
+            onMembersNavigate={handleMembersNavigate}
             onWorkspaceNavigation={handleWorkspaceNavigation}
             onHomeNavigation={handleHomeNavigation}
             personalWorkspace={personalWorkspace}

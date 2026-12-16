@@ -26,6 +26,8 @@ type Props = {
   currentProject?: Project;
   onWorkspaceModalOpen: () => void;
   onNavigateToSettings: () => void;
+  onWorkspaceSettingsNavigate: () => void;
+  onMembersNavigate: () => void;
   onWorkspaceNavigation: (id: string) => void;
   onHomeNavigation: () => void;
   logoUrl?: string;
@@ -41,6 +43,8 @@ const HeaderMolecule: React.FC<Props> = ({
   currentProject,
   onWorkspaceModalOpen,
   onNavigateToSettings,
+  onWorkspaceSettingsNavigate,
+  onMembersNavigate,
   onWorkspaceNavigation,
   onHomeNavigation,
   logoUrl,
@@ -53,7 +57,25 @@ const HeaderMolecule: React.FC<Props> = ({
   );
 
   const disableWorkspaceUi = parseConfigBoolean(window.REEARTH_CONFIG?.disableWorkspaceUi);
-  const WorkspacesItems: MenuProps["items"] = useMemo(() => {
+  const dashboardBaseUrl = window.REEARTH_CONFIG?.dashboardBaseUrl;
+
+  const WorkspaceSwitchItems: MenuProps["items"] = useMemo(() => {
+    const toItem = (workspace: Workspace, isPersonal: boolean) => ({
+      label: (
+        <Tooltip title={workspace.name} placement="right">
+          <MenuText>{workspace.name}</MenuText>
+        </Tooltip>
+      ),
+      key: workspace.id,
+      icon: isPersonal ? (
+        <UserAvatar profilePictureUrl={profilePictureUrl} username={workspace.name} size="small" />
+      ) : (
+        <UserAvatar username={workspace.name} size="small" shape="square" />
+      ),
+      extra: workspace.id === currentWorkspace?.id ? <CheckIcon icon="check" /> : undefined,
+      onClick: () => onWorkspaceNavigation(workspace.id),
+    });
+
     const res: MenuProps["items"] = [
       {
         label: t("Personal Account"),
@@ -61,51 +83,24 @@ const HeaderMolecule: React.FC<Props> = ({
         type: "group",
         children: workspaces
           ?.filter(workspace => workspace.id === personalWorkspace?.id)
-          ?.map(workspace => ({
-            label: (
-              <Tooltip title={workspace.name} placement="right">
-                <MenuText>{workspace.name}</MenuText>
-              </Tooltip>
-            ),
-            key: workspace.id,
-            icon: (
-              <UserAvatar
-                profilePictureUrl={profilePictureUrl}
-                username={workspace.name}
-                size="small"
-              />
-            ),
-            style: { paddingLeft: 0, paddingRight: 0 },
-            onClick: () => onWorkspaceNavigation(workspace.id),
-          })),
+          .map(workspace => toItem(workspace, true)),
       },
       {
-        type: "divider",
-      },
-      {
-        label: t("Workspaces"),
-        key: "workspaces",
+        label: t("Team Workspace"),
+        key: "team-workspaces",
         type: "group",
         children: workspaces
           ?.filter(workspace => workspace.id !== personalWorkspace?.id)
-          ?.map(workspace => ({
-            label: (
-              <Tooltip title={workspace.name} placement="right">
-                <MenuText>{workspace.name}</MenuText>
-              </Tooltip>
-            ),
-            key: workspace.id,
-            icon: <UserAvatar username={workspace.name} size="small" shape="square" />,
-            style: { paddingLeft: 0, paddingRight: 0 },
-            onClick: () => onWorkspaceNavigation(workspace.id),
-          })),
+          .map(workspace => toItem(workspace, false)),
       },
     ];
     if (!disableWorkspaceUi) {
       res.push({
-        label: t("Create Workspace"),
+        label: t("New workspace"),
         key: "new-workspace",
-        icon: <Icon icon="userGroupAdd" />,
+        icon: <Icon icon="plus" />,
+        className: "workspaceSwitchPopup__newWorkspace",
+        style: { color: AntdColor.BLUE.BLUE_6 },
         onClick: onWorkspaceModalOpen,
       });
     }
@@ -116,8 +111,70 @@ const HeaderMolecule: React.FC<Props> = ({
     profilePictureUrl,
     disableWorkspaceUi,
     personalWorkspace?.id,
+    currentWorkspace?.id,
     onWorkspaceNavigation,
     onWorkspaceModalOpen,
+  ]);
+
+  const WorkspacesItems: MenuProps["items"] = useMemo(() => {
+    const externalIcon = dashboardBaseUrl ? <Icon icon="arrowUpRight" /> : undefined;
+    const res: MenuProps["items"] = [
+      {
+        label: t("Workspace"),
+        key: "workspace",
+        type: "group",
+        children: [
+          {
+            label: (
+              <Tooltip title={currentWorkspace?.name} placement="right">
+                <MenuText>{currentWorkspace?.name}</MenuText>
+              </Tooltip>
+            ),
+            key: "current-workspace",
+            popupClassName: "workspaceSwitchPopup",
+            icon: currentIsPersonal ? (
+              <UserAvatar
+                profilePictureUrl={profilePictureUrl}
+                username={currentWorkspace?.name ?? ""}
+                size="small"
+              />
+            ) : (
+              <UserAvatar username={currentWorkspace?.name ?? ""} size="small" shape="square" />
+            ),
+            children: WorkspaceSwitchItems,
+          },
+        ],
+      },
+    ];
+    // personal workspaces only have workspace settings on the Dashboard
+    const showWorkspaceSettings = !currentIsPersonal || !!dashboardBaseUrl;
+    if (showWorkspaceSettings) {
+      res.push({ type: "divider" });
+      res.push({
+        label: t("Workspace Settings"),
+        key: "workspace-settings",
+        extra: externalIcon,
+        onClick: onWorkspaceSettingsNavigate,
+      });
+    }
+    if (!currentIsPersonal) {
+      res.push({
+        label: t("Members"),
+        key: "members",
+        extra: externalIcon,
+        onClick: onMembersNavigate,
+      });
+    }
+    return res;
+  }, [
+    t,
+    dashboardBaseUrl,
+    currentWorkspace?.name,
+    currentIsPersonal,
+    profilePictureUrl,
+    WorkspaceSwitchItems,
+    onWorkspaceSettingsNavigate,
+    onMembersNavigate,
   ]);
 
   const AccountItems: MenuProps["items"] = useMemo(
@@ -257,12 +314,16 @@ const CurrentProject = styled.div`
   min-width: 0;
 `;
 
+const CheckIcon = styled(Icon)`
+  color: ${AntdColor.BLUE.BLUE_6};
+`;
+
 const MenuText = styled.p`
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  width: 140px;
+  max-width: 140px;
 `;
 
 const AccountInfo = styled.div`

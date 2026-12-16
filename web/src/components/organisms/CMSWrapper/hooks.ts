@@ -184,33 +184,51 @@ export default () => {
     [navigate, workspaceId, projectId],
   );
 
+  const handleWorkspaceSettingsNavigate = useCallback(() => {
+    if (dashboardBaseUrl) {
+      window.open(
+        joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "settings/general"),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } else {
+      navigate(`/workspace/${workspaceId}/workspaceSettings`);
+    }
+  }, [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId]);
+
+  const handleMembersNavigate = useCallback(() => {
+    if (dashboardBaseUrl) {
+      window.open(
+        joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "members"),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } else {
+      navigate(`/workspace/${workspaceId}/members`);
+    }
+  }, [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId]);
+
   const handleWorkspaceMenuNavigate = useCallback(
     (info: MenuInfo) => {
       if (info.key === "home") {
         navigate(`/workspace/${workspaceId}`);
-      } else if (info.key === "members" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "members"),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (info.key === "workspaceSettings" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "settings/general"),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (info.key === "account" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, "settings/profile"),
-          "_blank",
-          "noopener,noreferrer",
-        );
+      } else if (info.key === "members") {
+        handleMembersNavigate();
+      } else if (info.key === "workspaceSettings") {
+        handleWorkspaceSettingsNavigate();
+      } else if (info.key === "account") {
+        handleNavigateToSettings();
       } else {
         navigate(`/workspace/${workspaceId}/${info.key}`);
       }
     },
-    [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId],
+    [
+      handleMembersNavigate,
+      handleNavigateToSettings,
+      handleWorkspaceSettingsNavigate,
+      navigate,
+      workspaceId,
+    ],
   );
 
   const handleWorkspaceNavigation = useCallback(
@@ -243,6 +261,8 @@ export default () => {
     handleWorkspaceModalOpen,
     handleWorkspaceCreate,
     handleNavigateToSettings,
+    handleWorkspaceSettingsNavigate,
+    handleMembersNavigate,
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,
