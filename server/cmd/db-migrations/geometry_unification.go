@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -42,25 +43,35 @@ func GeometryUnification(ctx context.Context, dbURL, dbName string, wetRun bool)
 		}
 	}()
 
-	db := client.Database(dbName)
 	if !wetRun {
 		fmt.Println("dry run: nothing is written")
 	}
-
-	fields, err := migrateGeometrySchemas(ctx, db.Collection("schema"), wetRun)
+	sum, err := runGeometryUnification(ctx, client.Database(dbName), wetRun)
 	if err != nil {
-		return fmt.Errorf("schema migration failed: %w", err)
+		return err
 	}
-	if err := migrateGeometryItems(ctx, db.Collection("item"), fields, wetRun); err != nil {
-		return fmt.Errorf("item migration failed: %w", err)
-	}
+	sum.print()
 	return nil
 }
 
+func runGeometryUnification(ctx context.Context, db *mongo.Database, wetRun bool) (*geometrySummary, error) {
+	sum := newGeometrySummary()
+	fields, err := migrateGeometrySchemas(ctx, db.Collection("schema"), sum, wetRun)
+	if err != nil {
+		return nil, fmt.Errorf("schema migration failed: %w", err)
+	}
+	if err := migrateGeometryItems(ctx, db.Collection("item"), fields, sum, wetRun); err != nil {
+		return nil, fmt.Errorf("item migration failed: %w", err)
+	}
+	return sum, nil
+}
+
 type geometrySchemaDocument struct {
-	ObjectID primitive.ObjectID `bson:"_id"`
-	ID       string             `bson:"id"`
-	Fields   []struct {
+	ObjectID  primitive.ObjectID `bson:"_id"`
+	ID        string             `bson:"id"`
+	Workspace string             `bson:"workspace"`
+	Project   string             `bson:"project"`
+	Fields    []struct {
 		ID           string                  `bson:"id"`
 		Key          string                  `bson:"key"`
 		Unique       bool                    `bson:"unique"`
@@ -78,7 +89,7 @@ type geometryField struct {
 }
 
 // migrateGeometrySchemas converts the fields and their default values, and returns the geometry fields by ID.
-func migrateGeometrySchemas(ctx context.Context, col *mongo.Collection, wetRun bool) (map[string]geometryField, error) {
+func migrateGeometrySchemas(ctx context.Context, col *mongo.Collection, sum *geometrySummary, wetRun bool) (map[string]geometryField, error) {
 	fmt.Println("=== Schemas ===")
 
 	cursor, err := col.Find(ctx, bson.M{"fields.typeproperty.type": bson.M{"$in": geometryTypes}})
@@ -108,6 +119,7 @@ func migrateGeometrySchemas(ctx context.Context, col *mongo.Collection, wetRun b
 				fmt.Printf("schema %s: field %s (%s) is converted from %s\n", s.ID, f.ID, f.Key, f.TypeProperty.Type)
 				set[fmt.Sprintf("fields.%d.typeproperty", i)] = bson.D{{Key: "type", Value: string(value.TypeGeometry)}}
 				converted++
+				sum.addField(f.TypeProperty.Type, s.Project, s.Workspace)
 			}
 
 			if f.DefaultValue == nil {
@@ -115,6 +127,7 @@ func migrateGeometrySchemas(ctx context.Context, col *mongo.Collection, wetRun b
 			}
 			res := convertGeometryValue(*f.DefaultValue)
 			res.report(fmt.Sprintf("schema %s: default value of field %s (%s)", s.ID, f.ID, f.Key))
+			sum.defaults.add(res)
 			if res.changed {
 				set[fmt.Sprintf("fields.%d.defaultvalue", i)] = res.doc
 			}
@@ -151,7 +164,7 @@ type geometryItemDocument struct {
 }
 
 // migrateGeometryItems converts the values of every item version and reports duplicates in the latest versions of unique fields.
-func migrateGeometryItems(ctx context.Context, col *mongo.Collection, fields map[string]geometryField, wetRun bool) error {
+func migrateGeometryItems(ctx context.Context, col *mongo.Collection, fields map[string]geometryField, sum *geometrySummary, wetRun bool) error {
 	fmt.Println("=== Items ===")
 
 	cursor, err := col.Find(ctx, bson.M{"fields.v.t": bson.M{"$in": geometryTypes}}, options.Find().SetBatchSize(1000))
@@ -181,6 +194,7 @@ func migrateGeometryItems(ctx context.Context, col *mongo.Collection, fields map
 			if latest {
 				// older versions are converted too, but only the latest version is reported
 				res.report(fmt.Sprintf("item %s: field %s", it.ID, f.F))
+				sum.latest.add(res)
 				if fields[f.F].unique && res.key != "" {
 					k := [3]string{it.ModelID, f.F, res.key}
 					uniqueValues[k] = append(uniqueValues[k], it.ID)
@@ -188,6 +202,7 @@ func migrateGeometryItems(ctx context.Context, col *mongo.Collection, fields map
 			}
 			if res.changed {
 				set[fmt.Sprintf("fields.%d.v", i)] = res.doc
+				sum.itemValues++
 			}
 		}
 
@@ -214,12 +229,14 @@ func migrateGeometryItems(ctx context.Context, col *mongo.Collection, fields map
 		}
 	}
 	fmt.Printf("%d item documents (all versions) to update\n", updated)
+	sum.itemDocuments = updated
 
-	reportGeometryDuplicates(uniqueValues, fields)
+	sum.duplicates = reportGeometryDuplicates(uniqueValues, fields)
 	return nil
 }
 
-func reportGeometryDuplicates(uniqueValues map[[3]string][]string, fields map[string]geometryField) {
+// reportGeometryDuplicates prints the duplicate values in unique fields and returns how many there are.
+func reportGeometryDuplicates(uniqueValues map[[3]string][]string, fields map[string]geometryField) int {
 	keys := make([][3]string, 0)
 	for k, items := range uniqueValues {
 		if len(items) > 1 {
@@ -234,6 +251,7 @@ func reportGeometryDuplicates(uniqueValues map[[3]string][]string, fields map[st
 		fmt.Printf("duplicate: model %s, field %s (%s) of schema %s: items %v have the same value %s\n", k[0], k[1], f.key, f.schema, uniqueValues[k], k[2])
 	}
 	fmt.Printf("%d duplicate values in unique fields\n", len(keys))
+	return len(keys)
 }
 
 type geometryValueResult struct {
@@ -348,4 +366,92 @@ func (r geometryValueResult) report(where string) {
 	for _, err := range r.invalid {
 		fmt.Printf("%s: invalid value: %v\n", where, err)
 	}
+}
+
+// geometrySummary holds the totals of a run, to share without the per-value log.
+type geometrySummary struct {
+	// fields are the numbers of fields to convert by their old type
+	fields     map[string]int
+	projects   map[string]struct{}
+	workspaces map[string]struct{}
+	// itemValues and itemDocuments count the item field values and documents to update, in every version
+	itemValues    int
+	itemDocuments int
+	// latest and defaults count the problems in the latest item versions and in the default values
+	latest     geometryValueCounts
+	defaults   geometryValueCounts
+	duplicates int
+}
+
+type geometryValueCounts struct {
+	// values are the field values checked
+	values int
+	// removed is the number of values that are not GeoJSON objects and are removed
+	removed int
+	// stripped is the number of field values with members removed, and members counts them by member
+	stripped int
+	members  map[string]int
+	// invalid is the number of field values that do not pass the Geometry validation and are kept
+	invalid int
+}
+
+func newGeometrySummary() *geometrySummary {
+	return &geometrySummary{
+		fields:     map[string]int{},
+		projects:   map[string]struct{}{},
+		workspaces: map[string]struct{}{},
+		latest:     geometryValueCounts{members: map[string]int{}},
+		defaults:   geometryValueCounts{members: map[string]int{}},
+	}
+}
+
+func (s *geometrySummary) addField(oldType, project, workspace string) {
+	s.fields[oldType]++
+	s.projects[project] = struct{}{}
+	s.workspaces[workspace] = struct{}{}
+}
+
+func (c *geometryValueCounts) add(r geometryValueResult) {
+	c.values++
+	c.removed += r.dropped
+	if len(r.removed) > 0 {
+		c.stripped++
+	}
+	for _, p := range r.removed {
+		// the member is the last part of the path, such as "properties" in "[0].geometries[1].properties"
+		c.members[p[strings.LastIndex(p, ".")+1:]]++
+	}
+	if len(r.invalid) > 0 {
+		c.invalid++
+	}
+}
+
+func (s *geometrySummary) print() {
+	fmt.Println("=== Summary ===")
+	fmt.Printf("Geometry Object fields to convert: %d\n", s.fields[geometryObjectType])
+	fmt.Printf("Geometry Editor fields to convert: %d\n", s.fields[geometryEditorType])
+	fmt.Printf("in %d projects and %d workspaces\n", len(s.projects), len(s.workspaces))
+	fmt.Printf("item field values to update: %d in %d item documents (all versions)\n", s.itemValues, s.itemDocuments)
+	s.latest.print("latest item versions")
+	s.defaults.print("default values")
+	fmt.Printf("duplicate values in unique fields (latest item versions): %d\n", s.duplicates)
+	fmt.Println("affected workspaces (to check which have integrations installed):")
+	for _, w := range slices.Sorted(maps.Keys(s.workspaces)) {
+		fmt.Println(w)
+	}
+}
+
+func (c geometryValueCounts) print(where string) {
+	fmt.Printf("%s: %d field values checked\n", where, c.values)
+	fmt.Printf("  values removed because they are not GeoJSON objects: %d\n", c.removed)
+	members := ""
+	if len(c.members) > 0 {
+		counts := make([]string, 0, len(c.members))
+		for _, m := range slices.Sorted(maps.Keys(c.members)) {
+			counts = append(counts, fmt.Sprintf("%s: %d", m, c.members[m]))
+		}
+		members = " (" + strings.Join(counts, ", ") + ")"
+	}
+	fmt.Printf("  field values with members removed: %d%s\n", c.stripped, members)
+	fmt.Printf("  invalid field values kept: %d\n", c.invalid)
 }

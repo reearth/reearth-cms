@@ -68,9 +68,9 @@ func TestGeometryUnification(t *testing.T) {
 		item(i1ID, bson.A{},
 			bson.M{"f": objID, "v": bson.M{"t": "geometryObject", "v": bson.A{point}}},
 		),
-		// item 2 has the same value in the unique field, with another key order and number formatting
+		// item 2 has the same value in the unique field, with another key order, number formatting and a member a geometry must not have
 		item(i2ID, bson.A{"latest"},
-			bson.M{"f": objID, "v": bson.M{"t": "geometryObject", "v": bson.A{`{"coordinates":[139.70,35.6],"type":"Point"}`}}},
+			bson.M{"f": objID, "v": bson.M{"t": "geometryObject", "v": bson.A{`{"coordinates":[139.70,35.6],"type":"Point","properties":{"name":"a"}}`}}},
 		),
 		// item 3 has a value that is not a GeoJSON object
 		item(i3ID, bson.A{"latest"},
@@ -84,6 +84,24 @@ func TestGeometryUnification(t *testing.T) {
 	n, err := db.Collection("item").CountDocuments(ctx, bson.M{"fields.v.t": "geometryObject"})
 	require.NoError(t, err)
 	assert.Equal(t, int64(4), n)
+
+	// the summary of a dry run
+	sum, err := runGeometryUnification(ctx, db, false)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]int{"geometryObject": 1, "geometryEditor": 1}, sum.fields)
+	assert.Equal(t, map[string]struct{}{pID: {}}, sum.projects)
+	assert.Equal(t, map[string]struct{}{wID: {}}, sum.workspaces)
+	assert.Equal(t, 6, sum.itemValues, "every changed value of every version")
+	assert.Equal(t, 4, sum.itemDocuments)
+	assert.Equal(t, geometryValueCounts{
+		values:   5,
+		removed:  1,
+		stripped: 1,
+		members:  map[string]int{"properties": 1},
+		invalid:  1,
+	}, sum.latest, "only the latest versions are counted")
+	assert.Equal(t, geometryValueCounts{values: 2, members: map[string]int{}}, sum.defaults)
+	assert.Equal(t, 0, sum.duplicates)
 
 	require.NoError(t, GeometryUnification(ctx, os.Getenv("REEARTH_CMS_DB"), db.Name(), true))
 

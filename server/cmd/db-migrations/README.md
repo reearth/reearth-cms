@@ -57,6 +57,20 @@ Nothing is rejected. The run reports, for the latest item versions and the defau
 - the members removed from each value, and invalid bboxes,
 - duplicate values in unique fields (they are kept).
 
+Values are converted in every item version, but these problems are only reported for the latest versions, which are what users see and the APIs return.
+
+The run ends with a summary of the totals, to share without the per-value log: the fields to convert by type, the projects and workspaces they are in, the item values and documents to update, the counts of each problem above (and which members were removed), and the IDs of the affected workspaces.
+
+Workspaces are stored in the account database, so whether the affected workspaces have integrations installed is a separate read-only query there. With the IDs from the summary:
+
+```js
+// mongosh, on the account database (REEARTH_CMS_DB_ACCOUNT, "reearth_account" by default)
+db.workspace.countDocuments({
+  id: { $in: ["<workspace id>", "<workspace id>"] },
+  integrations: { $exists: true, $ne: {} },
+})
+```
+
 Run it before deploying the server version that removes the Geometry Object and Geometry Editor fields, and again after the deploy to convert anything saved in between (it is safe to run again):
 
 1. dry run, and check the report
