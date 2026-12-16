@@ -16,28 +16,27 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
 	p := project.New().NewID().Workspace(wid).MustBuild()
 	op := &usecase.Operator{
 		OwningProjects: []id.ProjectID{p.ID()},
-		AcOperator: &accountusecase.Operator{
-			User: accountdomain.NewUserID().Ref(),
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
 		},
 	}
 
 	op1 := &usecase.Operator{
 		ReadableProjects: []id.ProjectID{p.ID()},
-		AcOperator: &accountusecase.Operator{
-			User: accountdomain.NewUserID().Ref(),
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
 		},
 	}
 
@@ -191,7 +190,7 @@ func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
 			t.Parallel()
 			ctx := context.Background()
 			db := memory.New()
-			u := NewSchema(db, nil)
+			u := NewSchema(db, withAccounts(nil))
 			for _, m := range tt.seeds.model {
 				assert.NoError(t, db.Model.Save(ctx, m.Clone()))
 			}
@@ -216,8 +215,189 @@ func TestModel_UpdateWithNewSchemaFields(t *testing.T) {
 	}
 }
 
+func TestSchema_UpdateField(t *testing.T) {
+	wid := id.NewWorkspaceID()
+	p := project.New().NewID().Workspace(wid).MustBuild()
+	op := &usecase.Operator{
+		OwningProjects: []id.ProjectID{p.ID()},
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
+		},
+	}
+
+	mId := id.NewModelID()
+	sId := id.NewSchemaID()
+	fText := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("text")).MustBuild()
+	fRef := schema.NewField(schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()).NewID().Key(id.NewKey("ref")).MustBuild()
+	fGroup := schema.NewField(schema.NewGroup(id.NewGroupID()).TypeProperty()).NewID().Key(id.NewKey("group")).MustBuild()
+	s1 := schema.New().ID(sId).Workspace(wid).Project(p.ID()).Fields([]*schema.Field{fText, fRef, fGroup}).MustBuild()
+
+	tests := []struct {
+		name    string
+		param   interfaces.UpdateFieldParam
+		wantErr error
+	}{
+		{
+			name: "reference field without type property",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fRef.ID(),
+				Required: new(true),
+			},
+		},
+		{
+			name: "group field without type property",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fGroup.ID(),
+				Required: new(true),
+			},
+		},
+		{
+			name: "reference field with a type property of another type",
+			param: interfaces.UpdateFieldParam{
+				ModelID:      &mId,
+				SchemaID:     sId,
+				FieldID:      fRef.ID(),
+				TypeProperty: schema.NewText(nil).TypeProperty(),
+			},
+			wantErr: interfaces.ErrInvalidTypeProperty,
+		},
+		{
+			name: "group field with a type property of another type",
+			param: interfaces.UpdateFieldParam{
+				ModelID:      &mId,
+				SchemaID:     sId,
+				FieldID:      fGroup.ID(),
+				TypeProperty: schema.NewText(nil).TypeProperty(),
+			},
+			wantErr: interfaces.ErrInvalidTypeProperty,
+		},
+		{
+			name: "reference field set to multiple",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fRef.ID(),
+				Multiple: new(true),
+			},
+			wantErr: interfaces.ErrMultipleReference,
+		},
+		{
+			name: "reference field set to not multiple",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fRef.ID(),
+				Multiple: new(false),
+			},
+		},
+		{
+			name: "key already used in the schema",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fText.ID(),
+				Key:      new("ref"),
+			},
+			wantErr: id.ErrDuplicatedKey,
+		},
+		{
+			name: "field's own key",
+			param: interfaces.UpdateFieldParam{
+				ModelID:  &mId,
+				SchemaID: sId,
+				FieldID:  fText.ID(),
+				Key:      new("text"),
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			db := memory.New()
+			u := NewSchema(db, nil)
+			require.NoError(t, db.Project.Save(ctx, p.Clone()))
+			require.NoError(t, db.Schema.Save(ctx, s1.Clone()))
+
+			got, err := u.UpdateField(ctx, tt.param, op)
+
+			if tt.wantErr != nil {
+				assert.Equal(t, tt.wantErr, err)
+				assert.Nil(t, got)
+				return
+			}
+			assert.NoError(t, err)
+			if assert.NotNil(t, got) && tt.param.Required != nil {
+				assert.Equal(t, *tt.param.Required, got.Required())
+			}
+		})
+	}
+}
+
+func TestSchema_CreateFields(t *testing.T) {
+	wid := id.NewWorkspaceID()
+	p := project.New().NewID().Workspace(wid).MustBuild()
+	op := &usecase.Operator{
+		OwningProjects: []id.ProjectID{p.ID()},
+		AcOperator: &usecase.AccountOperator{
+			User: id.NewUserID().Ref(),
+		},
+	}
+
+	mId := id.NewModelID()
+	sId := id.NewSchemaID()
+	s1 := schema.New().ID(sId).Workspace(wid).Project(p.ID()).MustBuild()
+	refTP := schema.NewReference(id.NewModelID(), id.NewSchemaID(), nil, nil).TypeProperty()
+
+	tests := []struct {
+		name    string
+		params  []interfaces.CreateFieldParam
+		wantErr error
+	}{
+		{
+			name: "reference field not multiple",
+			params: []interfaces.CreateFieldParam{
+				{ModelID: &mId, SchemaID: sId, Type: value.TypeReference, Key: "ref", TypeProperty: refTP},
+			},
+		},
+		{
+			name: "reference field multiple",
+			params: []interfaces.CreateFieldParam{
+				{ModelID: &mId, SchemaID: sId, Type: value.TypeReference, Key: "ref", Multiple: true, TypeProperty: refTP},
+			},
+			wantErr: interfaces.ErrMultipleReference,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			db := memory.New()
+			u := NewSchema(db, nil)
+			require.NoError(t, db.Project.Save(ctx, p.Clone()))
+			require.NoError(t, db.Schema.Save(ctx, s1.Clone()))
+
+			got, err := u.CreateFields(ctx, sId, tt.params, op)
+
+			if tt.wantErr != nil {
+				assert.Equal(t, tt.wantErr, err)
+				assert.Nil(t, got)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Len(t, got, 1)
+		})
+	}
+}
+
 func TestAsset_GuessSchemaFields(t *testing.T) {
-	uid := accountdomain.NewUserID()
+	uid := id.NewUserID()
 
 	ws := workspace.New().NewID().MustBuild()
 	proj1 := project.New().NewID().Workspace(ws.ID()).MustBuild()
@@ -278,9 +458,9 @@ func TestAsset_GuessSchemaFields(t *testing.T) {
 		Size(uint64(len(fileContent2))).
 		Build()
 
-	acop := &accountusecase.Operator{
+	acop := &usecase.AccountOperator{
 		User:             &uid,
-		OwningWorkspaces: []accountdomain.WorkspaceID{ws.ID()},
+		OwningWorkspaces: []id.WorkspaceID{ws.ID()},
 	}
 	op := &usecase.Operator{
 		AcOperator:     acop,
@@ -402,7 +582,7 @@ func TestAsset_GuessSchemaFields(t *testing.T) {
 			args: args{
 				assetID: a1.ID(),
 				op: &usecase.Operator{
-					AcOperator: &accountusecase.Operator{},
+					AcOperator: &usecase.AccountOperator{},
 				},
 			},
 			want:    &interfaces.GuessSchemaFieldsData{},

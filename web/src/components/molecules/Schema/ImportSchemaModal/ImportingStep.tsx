@@ -23,13 +23,10 @@ const ImportingStep: React.FC<Props> = ({
 }) => {
   const t = useT();
   const [progress, setProgress] = useState(0);
+  const isCompleted = !fieldsCreationLoading && !fieldsCreationError;
 
   useEffect(() => {
-    if (!fieldsCreationLoading && !fieldsCreationError) {
-      setProgress(100);
-      return;
-    }
-    if (fieldsCreationError) return;
+    if (!fieldsCreationLoading || fieldsCreationError) return;
 
     const interval = setInterval(() => {
       setProgress(prev => {
@@ -69,7 +66,7 @@ const ImportingStep: React.FC<Props> = ({
     <Container>
       <Progress
         type="circle"
-        percent={progress}
+        percent={isCompleted ? 100 : progress}
         status={fieldsCreationError ? "exception" : undefined}
       />
       <StatusText>{statusMessage}</StatusText>

@@ -1127,6 +1127,7 @@ type ProjectFilterParams struct {
 
 // ProjectCreateJSONBody defines body for ProjectCreate for application/json ContentType.
 type ProjectCreateJSONBody struct {
+	// Alias If omitted or empty, the server generates `p-{projectId}`.
 	Alias        *string               `json:"alias,omitempty"`
 	Description  *string               `json:"description,omitempty"`
 	License      *string               `json:"license,omitempty"`
@@ -1517,10 +1518,9 @@ type FieldCreateJSONBody struct {
 
 // FieldUpdateJSONBody defines body for FieldUpdate for application/json ContentType.
 type FieldUpdateJSONBody struct {
-	Key      *string    `json:"key,omitempty"`
-	Multiple *bool      `json:"multiple,omitempty"`
-	Required *bool      `json:"required,omitempty"`
-	Type     *ValueType `json:"type,omitempty"`
+	Key      *string `json:"key,omitempty"`
+	Multiple *bool   `json:"multiple,omitempty"`
+	Required *bool   `json:"required,omitempty"`
 }
 
 // ProjectCreateJSONRequestBody defines body for ProjectCreate for application/json ContentType.

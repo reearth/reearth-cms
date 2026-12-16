@@ -3,17 +3,17 @@ package thread
 import (
 	"slices"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
 
 type List []*Thread
 
-func (l List) Workspaces() accountdomain.WorkspaceIDList {
-	return lo.Uniq(lo.FilterMap(l, func(th *Thread, _ int) (accountdomain.WorkspaceID, bool) {
+func (l List) Workspaces() id.WorkspaceIDList {
+	return lo.Uniq(lo.FilterMap(l, func(th *Thread, _ int) (id.WorkspaceID, bool) {
 		if th == nil {
-			return accountdomain.WorkspaceID{}, false
+			return id.WorkspaceID{}, false
 		}
 		return th.Workspace(), true
 	}))

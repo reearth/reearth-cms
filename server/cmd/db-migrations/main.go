@@ -19,6 +19,7 @@ var commands = map[string]command{
 	"drop-event-collection": DropEventCollection,
 	"metadata-item-threads": MetadataItemThreads,
 	"geometry-unification":  GeometryUnification,
+	"project-alias":         ProjectAlias,
 }
 
 func main() {

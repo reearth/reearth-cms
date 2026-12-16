@@ -1,8 +1,7 @@
 import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
+import { isCI } from "@reearth-cms/e2e/config/config";
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
 import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
-
-const isCI = !!process.env.CI;
 
 test.beforeEach(async ({ reearth, projectPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });

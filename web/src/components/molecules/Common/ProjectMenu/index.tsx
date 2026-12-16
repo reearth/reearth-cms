@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { ItemType } from "antd/es/menu/interface";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import Icon from "@reearth-cms/components/atoms/Icon";
 import type { MenuInfo } from "@reearth-cms/components/atoms/Menu";
@@ -25,11 +25,10 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
   ];
   const [selected, changeSelected] = useState([defaultSelectedKey ?? "models"]);
 
-  useEffect(() => {
-    if (defaultSelectedKey && defaultSelectedKey !== selected[0]) {
-      changeSelected([defaultSelectedKey]);
-    }
-  }, [selected, defaultSelectedKey]);
+  // Keep the selection in sync with the route-driven key (adjust state during render)
+  if (defaultSelectedKey && defaultSelectedKey !== selected[0]) {
+    changeSelected([defaultSelectedKey]);
+  }
 
   const items: ItemType[] = [
     {

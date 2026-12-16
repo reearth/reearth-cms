@@ -28,10 +28,9 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -39,10 +38,10 @@ import (
 
 var (
 	secret  = "secret_1234567890"
-	wId0    = accountdomain.NewWorkspaceID()
-	wId1    = accountdomain.NewWorkspaceID()
-	uId     = accountdomain.NewUserID()
-	uId_2   = accountdomain.NewUserID()
+	wId0    = id.NewWorkspaceID()
+	wId1    = id.NewWorkspaceID()
+	uId     = id.NewUserID()
+	uId_2   = id.NewUserID()
 	iId     = id.NewIntegrationID()
 	mId0    = id.NewModelID()
 	mId1    = id.NewModelID()
@@ -127,16 +126,13 @@ var (
 func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) error {
 	defer util.MockNow(now)()
 
-	metadata := user.NewMetadata()
-
 	// region user & integration & workspace & project
 	u := user.New().ID(uId).
 		Name("e2e").
 		Email("e2e@e2e.com").
 		Workspace(wId0).
-		Metadata(metadata).
 		MustBuild()
-	if err := r.User.Save(ctx, u); err != nil {
+	if err := accounts(g).SaveUsers(ctx, u); err != nil {
 		return err
 	}
 
@@ -144,9 +140,8 @@ func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) er
 		Name("e2e2").
 		Email("e2e2@e2e.com").
 		Workspace(wId1).
-		Metadata(user.NewMetadata()).
 		MustBuild()
-	if err := r.User.Save(ctx, u2); err != nil {
+	if err := accounts(g).SaveUsers(ctx, u2); err != nil {
 		return err
 	}
 
@@ -156,27 +151,25 @@ func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) er
 		Description("i1 desc").
 		LogoUrl(lo.Must(url.Parse("https://test.com"))).
 		Token(secret).
-		Developer(accountdomain.NewUserID()).
+		Developer(id.NewUserID()).
 		MustBuild()
 	if err := r.Integration.Save(ctx, i); err != nil {
 		return err
 	}
 
-	iid, err := accountdomain.IntegrationIDFrom(i.ID().String())
+	iid, err := id.IntegrationIDFrom(i.ID().String())
 	if err != nil {
 		return err
 	}
 
-	wMetadata := workspace.NewMetadata()
 	w := workspace.New().
 		ID(wId0).
 		Name("e2e").
 		Personal(false).
-		Members(map[accountdomain.UserID]workspace.Member{uId: {Role: workspace.RoleOwner, InvitedBy: u.ID()}}).
-		Integrations(map[workspace.IntegrationID]workspace.Member{iid: {Role: workspace.RoleOwner, InvitedBy: u.ID()}}).
-		Metadata(wMetadata).
+		Users(map[id.UserID]workspace.UserMember{uId: {Role: workspace.RoleOwner}}).
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{iid: {Role: workspace.RoleOwner, InvitedBy: u.ID(), Active: true}}).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w); err != nil {
 		return err
 	}
 
@@ -184,10 +177,9 @@ func baseSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) er
 		ID(wId1).
 		Name("e2e").
 		Personal(false).
-		Members(map[accountdomain.UserID]workspace.Member{uId_2: {Role: workspace.RoleOwner, InvitedBy: u2.ID()}}).
-		Metadata(workspace.NewMetadata()).
+		Users(map[id.UserID]workspace.UserMember{uId_2: {Role: workspace.RoleOwner}}).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w2); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w2); err != nil {
 		return err
 	}
 
@@ -2565,4 +2557,128 @@ func TestIntegrationItemFilterPostAPI(t *testing.T) {
 func iAPIItemFilterPost(e *httpexpect.Expect, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey any) *httpexpect.Request {
 	endpoint := "/api/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/filter"
 	return e.POST(endpoint, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey)
+}
+
+var (
+	tagMId     = id.NewModelID()
+	tagSId     = id.NewSchemaID()
+	tagMSId    = id.NewSchemaID()
+	tagTextFId = id.NewFieldID()
+	tagFId     = id.NewFieldID()
+	tagsFId    = id.NewFieldID()
+	tagKey     = id.NewKey("m-tag")
+	tagsKey    = id.NewKey("m-tags")
+	tagA       = schema.NewTag("tag-a", schema.TagColorVolcano)
+	tagB       = schema.NewTag("タグB", schema.TagColorOrange)
+)
+
+// baseSeederWithTagFields adds a model whose metadata schema has a single and a multiple tag field.
+func baseSeederWithTagFields(ctx context.Context, r *repo.Container, gr *gateway.Container) error {
+	if err := baseSeeder(ctx, r, gr); err != nil {
+		return err
+	}
+
+	text := schema.NewField(schema.NewText(nil).TypeProperty()).ID(tagTextFId).Key(id.NewKey("tag-model-text")).MustBuild()
+	s := schema.New().ID(tagSId).Workspace(wId0).Project(pid).Fields([]*schema.Field{text}).MustBuild()
+	if err := r.Schema.Save(ctx, s); err != nil {
+		return err
+	}
+
+	tf := lo.Must(schema.NewFieldTag(schema.TagList{tagA, tagB}))
+	tag := schema.NewField(tf.TypeProperty()).ID(tagFId).Key(tagKey).MustBuild()
+	tags := schema.NewField(tf.TypeProperty()).ID(tagsFId).Key(tagsKey).Multiple(true).MustBuild()
+	ms := schema.New().ID(tagMSId).Workspace(wId0).Project(pid).Fields([]*schema.Field{tag, tags}).MustBuild()
+	if err := r.Schema.Save(ctx, ms); err != nil {
+		return err
+	}
+
+	m := model.New().
+		ID(tagMId).
+		Name("tag model").
+		Key(id.NewKey("tag-model")).
+		Project(pid).
+		Schema(s.ID()).
+		Metadata(ms.ID().Ref()).
+		Order(10).
+		MustBuild()
+	return r.Model.Save(ctx, m)
+}
+
+// tagJSON is how the integration API returns a tag field value.
+func tagJSON(t *schema.Tag) map[string]any {
+	return map[string]any{"id": t.ID().String(), "name": t.Name(), "color": string(t.Color())}
+}
+
+// Tag values are sent as tag names. Malformed values must return a field validation error, not panic.
+func TestIntegrationItemAPITagFields(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeederWithTagFields)
+
+	create := func(metadataFields ...any) *httpexpect.Response {
+		return iAPIItemCreate(e, wId0, pid, tagMId).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"fields":         []any{map[string]any{"key": "tag-model-text", "value": "v"}},
+				"metadataFields": metadataFields,
+			}).
+			Expect()
+	}
+	assertFieldError := func(res *httpexpect.Response, field, code string) {
+		details := res.Status(http.StatusBadRequest).JSON().Object().Value("details").Array()
+		details.Length().IsEqual(1)
+		details.Value(0).Object().Value("field").IsEqual(field)
+		details.Value(0).Object().Value("code").IsEqual(code)
+	}
+
+	t.Run("create with tag names", func(t *testing.T) {
+		create(
+			map[string]any{"key": tagKey.String(), "value": "タグB"},
+			map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", "タグB"}},
+		).
+			Status(http.StatusOK).
+			JSON().Object().
+			Value("metadataFields").
+			IsEqual([]any{
+				map[string]any{"id": tagFId.String(), "type": "tag", "value": tagJSON(tagB), "key": tagKey.String()},
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagA), tagJSON(tagB)}, "key": tagsKey.String()},
+			})
+	})
+
+	t.Run("update a multiple tag field with tag names", func(t *testing.T) {
+		itemID := create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a"}}).
+			Status(http.StatusOK).
+			JSON().Object().Value("id").String().Raw()
+
+		iAPIItemUpdate(e, wId0, pid, tagMId, itemID).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"metadataFields": []any{map[string]any{"key": tagsKey.String(), "value": []any{"タグB", "tag-a"}}},
+			}).
+			Expect().
+			Status(http.StatusOK).
+			JSON().Object().
+			Value("metadataFields").
+			IsEqual([]any{
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagB), tagJSON(tagA)}, "key": tagsKey.String()},
+			})
+	})
+
+	t.Run("unknown tag name in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": "unknown"}), tagKey.String(), "CONSTRAINT_VIOLATION")
+	})
+
+	t.Run("unknown tag name in a multiple tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", "unknown"}}), tagsKey.String()+"[1]", "CONSTRAINT_VIOLATION")
+	})
+
+	t.Run("object value in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": map[string]any{"name": "tag-a"}}), tagKey.String(), "TYPE_MISMATCH")
+	})
+
+	t.Run("object in a multiple tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", map[string]any{}}}), tagsKey.String()+"[1]", "TYPE_MISMATCH")
+	})
+
+	t.Run("list in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": []any{"tag-a"}}), tagKey.String(), "TYPE_MISMATCH")
+	})
 }

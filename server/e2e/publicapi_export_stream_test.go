@@ -19,8 +19,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -43,13 +42,13 @@ var (
 	pStreamItemIDs []string
 )
 
-func publicAPIStreamSeeder(ctx context.Context, r *repo.Container, _ *gateway.Container) error {
-	uid := accountdomain.NewUserID()
-	wid := accountdomain.NewWorkspaceID()
-	w := workspace.New().ID(wid).Name("Stream Workspace").Alias(pStreamWAlias).Members(map[accountdomain.UserID]workspace.Member{
-		uid: {Role: workspace.RoleOwner, InvitedBy: uid},
+func publicAPIStreamSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) error {
+	uid := id.NewUserID()
+	wid := id.NewWorkspaceID()
+	w := workspace.New().ID(wid).Name("Stream Workspace").Alias(pStreamWAlias).Users(map[workspace.UserID]workspace.UserMember{
+		uid: {Role: workspace.RoleOwner},
 	}).MustBuild()
-	if err := r.Workspace.Save(ctx, w); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w); err != nil {
 		return err
 	}
 

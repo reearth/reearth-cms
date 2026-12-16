@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 
+	"github.com/reearth/reearth-cms/server/pkg/id"
+
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/pkg/model"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
 )
 
@@ -28,16 +29,15 @@ type WPContext struct {
 	Model     *model.Model
 }
 
-func (s *Server) loadWPContext(ctx context.Context, wAlias accountdomain.WorkspaceIDOrAlias, pAlias project.IDOrAlias, mKey *model.IDOrKey) (*WPContext, error) {
+func (s *Server) loadWPContext(ctx context.Context, wAlias id.WorkspaceIDOrAlias, pAlias project.IDOrAlias, mKey *model.IDOrKey) (*WPContext, error) {
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
-	ar := adapter.AcRepos(ctx)
 
-	if uc == nil || ar == nil {
-		return nil, rerror.ErrInternalBy(errors.New("usecase or repository not found in context"))
+	if uc == nil {
+		return nil, rerror.ErrInternalBy(errors.New("usecase not found in context"))
 	}
 
-	w, err := ar.Workspace.FindByIDOrAlias(ctx, wAlias)
+	w, err := uc.Workspace.FindByIDOrAlias(ctx, workspace.IDOrAlias(wAlias))
 	if err != nil {
 		return nil, err
 	}

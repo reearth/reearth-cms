@@ -247,6 +247,7 @@ export default {
   "each defaultValue item should be greater than minimum": "",
   "each defaultValue item should be less than maximum": "",
   "each defaultValue item should be less than maxLength": "",
+  "Early access": "",
   "Edit": "",
   "Edit geometry": "",
   "Editable on the map": "",

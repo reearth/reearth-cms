@@ -35,6 +35,9 @@ export type DropdownFilterType = {
   id: string;
   multiple: boolean;
   required: boolean;
+  // Position of the condition in the view's filter this dropdown was built from. Unset for a filter
+  // added in the toolbar that has not been applied yet.
+  conditionIndex?: number;
 };
 
 export type Operator =

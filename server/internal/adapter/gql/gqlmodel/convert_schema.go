@@ -265,7 +265,6 @@ func valueString(dv *value.Multiple, multiple bool) any {
 }
 
 var ErrInvalidTypeProperty = rerror.NewE(i18n.T("invalid type property"))
-var ErrMultipleReference = rerror.NewE(i18n.T("multiple reference is not supported"))
 var ErrEmptyOptions = rerror.NewE(i18n.T("Options could not be empty!"))
 
 func FromCorrespondingField(cf *CorrespondingFieldInput) *schema.CorrespondingField {
@@ -486,9 +485,6 @@ func FromSchemaTypeProperty(tp *SchemaFieldTypePropertyInput, t SchemaFieldType,
 		x := tp.Reference
 		if x == nil {
 			return nil, nil, ErrInvalidTypeProperty
-		}
-		if multiple {
-			return nil, nil, ErrMultipleReference
 		}
 		mId, err := ToID[id.Model](x.ModelID)
 		if err != nil {

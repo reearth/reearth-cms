@@ -13,8 +13,6 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountusecase/accountgateway"
-	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/log"
 	"google.golang.org/grpc"
 )
@@ -35,7 +33,7 @@ func Start(debug bool, version string) {
 	defer initTelemetry(ctx, conf.Otel1())()
 
 	// Init repositories
-	repos, gateways, acRepos, acGateways := InitReposAndGateways(ctx, conf)
+	repos, gateways := InitReposAndGateways(ctx, conf)
 
 	// Create health checker instance
 	healthChecker := NewHealthChecker(conf, version, gateways)
@@ -56,8 +54,6 @@ func Start(debug bool, version string) {
 		Version:       version,
 		Repos:         repos,
 		Gateways:      gateways,
-		AcRepos:       acRepos,
-		AcGateways:    acGateways,
 		HealthChecker: healthChecker,
 	}).Run(ctx)
 }
@@ -76,8 +72,6 @@ type ApplicationContext struct {
 	Version       string
 	Repos         *repo.Container
 	Gateways      *gateway.Container
-	AcRepos       *accountrepo.Container
-	AcGateways    *accountgateway.Container
 	HealthChecker *HealthChecker
 }
 

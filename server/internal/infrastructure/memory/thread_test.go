@@ -9,7 +9,6 @@ import (
 	repotest "github.com/reearth/reearth-cms/server/internal/usecase/repo/test"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -22,7 +21,7 @@ func TestThreadRepo(t *testing.T) {
 func TestThread_MemorySpecific_Errors(t *testing.T) {
 	ctx := context.Background()
 	wantErr := errors.New("test")
-	th := thread.New().NewID().Workspace(accountdomain.NewWorkspaceID()).MustBuild()
+	th := thread.New().NewID().Workspace(id.NewWorkspaceID()).MustBuild()
 
 	r := NewThread()
 	assert.NoError(t, r.Save(ctx, th))

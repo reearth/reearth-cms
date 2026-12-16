@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 )
 
 var (
@@ -78,7 +78,7 @@ func (b *Builder) Project(pid ProjectID) *Builder {
 	return b
 }
 
-func (b *Builder) User(uid accountdomain.UserID) *Builder {
+func (b *Builder) User(uid id.UserID) *Builder {
 	b.j.user = &uid
 	b.j.integration = nil
 	return b

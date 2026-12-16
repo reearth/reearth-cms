@@ -6,13 +6,12 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestToSchema(t *testing.T) {
-	wId := accountdomain.NewWorkspaceID()
+	wId := id.NewWorkspaceID()
 	pId := id.NewProjectID()
 	sId := schema.NewID()
 	fId := id.NewFieldID()

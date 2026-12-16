@@ -1,6 +1,6 @@
 package schema
 
-import "github.com/reearth/reearthx/account/accountdomain"
+import "github.com/reearth/reearth-cms/server/pkg/id"
 
 type Builder struct {
 	s *Schema
@@ -47,7 +47,7 @@ func (b *Builder) NewID() *Builder {
 	return b
 }
 
-func (b *Builder) Workspace(workspace accountdomain.WorkspaceID) *Builder {
+func (b *Builder) Workspace(workspace id.WorkspaceID) *Builder {
 	b.s.workspace = workspace.Clone()
 	return b
 }

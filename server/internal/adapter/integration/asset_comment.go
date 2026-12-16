@@ -19,7 +19,7 @@ func (s *Server) AssetCommentList(ctx context.Context, req AssetCommentListReque
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetCommentList404Response{}, err
@@ -33,6 +33,9 @@ func (s *Server) AssetCommentList(ctx context.Context, req AssetCommentListReque
 			return AssetCommentList404Response{}, err
 		}
 		return AssetCommentList400Response{}, err
+	}
+	if a.Project() != wp.Project.ID() {
+		return AssetCommentList404Response{}, rerror.ErrNotFound
 	}
 
 	threadID := a.Thread()
@@ -56,7 +59,7 @@ func (s *Server) AssetCommentCreate(ctx context.Context, req AssetCommentCreateR
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetCommentCreate404Response{}, err
@@ -70,6 +73,9 @@ func (s *Server) AssetCommentCreate(ctx context.Context, req AssetCommentCreateR
 			return AssetCommentCreate404Response{}, err
 		}
 		return AssetCommentCreate400Response{}, err
+	}
+	if a.Project() != wp.Project.ID() {
+		return AssetCommentCreate404Response{}, rerror.ErrNotFound
 	}
 
 	var comment *thread.Comment
@@ -111,7 +117,7 @@ func (s *Server) AssetCommentUpdate(ctx context.Context, req AssetCommentUpdateR
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetCommentUpdate404Response{}, err
@@ -125,6 +131,9 @@ func (s *Server) AssetCommentUpdate(ctx context.Context, req AssetCommentUpdateR
 			return AssetCommentUpdate404Response{}, err
 		}
 		return AssetCommentUpdate400Response{}, err
+	}
+	if a.Project() != wp.Project.ID() {
+		return AssetCommentUpdate404Response{}, rerror.ErrNotFound
 	}
 
 	threadID := a.Thread()
@@ -143,7 +152,7 @@ func (s *Server) AssetCommentDelete(ctx context.Context, req AssetCommentDeleteR
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
-	_, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
+	wp, err := s.loadWPContext(ctx, req.WorkspaceIdOrAlias, req.ProjectIdOrAlias, nil)
 	if err != nil {
 		if errors.Is(err, rerror.ErrNotFound) {
 			return AssetCommentDelete404Response{}, err
@@ -157,6 +166,9 @@ func (s *Server) AssetCommentDelete(ctx context.Context, req AssetCommentDeleteR
 			return AssetCommentDelete404Response{}, err
 		}
 		return AssetCommentDelete400Response{}, err
+	}
+	if a.Project() != wp.Project.ID() {
+		return AssetCommentDelete404Response{}, rerror.ErrNotFound
 	}
 
 	threadID := a.Thread()

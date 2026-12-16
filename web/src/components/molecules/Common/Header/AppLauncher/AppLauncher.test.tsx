@@ -18,6 +18,7 @@ describe("AppLauncher", () => {
       api: "/api",
       visualizerBaseUrl: "https://visualizer.example.com",
       dashboardBaseUrl: "https://dashboard.example.com",
+      flowBaseUrl: "https://flow.example.com",
     } as Config;
   });
 
@@ -53,6 +54,10 @@ describe("AppLauncher", () => {
       "href",
       "https://visualizer.example.com",
     );
+    expect(screen.getByTestId(DATA_TEST_ID.AppLauncher__Flow)).toHaveAttribute(
+      "href",
+      "https://flow.example.com",
+    );
     expect(screen.getByTestId(DATA_TEST_ID.AppLauncher__Home)).toHaveAttribute(
       "href",
       "https://dashboard.example.com/home",
@@ -83,6 +88,7 @@ describe("AppLauncher", () => {
     for (const testId of [
       DATA_TEST_ID.AppLauncher__Dashboard,
       DATA_TEST_ID.AppLauncher__Visualizer,
+      DATA_TEST_ID.AppLauncher__Flow,
       DATA_TEST_ID.AppLauncher__Home,
     ]) {
       const item = await screen.findByTestId(testId);
@@ -104,5 +110,16 @@ describe("AppLauncher", () => {
     await user.click(await screen.findByTestId(DATA_TEST_ID.AppLauncher__Cms));
 
     expect(onHomeNavigation).toHaveBeenCalledOnce();
+  });
+
+  test("marks Flow as early access", async () => {
+    await openLauncher();
+
+    expect(await screen.findByTestId(DATA_TEST_ID.AppLauncher__Flow)).toHaveTextContent(
+      "Early access",
+    );
+    expect(screen.getByTestId(DATA_TEST_ID.AppLauncher__Cms)).not.toHaveTextContent(
+      "Early access",
+    );
   });
 });

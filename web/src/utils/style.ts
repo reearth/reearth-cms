@@ -265,8 +265,14 @@ export abstract class CustomColor {
   public static readonly PRODUCT_LOGO_BG_VISUALIZER = "#fcf4f4";
   /** CMS logo plate background */
   public static readonly PRODUCT_LOGO_BG_CMS = "#fffce7";
+  /** Flow logo plate background */
+  public static readonly PRODUCT_LOGO_BG_FLOW = "#f4fcf5";
   /** Navara logo plate background */
   public static readonly PRODUCT_LOGO_BG_NAVARA = "#e8f4f7";
+  /** "Early access" tag background */
+  public static readonly EARLY_ACCESS_TAG_BG = "#d6ffe6";
+  /** "Early access" tag text */
+  public static readonly EARLY_ACCESS_TAG_TEXT = "#067533";
 }
 
 export abstract class AntdToken {
