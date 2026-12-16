@@ -6,7 +6,15 @@ on:
       cmd:
         description: "command to run. e.g: item-migration"
         required: true
-        type: string
+        type: choice
+        options:
+          - ref-field-schema
+          - item-migration
+          - project-visibility
+          - text-normalization
+          - drop-event-collection
+          - metadata-item-threads
+          - project-alias
       dry_run:
         default: true
         description: "whether to run in dry_run mode. default: true"
