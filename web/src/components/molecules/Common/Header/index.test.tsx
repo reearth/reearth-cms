@@ -147,19 +147,17 @@ describe("Header", () => {
   });
 
   describe("header actions", () => {
-    test("opens developer docs in a new tab and hides links without a URL", async () => {
+    test.each([
+      ["CMS User Guide", Constant.DOCUMENTATION.CMS_USER_GUIDE.en],
+      ["Developer Docs", Constant.DOCUMENTATION.DEVELOPER_DOCS.en],
+    ])("opens %s in a new tab", async (label, url) => {
       const open = vi.spyOn(window, "open").mockImplementation(() => null);
       const { user } = renderHeader();
 
       await user.click(screen.getByRole("button", { name: "Documentation" }));
-      await user.click(await screen.findByText("Developer Docs"));
+      await user.click(await screen.findByText(label));
 
-      expect(open).toHaveBeenCalledWith(
-        Constant.DOCUMENTATION.DEVELOPER_DOCS.en,
-        "_blank",
-        "noopener,noreferrer",
-      );
-      expect(screen.queryByText("CMS User Manual")).not.toBeInTheDocument();
+      expect(open).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
     });
 
     test("navigates to integrations and my integrations", async () => {
