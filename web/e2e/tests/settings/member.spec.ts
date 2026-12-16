@@ -16,7 +16,7 @@ test.afterEach(async ({ workspacePage }) => {
 });
 
 test("Searching current members has succeeded", async ({ memberPage }) => {
-  await memberPage.memberMenuItem.click();
+  await memberPage.openMembers();
   await expect(memberPage.cellByText("OWNER")).toBeVisible();
   await memberPage.searchInput.click();
   await memberPage.searchInput.fill("no member");

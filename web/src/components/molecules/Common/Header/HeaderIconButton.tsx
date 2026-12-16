@@ -14,12 +14,13 @@ type Props = {
   title: string;
   items?: MenuProps["items"];
   onClick?: () => void;
+  testId?: string;
 };
 
-const HeaderIconButton: React.FC<Props> = ({ icon, title, items, onClick }) => {
+const HeaderIconButton: React.FC<Props> = ({ icon, title, items, onClick, testId }) => {
   const button = (
     <Tooltip title={title}>
-      <IconButton type="button" aria-label={title} onClick={onClick}>
+      <IconButton type="button" aria-label={title} onClick={onClick} data-testid={testId}>
         <Icon icon={icon} size={16} />
       </IconButton>
     </Tooltip>

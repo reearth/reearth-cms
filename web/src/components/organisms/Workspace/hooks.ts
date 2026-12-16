@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { z } from "zod";
 
 import Notification from "@reearth-cms/components/atoms/Notification";
 import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
@@ -10,6 +9,8 @@ import type { SortBy } from "@reearth-cms/components/molecules/Workspace/types";
 import { fromGraphQLProject } from "@reearth-cms/components/organisms/DataConverters/project";
 import { fromGraphQLWorkspace } from "@reearth-cms/components/organisms/DataConverters/setting";
 import { useProjectCreate } from "@reearth-cms/components/organisms/Project/hooks/useProjectCreate";
+import { ProjectListSearchParams } from "@reearth-cms/components/organisms/Workspace/utils";
+import type { ProjectListParams } from "@reearth-cms/components/organisms/Workspace/utils";
 import type {
   Workspace as GQLWorkspace,
   Project as GQLProject,
@@ -19,26 +20,6 @@ import { GetMeDocument } from "@reearth-cms/gql/__generated__/user.generated";
 import { CreateWorkspaceDocument } from "@reearth-cms/gql/__generated__/workspace.generated";
 import { useT } from "@reearth-cms/i18n";
 import { useUserRights, useWorkspace } from "@reearth-cms/state";
-
-const INITIAL_PAGE = 1;
-const INITIAL_PAGE_SIZE = 10;
-// offset pagination is capped at 100 by the server
-const MAX_PAGE_SIZE = 100;
-const INITIAL_PAGE_SORT: SortBy = "updatedat";
-const INITIAL_SEARCH_TERM = "";
-
-// keys are the URL search param names; each field falls back on its own so one bad value
-// doesn't reset the others
-const ListParamsSchema = z.object({
-  keyword: z.string().catch(INITIAL_SEARCH_TERM),
-  sort: z.enum(["updatedat", "id", "name"] satisfies SortBy[]).catch(INITIAL_PAGE_SORT),
-  page: z.coerce.number().int().positive().catch(INITIAL_PAGE),
-  pageSize: z.coerce.number().int().positive().max(MAX_PAGE_SIZE).catch(INITIAL_PAGE_SIZE),
-});
-
-type ListParams = z.infer<typeof ListParamsSchema>;
-
-const LIST_PARAM_DEFAULTS: ListParams = ListParamsSchema.parse({});
 
 export default () => {
   const t = useT();
@@ -54,29 +35,11 @@ export default () => {
     sort: projectSort,
     page,
     pageSize,
-  } = useMemo<ListParams>(
-    () => ListParamsSchema.parse(Object.fromEntries(searchParams)),
-    [searchParams],
-  );
+  } = useMemo<ProjectListParams>(() => ProjectListSearchParams.parse(searchParams), [searchParams]);
 
-  // defaults are dropped so the plain /workspace/:id URL stays the first page
   const updateListParams = useCallback(
-    (next: Partial<ListParams>) => {
-      setSearchParams(
-        prev => {
-          const params = new URLSearchParams(prev);
-          (Object.keys(next) as (keyof ListParams)[]).forEach(key => {
-            const value = next[key];
-            if (value === undefined || value === LIST_PARAM_DEFAULTS[key]) {
-              params.delete(key);
-            } else {
-              params.set(key, String(value));
-            }
-          });
-          return params;
-        },
-        { replace: true },
-      );
+    (next: Partial<ProjectListParams>) => {
+      setSearchParams(prev => ProjectListSearchParams.merge(prev, next), { replace: true });
     },
     [setSearchParams],
   );
@@ -119,14 +82,18 @@ export default () => {
 
   const handleProjectSearch = useCallback(
     (value: string) => {
-      updateListParams({ keyword: value, sort: INITIAL_PAGE_SORT, page: INITIAL_PAGE });
+      updateListParams({
+        keyword: value,
+        sort: ProjectListSearchParams.INITIAL_SORT,
+        page: ProjectListSearchParams.INITIAL_PAGE,
+      });
     },
     [updateListParams],
   );
 
   const handleProjectSort = useCallback(
     (sort: SortBy) => {
-      updateListParams({ sort, page: INITIAL_PAGE });
+      updateListParams({ sort, page: ProjectListSearchParams.INITIAL_PAGE });
     },
     [updateListParams],
   );
@@ -139,7 +106,10 @@ export default () => {
   const handleProjectCreate = useCallback<(data: ProjectFormValues) => Promise<void>>(
     async data => {
       await createProject(data);
-      updateListParams({ sort: INITIAL_PAGE_SORT, page: INITIAL_PAGE });
+      updateListParams({
+        sort: ProjectListSearchParams.INITIAL_SORT,
+        page: ProjectListSearchParams.INITIAL_PAGE,
+      });
       projectsRefetch();
     },
     [createProject, updateListParams, projectsRefetch],

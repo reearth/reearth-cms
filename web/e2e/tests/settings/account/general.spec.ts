@@ -12,7 +12,7 @@ test.beforeEach(async ({ reearth, settingsPage }) => {
 
 test.afterEach(async ({ reearth, settingsPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  await settingsPage.accountText.click();
+  await settingsPage.openAccountSettings();
   const username = await settingsPage.accountNameInput.inputValue();
   const email = await settingsPage.yourEmailInput.inputValue();
   if (username === originalUsername && email === originalEmail) {

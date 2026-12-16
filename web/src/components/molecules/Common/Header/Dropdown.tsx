@@ -13,6 +13,7 @@ type Props = {
   personal: boolean;
   showName?: boolean;
   showArrow?: boolean;
+  testId?: string;
 };
 
 const Dropdown: React.FC<Props> = ({
@@ -22,6 +23,7 @@ const Dropdown: React.FC<Props> = ({
   personal,
   showName,
   showArrow,
+  testId,
   ...props
 }) => {
   return (
@@ -30,7 +32,7 @@ const Dropdown: React.FC<Props> = ({
       trigger={["click"]}
       popupRender={menu => <StyledDropdownMenu>{menu}</StyledDropdownMenu>}
       {...props}>
-      <Trigger onClick={e => e.preventDefault()}>
+      <Trigger onClick={e => e.preventDefault()} data-testid={testId}>
         <UserAvatar
           username={name ?? ""}
           profilePictureUrl={personal ? profilePictureUrl : ""}

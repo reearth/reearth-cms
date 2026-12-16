@@ -163,13 +163,13 @@ export class ProjectPage extends BasePage {
     return this.getByTestId(DATA_TEST_ID.ProjectSettings__DangerZone__ConfirmDeleteProjectButton);
   }
   get settingsMenuItem(): Locator {
-    return this.getByText("Settings").first();
+    return this.getByTestId(DATA_TEST_ID.ProjectMenu__ProjectSettings);
   }
   get nameInput(): Locator {
-    return this.getByLabel("Name");
+    return this.getByTestId(DATA_TEST_ID.ProjectSettings__GeneralForm__NameInput);
   }
   get descriptionInput(): Locator {
-    return this.getByLabel("Description");
+    return this.getByTestId(DATA_TEST_ID.ProjectSettings__GeneralForm__DescriptionInput);
   }
   get formSaveChangesButton(): Locator {
     return this.locator("form").getByRole("button", { name: "Save changes" });
@@ -389,8 +389,8 @@ export class ProjectPage extends BasePage {
         console.warn(`[E2E] deleteProject purge failed: ${error}`);
       }
       await this.page.waitForLoadState("networkidle");
-      await expect(this.getByText("Settings").first()).toBeVisible();
-      await this.getByText("Settings").first().click();
+      await expect(this.settingsMenuItem).toBeVisible();
+      await this.settingsMenuItem.click();
       await this.deleteProjectButton.click();
       await this.clickAndExpectSuccess(this.confirmDeleteProjectButton);
     } catch (error) {

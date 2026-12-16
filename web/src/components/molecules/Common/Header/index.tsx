@@ -11,6 +11,7 @@ import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import type { Project, Workspace } from "@reearth-cms/components/molecules/Workspace/types";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { isJapanese, useLang, useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { Constant } from "@reearth-cms/utils/constant";
 import { parseConfigBoolean } from "@reearth-cms/utils/format";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
@@ -118,6 +119,7 @@ const HeaderMolecule: React.FC<Props> = ({
         key: "new-workspace",
         icon: <Icon icon="plus" />,
         className: "workspaceSwitchPopup__newWorkspace",
+        "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__NewWorkspace,
         style: { color: AntdColor.BLUE.BLUE_6 },
         onClick: onWorkspaceModalOpen,
       });
@@ -150,6 +152,7 @@ const HeaderMolecule: React.FC<Props> = ({
             ),
             key: "current-workspace",
             popupClassName: "workspaceSwitchPopup",
+            "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__CurrentWorkspace,
             icon: currentIsPersonal ? (
               <UserAvatar
                 profilePictureUrl={profilePictureUrl}
@@ -171,6 +174,7 @@ const HeaderMolecule: React.FC<Props> = ({
       res.push({
         label: t("Workspace Settings"),
         key: "workspace-settings",
+        "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__WorkspaceSettings,
         extra: externalIcon,
         onClick: onWorkspaceSettingsNavigate,
       });
@@ -179,6 +183,7 @@ const HeaderMolecule: React.FC<Props> = ({
       res.push({
         label: t("Members"),
         key: "members",
+        "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__Members,
         extra: externalIcon,
         onClick: onMembersNavigate,
       });
@@ -236,11 +241,13 @@ const HeaderMolecule: React.FC<Props> = ({
           {
             label: t("Integrations"),
             key: "integrations",
+            "data-testid": DATA_TEST_ID.Header__IntegrationMenu__Integrations,
             onClick: onIntegrationsNavigate,
           },
           {
             label: t("My Integrations"),
             key: "my-integrations",
+            "data-testid": DATA_TEST_ID.Header__IntegrationMenu__MyIntegrations,
             onClick: onMyIntegrationsNavigate,
           },
         ],
@@ -304,12 +311,14 @@ const HeaderMolecule: React.FC<Props> = ({
       {
         label: t("Account Settings"),
         key: "account-settings",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__AccountSettings,
         icon: <Icon icon="user" />,
         onClick: onNavigateToSettings,
       },
       {
         label: t("Logout"),
         key: "logout",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__Logout,
         icon: <Icon icon="logout" />,
         danger: true,
         onClick: logout,
@@ -321,9 +330,13 @@ const HeaderMolecule: React.FC<Props> = ({
   return (
     <MainHeader>
       {logoUrl ? (
-        <LogoIcon src={logoUrl} onClick={onHomeNavigation} />
+        <LogoIcon
+          src={logoUrl}
+          onClick={onHomeNavigation}
+          data-testid={DATA_TEST_ID.Header__Logo}
+        />
       ) : (
-        <Logo src="/logo.svg" onClick={onHomeNavigation} />
+        <Logo src="/logo.svg" onClick={onHomeNavigation} data-testid={DATA_TEST_ID.Header__Logo} />
       )}
       <AppLauncher onHomeNavigation={onHomeNavigation} />
       <WorkspaceDropdown
@@ -333,6 +346,7 @@ const HeaderMolecule: React.FC<Props> = ({
         personal={currentIsPersonal}
         showName={true}
         showArrow={true}
+        testId={DATA_TEST_ID.Header__WorkspaceTrigger}
       />
       <CurrentProject>
         {currentProject?.name && (
@@ -354,12 +368,23 @@ const HeaderMolecule: React.FC<Props> = ({
         )}
       </CurrentProject>
       <HeaderActions>
-        <HeaderIconButton icon="read" title={t("Documentation")} items={DocumentationItems} />
-        <HeaderIconButton icon="api" title={t("Integration")} items={IntegrationItems} />
+        <HeaderIconButton
+          icon="read"
+          title={t("Documentation")}
+          items={DocumentationItems}
+          testId={DATA_TEST_ID.Header__DocumentationButton}
+        />
+        <HeaderIconButton
+          icon="api"
+          title={t("Integration")}
+          items={IntegrationItems}
+          testId={DATA_TEST_ID.Header__IntegrationButton}
+        />
         <HeaderIconButton
           icon="settings"
           title={t("Settings")}
           onClick={onGeneralSettingsNavigate}
+          testId={DATA_TEST_ID.Header__SettingsButton}
         />
       </HeaderActions>
       <AccountDropdown
@@ -369,6 +394,7 @@ const HeaderMolecule: React.FC<Props> = ({
         personal={true}
         showName={false}
         showArrow={false}
+        testId={DATA_TEST_ID.Header__AccountTrigger}
       />
     </MainHeader>
   );

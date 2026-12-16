@@ -6,6 +6,7 @@ import Form from "@reearth-cms/components/atoms/Form";
 import Input from "@reearth-cms/components/atoms/Input";
 import Modal from "@reearth-cms/components/atoms/Modal";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 
 export type FormValues = {
   name: string;
@@ -63,7 +64,13 @@ const WorkspaceCreationModal: React.FC<Props> = ({ open, onClose, onSubmit }) =>
         <Button key="cancel" onClick={handleCancel} disabled={loading}>
           {t("Cancel")}
         </Button>,
-        <Button key="ok" type="primary" loading={loading} onClick={handleOk} disabled={isDisabled}>
+        <Button
+          key="ok"
+          type="primary"
+          loading={loading}
+          onClick={handleOk}
+          disabled={isDisabled}
+          data-testid={DATA_TEST_ID.WorkspaceCreationModal__SubmitButton}>
           {t("Create Workspace")}
         </Button>,
       ]}>

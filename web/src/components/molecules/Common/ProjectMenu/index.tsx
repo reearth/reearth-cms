@@ -6,6 +6,7 @@ import Icon from "@reearth-cms/components/atoms/Icon";
 import type { MenuInfo } from "@reearth-cms/components/atoms/Menu";
 import Menu from "@reearth-cms/components/atoms/Menu";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 
 type Props = {
   inlineCollapsed: boolean;
@@ -50,6 +51,7 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
     {
       label: t("Project Settings"),
       key: "settings",
+      "data-testid": DATA_TEST_ID.ProjectMenu__ProjectSettings,
       icon: <Icon icon="settings" />,
     },
   ];

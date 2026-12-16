@@ -302,6 +302,32 @@ export enum DATA_TEST_ID {
   // WorkspaceHeader
   WorkspaceHeader__ProjectSortSelect = "WorkspaceHeader__ProjectSortSelect",
 
+  // Header
+  Header__Logo = "Header__Logo",
+  Header__WorkspaceTrigger = "Header__WorkspaceTrigger",
+  Header__WorkspaceMenu__CurrentWorkspace = "Header__WorkspaceMenu__CurrentWorkspace",
+  Header__WorkspaceMenu__NewWorkspace = "Header__WorkspaceMenu__NewWorkspace",
+  Header__WorkspaceMenu__WorkspaceSettings = "Header__WorkspaceMenu__WorkspaceSettings",
+  Header__WorkspaceMenu__Members = "Header__WorkspaceMenu__Members",
+  Header__DocumentationButton = "Header__DocumentationButton",
+  Header__IntegrationButton = "Header__IntegrationButton",
+  Header__IntegrationMenu__Integrations = "Header__IntegrationMenu__Integrations",
+  Header__IntegrationMenu__MyIntegrations = "Header__IntegrationMenu__MyIntegrations",
+  Header__SettingsButton = "Header__SettingsButton",
+  Header__AccountTrigger = "Header__AccountTrigger",
+  Header__AccountMenu__AccountSettings = "Header__AccountMenu__AccountSettings",
+  Header__AccountMenu__Logout = "Header__AccountMenu__Logout",
+
+  // WorkspaceCreationModal
+  WorkspaceCreationModal__SubmitButton = "WorkspaceCreationModal__SubmitButton",
+
+  // ProjectMenu
+  ProjectMenu__ProjectSettings = "ProjectMenu__ProjectSettings",
+
+  // GeneralForm (ProjectSettings)
+  ProjectSettings__GeneralForm__NameInput = "ProjectSettings__GeneralForm__NameInput",
+  ProjectSettings__GeneralForm__DescriptionInput = "ProjectSettings__GeneralForm__DescriptionInput",
+
   // AppLauncher
   AppLauncher__Trigger = "AppLauncher__Trigger",
   AppLauncher__Dashboard = "AppLauncher__Dashboard",

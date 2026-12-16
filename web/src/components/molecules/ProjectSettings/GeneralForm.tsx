@@ -8,6 +8,7 @@ import Input from "@reearth-cms/components/atoms/Input";
 import TextArea from "@reearth-cms/components/atoms/TextArea";
 import { keyReplace } from "@reearth-cms/components/molecules/Common/Form/utils";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { Constant } from "@reearth-cms/utils/constant";
 
 import type { Project } from "../Workspace/types";
@@ -99,7 +100,10 @@ const GeneralForm: React.FC<Props> = ({
         name="name"
         label={t("Project name")}
         rules={[{ required: true, message: t("Please input the name of project!") }]}>
-        <Input disabled={!hasUpdateRight} />
+        <Input
+          disabled={!hasUpdateRight}
+          data-testid={DATA_TEST_ID.ProjectSettings__GeneralForm__NameInput}
+        />
       </Form.Item>
       <Form.Item
         name="alias"
@@ -126,6 +130,7 @@ const GeneralForm: React.FC<Props> = ({
           disabled={!hasUpdateRight}
           showCount
           maxLength={Constant.PROJECT_DESCRIPTION.MAX_LENGTH}
+          data-testid={DATA_TEST_ID.ProjectSettings__GeneralForm__DescriptionInput}
         />
       </Form.Item>
       <Form.Item>
