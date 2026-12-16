@@ -25,6 +25,20 @@ func (s *Server) ModelImport(ctx context.Context, request ModelImportRequestObje
 		return nil, err
 	}
 
+	// The asset must belong to the project in the URL, on both the background and the synchronous path.
+	if request.JSONBody != nil {
+		a, err := uc.Asset.FindByID(ctx, request.JSONBody.AssetId, op)
+		if err != nil {
+			if errors.Is(err, rerror.ErrNotFound) {
+				return ModelImport404Response{}, err
+			}
+			return nil, err
+		}
+		if a.Project() != wp.Project.ID() {
+			return ModelImport404Response{}, rerror.ErrNotFound
+		}
+	}
+
 	// run as background
 	if request.JSONBody != nil && lo.FromPtrOr(request.JSONBody.AsBackground, false) {
 		err := uc.Item.TriggerImportJob(ctx,
