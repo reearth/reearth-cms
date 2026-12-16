@@ -43,7 +43,6 @@ export const GET_ME = gql`
           }
         }
       }
-      auths
       integrations {
         ...integrationFragment
       }
@@ -65,7 +64,6 @@ export const GET_PROFILE = gql`
         name
         alias
       }
-      auths
     }
   }
 `;

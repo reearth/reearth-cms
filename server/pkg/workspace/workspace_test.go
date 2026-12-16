@@ -11,7 +11,7 @@ func testWorkspace() (*Workspace, UserID, UserID, IntegrationID) {
 	owner, reader := id.NewUserID(), id.NewUserID()
 	iid := id.NewIntegrationID()
 	w := New().NewID().Name("ws").Alias("alias").Personal(true).
-		Users(map[UserID]UserMember{owner: {Role: RoleOwner}, reader: {Role: RoleReader, Host: "h"}}).
+		Users(map[UserID]UserMember{owner: {Role: RoleOwner}, reader: {Role: RoleReader}}).
 		Integrations(map[IntegrationID]IntegrationMember{iid: {Role: RoleWriter, Active: true, InvitedBy: owner}}).
 		MustBuild()
 	return w, owner, reader, iid
@@ -25,7 +25,7 @@ func TestBuilder(t *testing.T) {
 	assert.Equal(t, "alias", w.Alias())
 	assert.True(t, w.IsPersonal())
 	assert.Len(t, w.Users(), 2)
-	assert.Equal(t, UserMember{Role: RoleReader, Host: "h"}, w.Users()[reader])
+	assert.Equal(t, UserMember{Role: RoleReader}, w.Users()[reader])
 	assert.Equal(t, IntegrationMember{Role: RoleWriter, Active: true, InvitedBy: owner}, w.Integrations()[iid])
 
 	// the getters return copies

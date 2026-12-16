@@ -748,10 +748,8 @@ type Me struct {
 	Email             string         `json:"email"`
 	Lang              language.Tag   `json:"lang"`
 	Theme             Theme          `json:"theme"`
-	Host              *string        `json:"host,omitempty"`
 	ProfilePictureURL *string        `json:"profilePictureUrl,omitempty"`
 	MyWorkspaceID     ID             `json:"myWorkspaceId"`
-	Auths             []string       `json:"auths"`
 	Workspaces        []*Workspace   `json:"workspaces"`
 	MyWorkspace       *Workspace     `json:"myWorkspace,omitempty"`
 	Integrations      []*Integration `json:"integrations"`
@@ -1582,9 +1580,8 @@ type URLResourcePropsInput struct {
 }
 
 type User struct {
-	ID   ID      `json:"id"`
-	Name string  `json:"name"`
-	Host *string `json:"host,omitempty"`
+	ID   ID     `json:"id"`
+	Name string `json:"name"`
 }
 
 func (User) IsOperator() {}
@@ -1695,10 +1692,9 @@ func (WorkspaceSettings) IsNode()        {}
 func (this WorkspaceSettings) GetID() ID { return this.ID }
 
 type WorkspaceUserMember struct {
-	UserID ID      `json:"userId"`
-	Role   Role    `json:"role"`
-	Host   *string `json:"host,omitempty"`
-	User   *User   `json:"user,omitempty"`
+	UserID ID    `json:"userId"`
+	Role   Role  `json:"role"`
+	User   *User `json:"user,omitempty"`
 }
 
 func (WorkspaceUserMember) IsWorkspaceMember() {}

@@ -22,7 +22,6 @@ export type GetMeQuery = {
     email: string;
     lang: string;
     profilePictureUrl: string | null;
-    auths: Array<string>;
     myWorkspace: { __typename: "Workspace"; id: string; name: string; alias: string | null } | null;
     workspaces: Array<{
       __typename: "Workspace";
@@ -133,7 +132,6 @@ export type GetProfileQuery = {
     email: string;
     lang: string;
     theme: Types.Theme;
-    auths: Array<string>;
     myWorkspace: { __typename: "Workspace"; id: string; name: string; alias: string | null } | null;
   } | null;
 };
@@ -265,7 +263,6 @@ export const GetMeDocument = {
                     ],
                   },
                 },
-                { kind: "Field", name: { kind: "Name", value: "auths" } },
                 {
                   kind: "Field",
                   name: { kind: "Name", value: "integrations" },
@@ -392,7 +389,6 @@ export const GetProfileDocument = {
                     ],
                   },
                 },
-                { kind: "Field", name: { kind: "Name", value: "auths" } },
               ],
             },
           },

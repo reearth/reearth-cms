@@ -92,9 +92,7 @@ func ToUser(u *xuser.User) *user.User {
 		ID(convertID[id.User](u.ID())).
 		Name(u.Name()).
 		Email(u.Email()).
-		Host(u.Host()).
-		Workspace(convertID[id.Workspace](u.Workspace())).
-		Auths(lo.Map(u.Auths(), func(a xuser.Auth, _ int) string { return a.Provider }))
+		Workspace(convertID[id.Workspace](u.Workspace()))
 	if md := u.Metadata(); md != nil {
 		b = b.Lang(md.Lang()).Theme(user.Theme(md.Theme())).PhotoURL(md.PhotoURL())
 	}
@@ -111,7 +109,7 @@ func toWorkspace(w *xworkspace.Workspace) *workspace.Workspace {
 	}
 	users := map[workspace.UserID]workspace.UserMember{}
 	for uid, m := range w.Members().Users() {
-		users[convertID[id.User](uid)] = workspace.UserMember{Role: workspace.Role(m.Role), Host: m.Host}
+		users[convertID[id.User](uid)] = workspace.UserMember{Role: workspace.Role(m.Role)}
 	}
 	integrations := map[workspace.IntegrationID]workspace.IntegrationMember{}
 	for iid, m := range w.Members().Integrations() {
@@ -136,9 +134,9 @@ func toWorkspaces(l xworkspace.List) workspace.List {
 }
 
 // FromUser converts a CMS user for the reearthx repositories. The reearthx
-// model needs an email and auth subs, which the CMS user may not carry: an
-// empty email becomes a reserved .invalid address, and each auth provider p
-// gets the sub "p|<user id>".
+// model needs an email and an auth sub, which the CMS user does not carry: an
+// empty email becomes a reserved .invalid address, and the sub is
+// "auth0|<user id>".
 func FromUser(u *user.User) (*xuser.User, error) {
 	if u == nil {
 		return nil, nil
@@ -155,21 +153,12 @@ func FromUser(u *user.User) (*xuser.User, error) {
 		ID(xUserID(u.ID())).
 		Name(u.Name()).
 		Email(email).
-		Auths(lo.Map(u.Auths(), func(p string, _ int) xuser.Auth {
-			return xuser.Auth{Provider: p, Sub: p + "|" + u.ID().String()}
-		})).
+		Auths([]xuser.Auth{{Provider: "auth0", Sub: "auth0|" + u.ID().String()}}).
 		Metadata(md)
 	if !u.Workspace().IsEmpty() {
 		b = b.Workspace(xWorkspaceID(u.Workspace()))
 	}
-	res, err := b.Build()
-	if err != nil {
-		return nil, err
-	}
-	if h := u.Host(); h != "" {
-		res = res.WithHost(h)
-	}
-	return res, nil
+	return b.Build()
 }
 
 // FromWorkspace converts a CMS workspace for the reearthx repositories.
@@ -179,7 +168,7 @@ func FromWorkspace(w *workspace.Workspace) (*xworkspace.Workspace, error) {
 	}
 	users := map[accountdomain.UserID]xworkspace.Member{}
 	for uid, m := range w.Users() {
-		users[xUserID(uid)] = xworkspace.Member{Role: xworkspace.Role(m.Role), Host: m.Host}
+		users[xUserID(uid)] = xworkspace.Member{Role: xworkspace.Role(m.Role)}
 	}
 	integrations := map[accountdomain.IntegrationID]xworkspace.Member{}
 	for iid, m := range w.Integrations() {

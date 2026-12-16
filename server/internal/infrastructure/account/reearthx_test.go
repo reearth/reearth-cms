@@ -53,7 +53,7 @@ func TestReearthxAccount_FindMe(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).Auths([]string{"auth0"}).MustBuild()
+	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).MustBuild()
 	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u))
 
@@ -62,7 +62,7 @@ func TestReearthxAccount_FindMe(t *testing.T) {
 		ctx     context.Context
 		wantErr error
 	}{
-		// a seeded auth provider p gets the sub "p|<user id>"
+		// every seeded user gets the sub "auth0|<user id>"
 		{name: "by token sub", ctx: context.WithValue(ctx, adapter.ContextAuthInfo, appx.AuthInfo{Sub: "auth0|" + u.ID().String()})},
 		{name: "attached user without token", ctx: adapter.AttachUser(ctx, u)},
 		{name: "nobody", ctx: ctx, wantErr: rerror.ErrNotFound},
@@ -86,11 +86,11 @@ func TestStore_SaveAndFind(t *testing.T) {
 	ctx := context.Background()
 
 	wid := id.NewWorkspaceID()
-	u := user.New().NewID().Name("u").Email("u@example.com").Host("h").Workspace(wid).
-		Lang(language.Japanese).Theme(user.ThemeDark).PhotoURL("p").Auths([]string{"auth0"}).MustBuild()
+	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(wid).
+		Lang(language.Japanese).Theme(user.ThemeDark).PhotoURL("p").MustBuild()
 	noEmail := user.New().NewID().Name("n").MustBuild()
 	w := workspace.New().ID(wid).Name("ws").Alias("ws-alias").Personal(true).
-		Users(map[workspace.UserID]workspace.UserMember{u.ID(): {Role: workspace.RoleOwner, Host: "h"}}).
+		Users(map[workspace.UserID]workspace.UserMember{u.ID(): {Role: workspace.RoleOwner}}).
 		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
 			id.NewIntegrationID(): {Role: workspace.RoleWriter, InvitedBy: u.ID()},
 		}).
@@ -125,7 +125,7 @@ func TestReearthxAccount_FindUserByIDAndSub(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).Auths([]string{"auth0"}).MustBuild()
+	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).MustBuild()
 	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u))
 
@@ -136,7 +136,7 @@ func TestReearthxAccount_FindUserByIDAndSub(t *testing.T) {
 	_, err = s.FindUserByID(ctx, id.NewUserID())
 	assert.ErrorIs(t, err, rerror.ErrNotFound)
 
-	// a seeded auth provider p gets the sub "p|<user id>"
+	// every seeded user gets the sub "auth0|<user id>"
 	got, err = s.FindUserBySub(ctx, "auth0|"+u.ID().String())
 	require.NoError(t, err)
 	assert.Equal(t, u.ID(), got.ID())

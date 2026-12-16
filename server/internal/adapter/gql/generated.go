@@ -435,9 +435,7 @@ type ComplexityRoot struct {
 	}
 
 	Me struct {
-		Auths             func(childComplexity int) int
 		Email             func(childComplexity int) int
-		Host              func(childComplexity int) int
 		ID                func(childComplexity int) int
 		Integrations      func(childComplexity int) int
 		Lang              func(childComplexity int) int
@@ -906,7 +904,6 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		Host func(childComplexity int) int
 		ID   func(childComplexity int) int
 		Name func(childComplexity int) int
 	}
@@ -992,7 +989,6 @@ type ComplexityRoot struct {
 	}
 
 	WorkspaceUserMember struct {
-		Host   func(childComplexity int) int
 		Role   func(childComplexity int) int
 		User   func(childComplexity int) int
 		UserID func(childComplexity int) int
@@ -2445,24 +2441,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.KeyAvailability.Key(childComplexity), true
 
-	case "Me.auths":
-		if e.ComplexityRoot.Me.Auths == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Me.Auths(childComplexity), true
 	case "Me.email":
 		if e.ComplexityRoot.Me.Email == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Me.Email(childComplexity), true
-	case "Me.host":
-		if e.ComplexityRoot.Me.Host == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Me.Host(childComplexity), true
 	case "Me.id":
 		if e.ComplexityRoot.Me.ID == nil {
 			break
@@ -4611,12 +4595,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.UrlResourceProps.URL(childComplexity), true
 
-	case "User.host":
-		if e.ComplexityRoot.User.Host == nil {
-			break
-		}
-
-		return e.ComplexityRoot.User.Host(childComplexity), true
 	case "User.id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
@@ -4923,12 +4901,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.WorkspaceSettings.Tiles(childComplexity), true
 
-	case "WorkspaceUserMember.host":
-		if e.ComplexityRoot.WorkspaceUserMember.Host == nil {
-			break
-		}
-
-		return e.ComplexityRoot.WorkspaceUserMember.Host(childComplexity), true
 	case "WorkspaceUserMember.role":
 		if e.ComplexityRoot.WorkspaceUserMember.Role == nil {
 			break
@@ -7107,7 +7079,6 @@ extend type Mutation {
 	{Name: "../../../schemas/gql/user.graphql", Input: `type User implements Node {
   id: ID!
   name: String!
-  host: String
 }
 
 type Me {
@@ -7116,10 +7087,8 @@ type Me {
   email: String!
   lang: Lang!
   theme: Theme!
-  host: String
   profilePictureUrl: String
   myWorkspaceId: ID!
-  auths: [String!]!
   workspaces: [Workspace!]!
   myWorkspace: Workspace
   integrations: [Integration!]!
@@ -7142,7 +7111,6 @@ union WorkspaceMember = WorkspaceUserMember | WorkspaceIntegrationMember
 type WorkspaceUserMember {
     userId: ID!
     role: Role!
-    host: String
     user: User
 }
 
@@ -8051,14 +8019,10 @@ func (ec *executionContext) childFields_Me(ctx context.Context, field graphql.Co
 		return ec.fieldContext_Me_lang(ctx, field)
 	case "theme":
 		return ec.fieldContext_Me_theme(ctx, field)
-	case "host":
-		return ec.fieldContext_Me_host(ctx, field)
 	case "profilePictureUrl":
 		return ec.fieldContext_Me_profilePictureUrl(ctx, field)
 	case "myWorkspaceId":
 		return ec.fieldContext_Me_myWorkspaceId(ctx, field)
-	case "auths":
-		return ec.fieldContext_Me_auths(ctx, field)
 	case "workspaces":
 		return ec.fieldContext_Me_workspaces(ctx, field)
 	case "myWorkspace":
@@ -8537,8 +8501,6 @@ func (ec *executionContext) childFields_User(ctx context.Context, field graphql.
 		return ec.fieldContext_User_id(ctx, field)
 	case "name":
 		return ec.fieldContext_User_name(ctx, field)
-	case "host":
-		return ec.fieldContext_User_host(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type User", field.Name)
 }
@@ -15365,29 +15327,6 @@ func (ec *executionContext) fieldContext_Me_theme(_ context.Context, field graph
 	return graphql.NewScalarFieldContext("Me", field, false, false, "Theme")
 }
 
-func (ec *executionContext) _Me_host(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Me) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Me_host(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Host, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_Me_host(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Me", field, false, false, "String")
-}
-
 func (ec *executionContext) _Me_profilePictureUrl(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Me) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -15432,29 +15371,6 @@ func (ec *executionContext) _Me_myWorkspaceId(ctx context.Context, field graphql
 }
 func (ec *executionContext) fieldContext_Me_myWorkspaceId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Me", field, false, false, "ID")
-}
-
-func (ec *executionContext) _Me_auths(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Me) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Me_auths(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Auths, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
-			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_Me_auths(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Me", field, false, false, "String")
 }
 
 func (ec *executionContext) _Me_workspaces(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Me) (ret graphql.Marshaler) {
@@ -24120,29 +24036,6 @@ func (ec *executionContext) fieldContext_User_name(_ context.Context, field grap
 	return graphql.NewScalarFieldContext("User", field, false, false, "String")
 }
 
-func (ec *executionContext) _User_host(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.User) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_User_host(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Host, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_User_host(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("User", field, false, false, "String")
-}
-
 func (ec *executionContext) _VersionedItem_version(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.VersionedItem) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -25367,29 +25260,6 @@ func (ec *executionContext) _WorkspaceUserMember_role(ctx context.Context, field
 }
 func (ec *executionContext) fieldContext_WorkspaceUserMember_role(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("WorkspaceUserMember", field, false, false, "Role")
-}
-
-func (ec *executionContext) _WorkspaceUserMember_host(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.WorkspaceUserMember) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_WorkspaceUserMember_host(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Host, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
-		true,
-		false,
-	)
-}
-func (ec *executionContext) fieldContext_WorkspaceUserMember_host(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("WorkspaceUserMember", field, false, false, "String")
 }
 
 func (ec *executionContext) _WorkspaceUserMember_user(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.WorkspaceUserMember) (ret graphql.Marshaler) {
@@ -36183,11 +36053,6 @@ func (ec *executionContext) _Me(ctx context.Context, sel ast.SelectionSet, obj *
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
-		case "host":
-			out.Values[i] = ec._Me_host(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
 		case "profilePictureUrl":
 			out.Values[i] = ec._Me_profilePictureUrl(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -36195,11 +36060,6 @@ func (ec *executionContext) _Me(ctx context.Context, sel ast.SelectionSet, obj *
 			}
 		case "myWorkspaceId":
 			out.Values[i] = ec._Me_myWorkspaceId(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
-		case "auths":
-			out.Values[i] = ec._Me_auths(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
@@ -39521,11 +39381,6 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "host":
-			out.Values[i] = ec._User_host(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -40107,11 +39962,6 @@ func (ec *executionContext) _WorkspaceUserMember(ctx context.Context, sel ast.Se
 		case "role":
 			out.Values[i] = ec._WorkspaceUserMember_role(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
-		case "host":
-			out.Values[i] = ec._WorkspaceUserMember_host(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "user":

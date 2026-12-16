@@ -21,7 +21,6 @@ func baseSeederUser(ctx context.Context, r *repo.Container, g *gateway.Container
 	u := user.New().ID(uId1).
 		Name("e2e").
 		Email("e2e@e2e.com").
-		Auths([]string{"reearth"}).
 		Workspace(wId).
 		Theme(user.ThemeDark).
 		Lang(language.English).

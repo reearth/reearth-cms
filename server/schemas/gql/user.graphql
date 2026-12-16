@@ -1,7 +1,6 @@
 type User implements Node {
   id: ID!
   name: String!
-  host: String
 }
 
 type Me {
@@ -10,10 +9,8 @@ type Me {
   email: String!
   lang: Lang!
   theme: Theme!
-  host: String
   profilePictureUrl: String
   myWorkspaceId: ID!
-  auths: [String!]!
   workspaces: [Workspace!]!
   myWorkspace: Workspace
   integrations: [Integration!]!

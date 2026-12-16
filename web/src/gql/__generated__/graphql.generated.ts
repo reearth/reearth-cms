@@ -865,9 +865,7 @@ export type KeyAvailability = {
 
 export type Me = {
   __typename?: "Me";
-  auths: Array<Scalars["String"]["output"]>;
   email: Scalars["String"]["output"];
-  host?: Maybe<Scalars["String"]["output"]>;
   id: Scalars["ID"]["output"];
   integrations: Array<Integration>;
   lang: Scalars["Lang"]["output"];
@@ -2317,7 +2315,6 @@ export type UrlResourcePropsInput = {
 
 export type User = Node & {
   __typename?: "User";
-  host?: Maybe<Scalars["String"]["output"]>;
   id: Scalars["ID"]["output"];
   name: Scalars["String"]["output"];
 };
@@ -2428,7 +2425,6 @@ export type WorkspaceSettings = Node & {
 
 export type WorkspaceUserMember = {
   __typename?: "WorkspaceUserMember";
-  host?: Maybe<Scalars["String"]["output"]>;
   role: Role;
   user?: Maybe<User>;
   userId: Scalars["ID"]["output"];

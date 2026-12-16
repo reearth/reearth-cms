@@ -51,9 +51,7 @@ func TestToUser(t *testing.T) {
 	assert.Equal(t, u.ID().String(), got.ID().String())
 	assert.Equal(t, "u", got.Name())
 	assert.Equal(t, "u@example.com", got.Email())
-	assert.Equal(t, "host", got.Host())
 	assert.Equal(t, wid.String(), got.Workspace().String())
-	assert.Equal(t, []string{"auth0"}, got.Auths())
 	assert.Equal(t, language.Japanese, got.Lang())
 	assert.Equal(t, user.ThemeDark, got.Theme())
 	assert.Equal(t, "https://example.com/p.png", got.PhotoURL())
@@ -76,7 +74,7 @@ func TestToWorkspace(t *testing.T) {
 	assert.Equal(t, "ws-alias", got.Alias())
 	assert.True(t, got.IsPersonal())
 	assert.Equal(t, map[workspace.UserID]workspace.UserMember{
-		convertID[id.User](owner): {Role: workspace.RoleOwner, Host: "h"},
+		convertID[id.User](owner): {Role: workspace.RoleOwner},
 	}, got.Users())
 	assert.Equal(t, map[workspace.IntegrationID]workspace.IntegrationMember{
 		convertID[id.Integration](iid): {Role: workspace.RoleWriter, InvitedBy: convertID[id.User](owner), Active: false},
