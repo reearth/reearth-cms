@@ -4,18 +4,23 @@ import { useParams, useLocation, useNavigate } from "react-router-dom";
 
 import type { MenuInfo } from "@reearth-cms/components/atoms/Menu";
 import Notification from "@reearth-cms/components/atoms/Notification";
-import type { UserMember } from "@reearth-cms/components/molecules/Workspace/types";
+import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
+import type { Project, UserMember } from "@reearth-cms/components/molecules/Workspace/types";
 import { fromGraphQLProject } from "@reearth-cms/components/organisms/DataConverters/project";
 import {
   fromGraphQLMember,
   fromGraphQLWorkspace,
 } from "@reearth-cms/components/organisms/DataConverters/setting";
+import { useProjectCreate } from "@reearth-cms/components/organisms/Project/hooks/useProjectCreate";
 import type {
   WorkspaceMember,
   Workspace as GQLWorkspace,
   Project as GQLProject,
 } from "@reearth-cms/gql/__generated__/graphql.generated";
-import { GetProjectDocument } from "@reearth-cms/gql/__generated__/project.generated";
+import {
+  GetProjectDocument,
+  GetProjectsDocument,
+} from "@reearth-cms/gql/__generated__/project.generated";
 import { GetMeDocument } from "@reearth-cms/gql/__generated__/user.generated";
 import { CreateWorkspaceDocument } from "@reearth-cms/gql/__generated__/workspace.generated";
 import { useT } from "@reearth-cms/i18n";
@@ -31,6 +36,10 @@ import { joinPaths, splitPathname } from "@reearth-cms/utils/path";
 
 import { userRightsGet } from "./utils";
 
+// same window as Visualizer's navbar (MAX_PROJECTS_PAGINATION); the full list stays on the
+// workspace home page
+const PROJECT_SWITCHER_PAGE_SIZE = 100;
+
 export default () => {
   const t = useT();
   const { projectId, workspaceId } = useParams();
@@ -43,7 +52,7 @@ export default () => {
   const [currentWorkspace, setCurrentWorkspace] = useWorkspace();
   const [, setCurrentWorkspaceId] = useWorkspaceId();
   const [currentProject, setCurrentProject] = useProject();
-  const [, setUserRights] = useUserRights();
+  const [userRights, setUserRights] = useUserRights();
   const [workspaceModalShown, setWorkspaceModalShown] = useState(false);
   const [collapsedMainMenu, setCollapsedMainMenu] = useCollapsedMainMenu();
 
@@ -173,7 +182,7 @@ export default () => {
 
   const handleProjectMenuNavigate = useCallback(
     (info: MenuInfo) => {
-      if (info.key === "home") {
+      if (info.key === "projects") {
         navigate(`/workspace/${workspaceId}`);
       } else if (info.key === "models") {
         navigate(`/workspace/${workspaceId}/project/${projectId}`);
@@ -220,6 +229,53 @@ export default () => {
     navigate(`/workspace/${workspaceId}/settings`);
   }, [navigate, workspaceId]);
 
+  const { data: projectsData } = useQuery(GetProjectsDocument, {
+    variables: {
+      workspaceId: workspaceId ?? "",
+      sort: { key: "updatedat", reverted: true },
+      pagination: { first: PROJECT_SWITCHER_PAGE_SIZE },
+    },
+    skip: !workspaceId || !projectId,
+  });
+
+  const projects = useMemo<Project[]>(
+    () =>
+      projectsData?.projects.nodes
+        .map(project => (project ? fromGraphQLProject(project as GQLProject) : undefined))
+        .filter(project => !!project) ?? [],
+    [projectsData?.projects.nodes],
+  );
+
+  const hasProjectCreateRight = useMemo<boolean>(
+    () => !!userRights?.project.create,
+    [userRights?.project.create],
+  );
+
+  const handleProjectNavigation = useCallback<(id: string) => void>(
+    id => {
+      navigate(`/workspace/${workspaceId}/project/${id}`);
+    },
+    [navigate, workspaceId],
+  );
+
+  const [projectModalShown, setProjectModalShown] = useState<boolean>(false);
+  const handleProjectModalOpen = useCallback(() => setProjectModalShown(true), []);
+  const handleProjectModalClose = useCallback(() => setProjectModalShown(false), []);
+
+  const {
+    privateProjectsAllowed,
+    handleProjectCreate: createProject,
+    handleProjectAliasCheck,
+  } = useProjectCreate(workspaceId);
+
+  const handleProjectCreate = useCallback<(data: ProjectFormValues) => Promise<void>>(
+    async data => {
+      const id = await createProject(data);
+      handleProjectNavigation(id);
+    },
+    [createProject, handleProjectNavigation],
+  );
+
   const handleWorkspaceNavigation = useCallback(
     (id: string) => {
       navigate(`/workspace/${id}`);
@@ -232,6 +288,15 @@ export default () => {
   }, [currentWorkspace?.id, navigate]);
 
   return {
+    projects,
+    hasProjectCreateRight,
+    projectModalShown,
+    privateProjectsAllowed,
+    handleProjectNavigation,
+    handleProjectModalOpen,
+    handleProjectModalClose,
+    handleProjectCreate,
+    handleProjectAliasCheck,
     username,
     email,
     profilePictureUrl,

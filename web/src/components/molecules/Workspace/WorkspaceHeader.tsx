@@ -11,11 +11,17 @@ import type { SortBy, SortOption } from "./types";
 
 type Props = {
   projectSort: SortBy;
+  searchTerm?: string;
   onProjectSearch: (value: string) => void;
   onProjectSort: (sort: SortBy) => void;
 };
 
-const WorkspaceHeader: React.FC<Props> = ({ onProjectSearch, onProjectSort, projectSort }) => {
+const WorkspaceHeader: React.FC<Props> = ({
+  onProjectSearch,
+  onProjectSort,
+  projectSort,
+  searchTerm,
+}) => {
   const t = useT();
 
   const projectSortOptions: SortOption[] = useMemo(
@@ -30,6 +36,7 @@ const WorkspaceHeader: React.FC<Props> = ({ onProjectSearch, onProjectSort, proj
   return (
     <Container>
       <StyledSearch
+        defaultValue={searchTerm}
         onSearch={onProjectSearch}
         placeholder={t("Search projects")}
         allowClear

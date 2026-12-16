@@ -3,6 +3,7 @@ import type { MenuProps } from "antd";
 import { useMemo } from "react";
 
 import { useAuth } from "@reearth-cms/auth";
+import Dropdown from "@reearth-cms/components/atoms/Dropdown";
 import Header from "@reearth-cms/components/atoms/Header";
 import Icon from "@reearth-cms/components/atoms/Icon";
 import Tooltip from "@reearth-cms/components/atoms/Tooltip";
@@ -15,7 +16,7 @@ import { parseConfigBoolean } from "@reearth-cms/utils/format";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
-import HeaderDropdown from "./Dropdown";
+import HeaderDropdown, { StyledDropdownMenu } from "./Dropdown";
 import HeaderIconButton from "./HeaderIconButton";
 
 type Props = {
@@ -26,6 +27,10 @@ type Props = {
   currentWorkspace?: Workspace;
   workspaces?: Workspace[];
   currentProject?: Project;
+  projects?: Project[];
+  hasProjectCreateRight?: boolean;
+  onProjectNavigation: (id: string) => void;
+  onProjectModalOpen: () => void;
   onWorkspaceModalOpen: () => void;
   onNavigateToSettings: () => void;
   onWorkspaceSettingsNavigate: () => void;
@@ -46,6 +51,10 @@ const HeaderMolecule: React.FC<Props> = ({
   currentWorkspace,
   workspaces,
   currentProject,
+  projects,
+  hasProjectCreateRight,
+  onProjectNavigation,
+  onProjectModalOpen,
   onWorkspaceModalOpen,
   onNavigateToSettings,
   onWorkspaceSettingsNavigate,
@@ -240,6 +249,43 @@ const HeaderMolecule: React.FC<Props> = ({
     [t, onIntegrationsNavigate, onMyIntegrationsNavigate],
   );
 
+  const ProjectItems: MenuProps["items"] = useMemo(() => {
+    const res: MenuProps["items"] = [
+      {
+        label: t("Project"),
+        key: "projects",
+        type: "group",
+        children: projects?.map(project => ({
+          label: (
+            <ProjectMenuLabel>
+              <Tooltip title={project.name} placement="right">
+                <MenuText>{project.name}</MenuText>
+              </Tooltip>
+              {project.accessibility?.visibility === ProjectVisibility.Private && (
+                <Icon icon="lock" />
+              )}
+            </ProjectMenuLabel>
+          ),
+          key: project.id,
+          onClick: () => onProjectNavigation(project.id),
+        })),
+      },
+    ];
+    if (hasProjectCreateRight) {
+      res.push(
+        { type: "divider" },
+        {
+          label: t("New Project"),
+          key: "new-project",
+          icon: <Icon icon="plus" />,
+          style: { color: AntdColor.BLUE.BLUE_6 },
+          onClick: onProjectModalOpen,
+        },
+      );
+    }
+    return res;
+  }, [t, projects, hasProjectCreateRight, onProjectNavigation, onProjectModalOpen]);
+
   const AccountItems: MenuProps["items"] = useMemo(
     () => [
       {
@@ -292,10 +338,18 @@ const HeaderMolecule: React.FC<Props> = ({
         {currentProject?.name && (
           <>
             <Break>/</Break>
-            <ProjectText>{currentProject.name}</ProjectText>
-            {currentProject.accessibility?.visibility === ProjectVisibility.Private && (
-              <StyledIcon icon="lock" />
-            )}
+            <Dropdown
+              menu={{ items: ProjectItems }}
+              trigger={["click"]}
+              popupRender={menu => <StyledDropdownMenu>{menu}</StyledDropdownMenu>}>
+              <ProjectTrigger onClick={e => e.preventDefault()}>
+                <ProjectText>{currentProject.name}</ProjectText>
+                {currentProject.accessibility?.visibility === ProjectVisibility.Private && (
+                  <StyledIcon icon="lock" />
+                )}
+                <StyledIcon icon="caretDown" />
+              </ProjectTrigger>
+            </Dropdown>
           </>
         )}
       </CurrentProject>
@@ -373,6 +427,23 @@ const ProjectText = styled.p`
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: ${AntdToken.FONT_WEIGHT.BOLD};
+`;
+
+const ProjectTrigger = styled.a`
+  display: flex;
+  align-items: center;
+  min-width: 0;
+
+  &,
+  &:hover {
+    color: ${CustomColor.HEADER_TEXT};
+  }
+`;
+
+const ProjectMenuLabel = styled.span`
+  display: flex;
+  align-items: center;
+  gap: ${AntdToken.SPACING.XXS}px;
 `;
 
 const Break = styled.p`

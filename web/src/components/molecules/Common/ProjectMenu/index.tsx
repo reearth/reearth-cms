@@ -17,6 +17,7 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
   const t = useT();
 
   const topItems: ItemType[] = [
+    { label: t("Projects"), key: "projects", icon: <Icon icon="appstore" /> },
     { label: t("Models"), key: "models", icon: <Icon icon="block" /> },
     { label: t("Schema"), key: "schema", icon: <Icon icon="unorderedList" /> },
     { label: t("Content"), key: "content", icon: <Icon icon="table" /> },
