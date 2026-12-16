@@ -82,7 +82,7 @@ jobs:
             echo "::error::timeout must be between 1s and 120m"
             exit 1
           fi
-          # The job can read the database, so only images from the repository of the deployed server image are run.
+          # Catches a wrong image: only images from the repository of the deployed server image are run.
           REPOSITORY="${DEPLOYED_IMAGE%%[:@]*}"
           if [[ "$IMAGE" != "$REPOSITORY:"* && "$IMAGE" != "$REPOSITORY@"* ]]; then
             echo "::error::image must be in the same repository as the deployed server image"
