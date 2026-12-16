@@ -216,8 +216,6 @@ func TestMock_UnsupportedOperations(t *testing.T) {
 		name string
 		call func() error
 	}{
-		{"Signup", func() error { return err1(a.Signup(ctx, gateway.SignupParam{})) }},
-		{"SignupOIDC", func() error { return err1(a.SignupOIDC(ctx, gateway.SignupOIDCParam{})) }},
 		{"AddIntegrationMember", func() error {
 			return err1(a.AddIntegrationMember(ctx, wid, iid, workspace.RoleReader, op))
 		}},

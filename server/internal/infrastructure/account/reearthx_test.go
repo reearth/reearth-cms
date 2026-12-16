@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter"
@@ -31,7 +30,7 @@ func TestReearthxAccount_RemoveIntegrationsFromAllWorkspaces(t *testing.T) {
 	// holds only one of the removed integrations, plus one that stays
 	partial := workspace.New().NewID().Users(users).Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{i2: member, other: member}).MustBuild()
 
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveWorkspaces(ctx, both, partial))
 
 	require.NoError(t, s.RemoveIntegrationsFromAllWorkspaces(ctx, id.IntegrationIDList{i1, i2}))
@@ -55,7 +54,7 @@ func TestReearthxAccount_FindMe(t *testing.T) {
 	ctx := context.Background()
 
 	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).Auths([]string{"auth0"}).MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u))
 
 	tests := []struct {
@@ -97,7 +96,7 @@ func TestStore_SaveAndFind(t *testing.T) {
 		}).
 		MustBuild()
 
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u, noEmail))
 	require.NoError(t, s.SaveWorkspaces(ctx, w))
 
@@ -127,7 +126,7 @@ func TestReearthxAccount_FindUserByIDAndSub(t *testing.T) {
 	ctx := context.Background()
 
 	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).Auths([]string{"auth0"}).MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u))
 
 	got, err := s.FindUserByID(ctx, u.ID())
@@ -158,7 +157,7 @@ func TestReearthxAccount_FindWorkspacesByIntegration(t *testing.T) {
 	other := workspace.New().NewID().Name("other").
 		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{id.NewIntegrationID(): {Role: workspace.RoleReader}}).
 		MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveWorkspaces(ctx, member, other))
 
 	got, err := s.FindWorkspacesByIntegration(ctx, iid)

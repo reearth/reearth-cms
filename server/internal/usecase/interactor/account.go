@@ -30,14 +30,6 @@ func (i *User) FetchByIDs(ctx context.Context, ids user.IDList) (user.List, erro
 	return i.gateways.Accounts.FindUsersByIDs(ctx, ids)
 }
 
-func (i *User) Signup(ctx context.Context, p interfaces.SignupParam) (*user.User, error) {
-	return i.gateways.Accounts.Signup(ctx, p)
-}
-
-func (i *User) SignupOIDC(ctx context.Context, p interfaces.SignupOIDCParam) (*user.User, error) {
-	return i.gateways.Accounts.SignupOIDC(ctx, p)
-}
-
 type Workspace struct {
 	gateways *gateway.Container
 }

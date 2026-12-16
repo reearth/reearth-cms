@@ -68,13 +68,6 @@ func xIntegrationIDs(l workspace.IntegrationIDList) accountdomain.IntegrationIDL
 	return convertIDList[accountdomain.Integration](l)
 }
 
-func xTheme(t *user.Theme) *xuser.Theme {
-	if t == nil {
-		return nil
-	}
-	return new(xuser.Theme(*t))
-}
-
 // xOperator converts the account side of a CMS operator.
 func xOperator(op *usecase.Operator) *accountusecase.Operator {
 	if op == nil || op.AcOperator == nil {

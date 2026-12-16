@@ -99,14 +99,6 @@ func (mockAccount) FindUsersByIDs(_ context.Context, ids user.IDList) (user.List
 
 // --- workspaces
 
-func (mockAccount) Signup(context.Context, gateway.SignupParam) (*user.User, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) SignupOIDC(context.Context, gateway.SignupOIDCParam) (*user.User, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
 func (mockAccount) FindWorkspacesByIDs(_ context.Context, ids workspace.IDList) (workspace.List, error) {
 	if !ids.Has(MockWorkspaceID) {
 		return workspace.List{}, nil

@@ -38,7 +38,6 @@ type Config struct {
 	Mailer              string            `pp:",omitempty"`
 	SMTP                SMTPConfig        `pp:",omitempty"`
 	SendGrid            SendGridConfig    `pp:",omitempty"`
-	SignupSecret        string            `pp:",omitempty"`
 	GCS                 GCSConfig         `pp:",omitempty"`
 	Task                gcp.TaskConfig    `pp:",omitempty"`
 	Web                 map[string]string `pp:",omitempty"`
@@ -152,11 +151,9 @@ type GraphQLConfig struct {
 type AuthConfigs []AuthConfig
 
 type Auth0Config struct {
-	Domain       string `pp:",omitempty"`
-	Audience     string `pp:",omitempty"`
-	ClientID     string `pp:",omitempty"`
-	ClientSecret string `pp:",omitempty"`
-	WebClientID  string `pp:",omitempty"`
+	Domain      string `pp:",omitempty"`
+	Audience    string `pp:",omitempty"`
+	WebClientID string `pp:",omitempty"`
 }
 
 type CognitoConfig struct {
@@ -418,7 +415,6 @@ func (c *Config) Print() string {
 func (c *Config) secrets() []string {
 	s := []string{
 		c.DB,
-		c.Auth0.ClientSecret,
 		c.InternalApi.Token,
 		c.HealthCheck.Username,
 		c.HealthCheck.Password,

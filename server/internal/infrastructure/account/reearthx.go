@@ -9,33 +9,22 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
-	"github.com/reearth/reearthx/account/accountdomain"
 	xworkspace "github.com/reearth/reearthx/account/accountdomain/workspace"
 	"github.com/reearth/reearthx/account/accountusecase"
-	xgateway "github.com/reearth/reearthx/account/accountusecase/accountgateway"
 	"github.com/reearth/reearthx/account/accountusecase/accountinteractor"
 	"github.com/reearth/reearthx/account/accountusecase/accountinterfaces"
 	xrepo "github.com/reearth/reearthx/account/accountusecase/accountrepo"
-	"github.com/reearth/reearthx/mailer"
 	"github.com/reearth/reearthx/rerror"
 )
 
-type ReearthxConfig struct {
-	SignupSecret    string
-	AuthSrvUIDomain string
-	Mailer          mailer.Mailer
-}
-
 type reearthxAccount struct {
-	repos    *xrepo.Container
-	gateways *xgateway.Container
-	config   ReearthxConfig
+	repos *xrepo.Container
 }
 
 // NewReearthx returns the account port backed by the reearthx account usecases
 // and repositories.
-func NewReearthx(repos *xrepo.Container, gateways *xgateway.Container, config ReearthxConfig) gateway.Account {
-	return &reearthxAccount{repos: repos, gateways: gateways, config: config}
+func NewReearthx(repos *xrepo.Container) gateway.Account {
+	return &reearthxAccount{repos: repos}
 }
 
 func (a *reearthxAccount) filtered(op *accountusecase.Operator) *xrepo.Container {
@@ -47,7 +36,7 @@ func (a *reearthxAccount) filtered(op *accountusecase.Operator) *xrepo.Container
 
 func (a *reearthxAccount) users(op *accountusecase.Operator) accountinterfaces.User {
 	r := a.filtered(op)
-	return accountinteractor.NewMultiUser(r, a.gateways, a.config.SignupSecret, a.config.AuthSrvUIDomain, r.Users)
+	return accountinteractor.NewMultiUser(r, nil, "", "", r.Users)
 }
 
 func (a *reearthxAccount) workspaces(op *accountusecase.Operator) accountinterfaces.Workspace {
@@ -95,33 +84,6 @@ func (a *reearthxAccount) FindUserBySub(ctx context.Context, sub string) (*user.
 
 func (a *reearthxAccount) FindUsersByIDs(ctx context.Context, ids user.IDList) (user.List, error) {
 	return wrap(toUsers)(a.users(nil).FetchByID(ctx, xUserIDs(ids)))
-}
-
-func (a *reearthxAccount) Signup(ctx context.Context, p gateway.SignupParam) (*user.User, error) {
-	return userResult(a.users(nil).Signup(ctx, accountinterfaces.SignupParam{
-		Email:       p.Email,
-		Name:        p.Name,
-		Password:    p.Password,
-		Secret:      p.Secret,
-		Lang:        p.Lang,
-		Theme:       xTheme(p.Theme),
-		UserID:      convertIDRef[accountdomain.User](p.UserID),
-		WorkspaceID: convertIDRef[accountdomain.Workspace](p.WorkspaceID),
-	}))
-}
-
-func (a *reearthxAccount) SignupOIDC(ctx context.Context, p gateway.SignupOIDCParam) (*user.User, error) {
-	return userResult(a.users(nil).SignupOIDC(ctx, accountinterfaces.SignupOIDCParam{
-		Sub:    p.Sub,
-		Email:  p.Email,
-		Name:   p.Name,
-		Secret: p.Secret,
-		User: accountinterfaces.SignupUserParam{
-			UserID:      convertIDRef[accountdomain.User](p.UserID),
-			Lang:        p.Lang,
-			WorkspaceID: convertIDRef[accountdomain.Workspace](p.WorkspaceID),
-		},
-	}))
 }
 
 // --- workspaces

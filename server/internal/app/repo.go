@@ -39,13 +39,6 @@ func initAccountDB(ctx context.Context, client *mongo.Client, txAvailable bool, 
 		Database:    accountDatabase,
 		Transaction: txAvailable,
 		HostUsers:   hostUsers,
-	}, account.Auth0Config{
-		Domain:       conf.Auth0.Domain,
-		ClientID:     conf.Auth0.ClientID,
-		ClientSecret: conf.Auth0.ClientSecret,
-	}, account.ReearthxConfig{
-		SignupSecret:    conf.SignupSecret,
-		AuthSrvUIDomain: conf.Host_Web,
 	})
 	if err != nil {
 		log.Fatalf("Failed to init mongo: %+v\n", err)

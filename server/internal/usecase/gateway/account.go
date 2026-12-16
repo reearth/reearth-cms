@@ -8,7 +8,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
-	"golang.org/x/text/language"
 )
 
 // Account is CMS's port to the account system: users and workspaces.
@@ -32,9 +31,6 @@ type AccountUsers interface {
 	FindUserByID(ctx context.Context, id user.ID) (*user.User, error)
 	FindUserBySub(ctx context.Context, sub string) (*user.User, error)
 	FindUsersByIDs(ctx context.Context, ids user.IDList) (user.List, error)
-
-	Signup(ctx context.Context, p SignupParam) (*user.User, error)
-	SignupOIDC(ctx context.Context, p SignupOIDCParam) (*user.User, error)
 }
 
 type AccountWorkspaces interface {
@@ -49,27 +45,6 @@ type AccountWorkspaces interface {
 	RemoveIntegrationMembers(ctx context.Context, id workspace.ID, iids workspace.IntegrationIDList, op *usecase.Operator) (*workspace.Workspace, error)
 
 	RemoveIntegrationsFromAllWorkspaces(ctx context.Context, iids workspace.IntegrationIDList) error
-}
-
-type SignupParam struct {
-	Email       string
-	Name        string
-	Password    string
-	Secret      *string
-	Lang        *language.Tag
-	Theme       *user.Theme
-	UserID      *user.ID
-	WorkspaceID *workspace.ID
-}
-
-type SignupOIDCParam struct {
-	Sub         string
-	Email       string
-	Name        string
-	Secret      *string
-	Lang        *language.Tag
-	UserID      *user.ID
-	WorkspaceID *workspace.ID
 }
 
 // ErrNotSupportedInMockMode is returned by the mock Account for operations that

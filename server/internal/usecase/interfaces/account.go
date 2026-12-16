@@ -4,21 +4,13 @@ import (
 	"context"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase"
-	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
-)
-
-type (
-	SignupParam     = gateway.SignupParam
-	SignupOIDCParam = gateway.SignupOIDCParam
 )
 
 type User interface {
 	FindMe(context.Context) (*user.User, error)
 	FetchByIDs(context.Context, user.IDList) (user.List, error)
-	Signup(context.Context, SignupParam) (*user.User, error)
-	SignupOIDC(context.Context, SignupOIDCParam) (*user.User, error)
 }
 
 type Workspace interface {
