@@ -11,7 +11,7 @@ The **run-migration-test** workflow (Actions → run-migration-test → Run work
 - `cmd`: the command, picked from a list. A new command must be added to the list in the workflow too; `TestWorkflowCommands` fails until it is.
 - `dry_run`: checked by default; uncheck it to apply the changes (`--wet-run`)
 - `image`: the image to run, by default the server image deployed to the test environment. To run a command that is not deployed yet, push an image built from its branch to the same repository and set it here, and pick that branch in "Use workflow from" so the list has the command.
-- `timeout`: the maximum duration of the job, `60m` by default
+- `timeout`: the maximum duration of the job, `60m` by default and at most `120m`, so the job ends before the workflow and its logs are printed. Only the last 10000 lines of the log are printed; the full log is in Cloud Logging.
 
 Dev and production are migrated from the `reearth-cloud` repository.
 
