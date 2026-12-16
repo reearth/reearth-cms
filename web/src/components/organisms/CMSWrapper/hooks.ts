@@ -220,29 +220,6 @@ export default () => {
     navigate(`/workspace/${workspaceId}/settings`);
   }, [navigate, workspaceId]);
 
-  const handleWorkspaceMenuNavigate = useCallback(
-    (info: MenuInfo) => {
-      if (info.key === "home") {
-        navigate(`/workspace/${workspaceId}`);
-      } else if (info.key === "members") {
-        handleMembersNavigate();
-      } else if (info.key === "workspaceSettings") {
-        handleWorkspaceSettingsNavigate();
-      } else if (info.key === "account") {
-        handleNavigateToSettings();
-      } else {
-        navigate(`/workspace/${workspaceId}/${info.key}`);
-      }
-    },
-    [
-      handleMembersNavigate,
-      handleNavigateToSettings,
-      handleWorkspaceSettingsNavigate,
-      navigate,
-      workspaceId,
-    ],
-  );
-
   const handleWorkspaceNavigation = useCallback(
     (id: string) => {
       navigate(`/workspace/${id}`);
@@ -268,7 +245,6 @@ export default () => {
     collapsedMainMenu,
     handleCollapse,
     handleProjectMenuNavigate,
-    handleWorkspaceMenuNavigate,
     handleWorkspaceModalClose,
     handleWorkspaceModalOpen,
     handleWorkspaceCreate,

@@ -4,7 +4,6 @@ import CMSWrapperMolecule from "@reearth-cms/components/molecules/CMSWrapper";
 import MoleculeHeader from "@reearth-cms/components/molecules/Common/Header";
 import ProjectMenu from "@reearth-cms/components/molecules/Common/ProjectMenu";
 import WorkspaceCreationModal from "@reearth-cms/components/molecules/Common/WorkspaceCreationModal";
-import WorkspaceMenu from "@reearth-cms/components/molecules/Common/WorkspaceMenu";
 import useUploaderHooks from "@reearth-cms/components/molecules/Uploader/hooks";
 
 import useHooks from "./hooks";
@@ -24,7 +23,6 @@ const CMSWrapper: React.FC = () => {
     collapsedMainMenu,
     handleCollapse,
     handleProjectMenuNavigate,
-    handleWorkspaceMenuNavigate,
     handleWorkspaceModalClose,
     handleWorkspaceModalOpen,
     handleWorkspaceCreate,
@@ -70,18 +68,11 @@ const CMSWrapper: React.FC = () => {
           />
         }
         sidebarComponent={
-          secondaryRoute === "project" ? (
+          secondaryRoute === "project" && (
             <ProjectMenu
               defaultSelectedKey={selectedKey}
               inlineCollapsed={collapsedMainMenu}
               onNavigate={handleProjectMenuNavigate}
-            />
-          ) : (
-            <WorkspaceMenu
-              defaultSelectedKey={selectedKey}
-              inlineCollapsed={collapsedMainMenu}
-              isPersonalWorkspace={personalWorkspace?.id === currentWorkspace?.id}
-              onNavigate={handleWorkspaceMenuNavigate}
             />
           )
         }
