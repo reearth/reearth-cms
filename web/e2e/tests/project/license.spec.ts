@@ -20,7 +20,7 @@ test.describe("License page", () => {
     await projectPage.gotoProject(projectName);
   });
 
-  test("@smoke License can be set from a template and saved", async ({ page, licensePage }) => {
+  test("License can be set from a template and saved", async ({ page, licensePage }) => {
     await test.step("Open License page", async () => {
       await licensePage.gotoLicense();
       await expect(licensePage.editButton).toBeEnabled();

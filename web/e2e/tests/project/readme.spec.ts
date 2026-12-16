@@ -17,7 +17,7 @@ test.afterEach(async ({ projectPage }) => {
   await projectPage.deleteProject();
 });
 
-test("@smoke Readme can be edited, previewed and saved", async ({ page, readmePage }) => {
+test("Readme can be edited, previewed and saved", async ({ page, readmePage }) => {
   await test.step("Open Readme page", async () => {
     await readmePage.gotoReadme();
     await expect(readmePage.editButton).toBeVisible();
