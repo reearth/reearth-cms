@@ -358,3 +358,49 @@ func snapshot(t *testing.T, ctx context.Context, db *mongo.Database) []bson.Raw 
 	}
 	return res
 }
+
+func TestGeometrySchemaUpdate_FieldsChanged(t *testing.T) {
+	db := mongotest.Connect(t)(t)
+	ctx := context.Background()
+	col := db.Collection("schema")
+
+	sID, textID, objID := id.NewSchemaID().String(), id.NewFieldID().String(), id.NewFieldID().String()
+	text := bson.M{"id": textID, "key": "name", "typeproperty": bson.M{"type": "text", "text": bson.M{}}}
+	obj := bson.M{"id": objID, "key": "obj", "typeproperty": bson.M{"type": "geometryObject"}}
+	_, err := col.InsertOne(ctx, bson.M{"id": sID, "fields": bson.A{text, obj}})
+	require.NoError(t, err)
+
+	read := func() geometrySchemaDocument {
+		t.Helper()
+		var s geometrySchemaDocument
+		require.NoError(t, col.FindOne(ctx, bson.M{"id": sID}).Decode(&s))
+		return s
+	}
+	types := func() map[string]string {
+		t.Helper()
+		res := map[string]string{}
+		for _, f := range read().Fields {
+			res[f.ID] = f.TypeProperty.Type
+		}
+		return res
+	}
+
+	// the fields are reordered after the schema is read
+	u, n := geometrySchemaUpdate(read(), map[string]geometryField{}, newGeometrySummary())
+	require.NotNil(t, u)
+	assert.Equal(t, 1, n)
+	_, err = col.UpdateOne(ctx, bson.M{"id": sID}, bson.M{"$set": bson.M{"fields": bson.A{obj, text}}})
+	require.NoError(t, err)
+
+	res, err := col.BulkWrite(ctx, []mongo.WriteModel{u})
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), res.MatchedCount, "the update matches nothing")
+	assert.Equal(t, map[string]string{textID: "text", objID: "geometryObject"}, types(), "no field is changed")
+
+	// the next run converts the schema
+	u, _ = geometrySchemaUpdate(read(), map[string]geometryField{}, newGeometrySummary())
+	res, err = col.BulkWrite(ctx, []mongo.WriteModel{u})
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), res.MatchedCount)
+	assert.Equal(t, map[string]string{textID: "text", objID: "geometry"}, types())
+}

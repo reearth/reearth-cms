@@ -108,35 +108,9 @@ func migrateGeometrySchemas(ctx context.Context, col *mongo.Collection, sum *geo
 			return nil, fmt.Errorf("failed to decode schema: %w", err)
 		}
 
-		set := bson.M{}
-		for i, f := range s.Fields {
-			if !slices.Contains(geometryTypes, f.TypeProperty.Type) {
-				continue
-			}
-			fields[f.ID] = geometryField{schema: s.ID, key: f.Key, unique: f.Unique}
-
-			if f.TypeProperty.Type != string(value.TypeGeometry) {
-				fmt.Printf("schema %s: field %s (%s) is converted from %s\n", s.ID, f.ID, f.Key, f.TypeProperty.Type)
-				set[fmt.Sprintf("fields.%d.typeproperty", i)] = bson.D{{Key: "type", Value: string(value.TypeGeometry)}}
-				converted++
-				sum.addField(f.TypeProperty.Type, s.Project, s.Workspace)
-			}
-
-			if f.DefaultValue == nil {
-				continue
-			}
-			res := convertGeometryValue(*f.DefaultValue)
-			res.report(fmt.Sprintf("schema %s: default value of field %s (%s)", s.ID, f.ID, f.Key))
-			sum.defaults.add(res)
-			if res.changed {
-				set[fmt.Sprintf("fields.%d.defaultvalue", i)] = res.doc
-			}
-		}
-
-		if len(set) > 0 {
-			updates = append(updates, mongo.NewUpdateOneModel().
-				SetFilter(bson.M{"_id": s.ObjectID}).
-				SetUpdate(bson.M{"$set": set}))
+		if u, n := geometrySchemaUpdate(s, fields, sum); u != nil {
+			updates = append(updates, u)
+			converted += n
 		}
 	}
 	if err := cursor.Err(); err != nil {
@@ -150,6 +124,47 @@ func migrateGeometrySchemas(ctx context.Context, col *mongo.Collection, sum *geo
 		}
 	}
 	return fields, nil
+}
+
+// geometrySchemaUpdate returns the update of a schema and the number of fields it converts, or nil when nothing changes.
+// It adds the geometry fields of the schema to fields.
+// The update addresses fields by their position, so its filter also requires each of them to still have the same ID:
+// if the fields of the schema change before the update is written, it matches nothing instead of changing other fields,
+// and the next run converts the schema.
+func geometrySchemaUpdate(s geometrySchemaDocument, fields map[string]geometryField, sum *geometrySummary) (mongo.WriteModel, int) {
+	filter := bson.M{"_id": s.ObjectID}
+	set := bson.M{}
+	converted := 0
+	for i, f := range s.Fields {
+		if !slices.Contains(geometryTypes, f.TypeProperty.Type) {
+			continue
+		}
+		fields[f.ID] = geometryField{schema: s.ID, key: f.Key, unique: f.Unique}
+
+		if f.TypeProperty.Type != string(value.TypeGeometry) {
+			fmt.Printf("schema %s: field %s (%s) is converted from %s\n", s.ID, f.ID, f.Key, f.TypeProperty.Type)
+			set[fmt.Sprintf("fields.%d.typeproperty", i)] = bson.D{{Key: "type", Value: string(value.TypeGeometry)}}
+			filter[fmt.Sprintf("fields.%d.id", i)] = f.ID
+			converted++
+			sum.addField(f.TypeProperty.Type, s.Project, s.Workspace)
+		}
+
+		if f.DefaultValue == nil {
+			continue
+		}
+		res := convertGeometryValue(*f.DefaultValue)
+		res.report(fmt.Sprintf("schema %s: default value of field %s (%s)", s.ID, f.ID, f.Key))
+		sum.defaults.add(res)
+		if res.changed {
+			set[fmt.Sprintf("fields.%d.defaultvalue", i)] = res.doc
+			filter[fmt.Sprintf("fields.%d.id", i)] = f.ID
+		}
+	}
+
+	if len(set) == 0 {
+		return nil, 0
+	}
+	return mongo.NewUpdateOneModel().SetFilter(filter).SetUpdate(bson.M{"$set": set}), converted
 }
 
 type geometryItemDocument struct {
