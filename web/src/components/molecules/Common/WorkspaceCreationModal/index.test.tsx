@@ -15,7 +15,7 @@ test("Workspace creation modal works successfully", async () => {
   render(<WorkspaceCreationModal open onClose={onClose} onSubmit={onSubmit} />);
 
   const input = screen.getByLabelText("Workspace Name");
-  const saveButton = screen.getByRole("button", { name: "OK" });
+  const saveButton = screen.getByRole("button", { name: "Create Workspace" });
 
   expect(saveButton).toHaveAttribute("disabled");
   expect(input).toBeValid();

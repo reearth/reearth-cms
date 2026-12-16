@@ -57,13 +57,14 @@ const WorkspaceCreationModal: React.FC<Props> = ({ open, onClose, onSubmit }) =>
   return (
     <Modal
       open={open}
+      title={t("Create a new workspace")}
       onCancel={handleCancel}
       footer={[
         <Button key="cancel" onClick={handleCancel} disabled={loading}>
           {t("Cancel")}
         </Button>,
         <Button key="ok" type="primary" loading={loading} onClick={handleOk} disabled={isDisabled}>
-          {t("OK")}
+          {t("Create Workspace")}
         </Button>,
       ]}>
       <Form
@@ -74,13 +75,16 @@ const WorkspaceCreationModal: React.FC<Props> = ({ open, onClose, onSubmit }) =>
         <Form.Item
           name="name"
           label={t("Workspace Name")}
+          extra={t(
+            "Set a clear and recognizable name for your team workspace. This name will appear across workspaces, projects, and invitations. We recommend using your organization's or team's official name.",
+          )}
           rules={[
             {
               required: true,
               message: t("Please input the title of the new workspace!"),
             },
           ]}>
-          <Input />
+          <Input placeholder={t("Your Workspace Name")} />
         </Form.Item>
       </Form>
     </Modal>
