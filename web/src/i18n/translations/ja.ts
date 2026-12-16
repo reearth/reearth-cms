@@ -134,7 +134,7 @@ export default {
   "Close": "クローズ",
   "Close results": "検索結果を閉じる",
   "CLOSED": "クローズ済み",
-  "CMS User Manual": "CMSユーザーマニュアル",
+  "CMS User Guide": "CMSユーザーガイド",
   "Code Example": "コード例",
   "Columns": "カラム",
   "Columns whose header doesn't match any field key in the schema. Their data wasn't imported.": "スキーマのフィールドキーと一致しないヘッダーのカラムです。これらのデータはインポートされていません。",

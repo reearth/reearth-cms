@@ -204,9 +204,9 @@ const HeaderMolecule: React.FC<Props> = ({
     const locale = isJapanese(lang) ? "ja" : "en";
     const links = [
       {
-        label: t("CMS User Manual"),
-        key: "cms-user-manual",
-        url: Constant.DOCUMENTATION.CMS_USER_MANUAL[locale],
+        label: t("CMS User Guide"),
+        key: "cms-user-guide",
+        url: Constant.DOCUMENTATION.CMS_USER_GUIDE[locale],
       },
       {
         label: t("Developer Docs"),

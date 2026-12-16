@@ -88,9 +88,9 @@ export abstract class Constant {
   };
 
   public static readonly DOCUMENTATION = {
-    CMS_USER_MANUAL: {
-      ja: "",
-      en: "",
+    CMS_USER_GUIDE: {
+      ja: "https://docs.reearth.io/ja/cms/",
+      en: "https://docs.reearth.io/en/cms/",
     },
     DEVELOPER_DOCS: {
       ja: "https://docs.reearth.io/ja/developer/cms/overview/",
