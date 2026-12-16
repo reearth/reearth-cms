@@ -52,6 +52,7 @@ export default () => {
   const [, secondaryRoute, subRoute] = useMemo(() => splitPathname(pathname), [pathname]);
 
   const username = useMemo(() => data?.me?.name || "", [data?.me?.name]);
+  const email = useMemo(() => data?.me?.email || "", [data?.me?.email]);
 
   const profilePictureUrl = useMemo(
     () => data?.me?.profilePictureUrl ?? undefined,
@@ -225,6 +226,7 @@ export default () => {
 
   return {
     username,
+    email,
     profilePictureUrl,
     personalWorkspace,
     workspaces,

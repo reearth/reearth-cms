@@ -12,6 +12,7 @@ import useHooks from "./hooks";
 const CMSWrapper: React.FC = () => {
   const {
     username,
+    email,
     profilePictureUrl,
     personalWorkspace,
     workspaces,
@@ -53,6 +54,7 @@ const CMSWrapper: React.FC = () => {
             currentWorkspace={currentWorkspace}
             currentProject={currentProject}
             username={username}
+            email={email}
             profilePictureUrl={profilePictureUrl}
             logoUrl={logoUrl}
           />

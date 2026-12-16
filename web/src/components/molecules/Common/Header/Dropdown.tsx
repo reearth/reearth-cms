@@ -64,22 +64,15 @@ const StyledDropdownMenu = styled.div`
     background-color: ${AntdColor.NEUTRAL.BG_WHITE} !important;
     min-width: 190px;
     max-width: 205px;
-    padding: ${AntdToken.SPACING.XXS}px 0;
   }
   .ant-dropdown-menu-item-divider {
     background-color: ${CustomColor.HEADER_DIVIDER};
-  }
-  .ant-dropdown-menu-item-group-title,
-  .ant-dropdown-menu-item,
-  .ant-dropdown-menu-submenu-title {
-    color: ${AntdColor.GREY.GREY_8} !important;
   }
   .ant-dropdown-menu-item-group-title {
     font-weight: ${AntdToken.FONT_WEIGHT.NORMAL};
     font-size: ${AntdToken.FONT.SIZE_SM}px;
     line-height: ${AntdToken.LINE_HEIGHT.BASE}px;
     user-select: none;
-    color: ${AntdColor.GREY.GREY_8};
   }
   .ant-dropdown-menu-item-group-list {
     max-height: 50vh;

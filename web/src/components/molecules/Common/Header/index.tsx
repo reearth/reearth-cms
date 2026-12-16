@@ -11,13 +11,14 @@ import type { Project, Workspace } from "@reearth-cms/components/molecules/Works
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { useT } from "@reearth-cms/i18n";
 import { parseConfigBoolean } from "@reearth-cms/utils/format";
-import { AntdToken, CustomColor } from "@reearth-cms/utils/style";
+import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
 import HeaderDropdown from "./Dropdown";
 
 type Props = {
   username: string;
+  email: string;
   profilePictureUrl?: string;
   personalWorkspace?: Workspace;
   currentWorkspace?: Workspace;
@@ -32,6 +33,7 @@ type Props = {
 
 const HeaderMolecule: React.FC<Props> = ({
   username,
+  email,
   profilePictureUrl,
   personalWorkspace,
   currentWorkspace,
@@ -121,6 +123,19 @@ const HeaderMolecule: React.FC<Props> = ({
   const AccountItems: MenuProps["items"] = useMemo(
     () => [
       {
+        type: "group",
+        key: "account-info",
+        label: (
+          <AccountInfo>
+            <AccountName>{username}</AccountName>
+            <AccountEmail>{email}</AccountEmail>
+          </AccountInfo>
+        ),
+      },
+      {
+        type: "divider",
+      },
+      {
         label: t("Account Settings"),
         key: "account-settings",
         icon: <Icon icon="user" />,
@@ -130,10 +145,11 @@ const HeaderMolecule: React.FC<Props> = ({
         label: t("Logout"),
         key: "logout",
         icon: <Icon icon="logout" />,
+        danger: true,
         onClick: logout,
       },
     ],
-    [t, onNavigateToSettings, logout],
+    [t, username, email, onNavigateToSettings, logout],
   );
 
   return (
@@ -247,6 +263,23 @@ const MenuText = styled.p`
   overflow: hidden;
   text-overflow: ellipsis;
   width: 140px;
+`;
+
+const AccountInfo = styled.div`
+  display: flex;
+  flex-direction: column;
+`;
+
+const AccountName = styled.span`
+  color: ${AntdColor.NEUTRAL.TEXT};
+  font-size: ${AntdToken.FONT.SIZE}px;
+  overflow-wrap: anywhere;
+`;
+
+const AccountEmail = styled.span`
+  color: ${AntdColor.NEUTRAL.TEXT_TERTIARY};
+  font-size: ${AntdToken.FONT.SIZE_SM}px;
+  overflow-wrap: anywhere;
 `;
 
 export default HeaderMolecule;
