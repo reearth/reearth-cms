@@ -9,12 +9,14 @@ import Tooltip from "@reearth-cms/components/atoms/Tooltip";
 import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import type { Project, Workspace } from "@reearth-cms/components/molecules/Workspace/types";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
-import { useT } from "@reearth-cms/i18n";
+import { isJapanese, useLang, useT } from "@reearth-cms/i18n";
+import { Constant } from "@reearth-cms/utils/constant";
 import { parseConfigBoolean } from "@reearth-cms/utils/format";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
 import HeaderDropdown from "./Dropdown";
+import HeaderIconButton from "./HeaderIconButton";
 
 type Props = {
   username: string;
@@ -28,6 +30,9 @@ type Props = {
   onNavigateToSettings: () => void;
   onWorkspaceSettingsNavigate: () => void;
   onMembersNavigate: () => void;
+  onIntegrationsNavigate: () => void;
+  onMyIntegrationsNavigate: () => void;
+  onGeneralSettingsNavigate: () => void;
   onWorkspaceNavigation: (id: string) => void;
   onHomeNavigation: () => void;
   logoUrl?: string;
@@ -45,11 +50,15 @@ const HeaderMolecule: React.FC<Props> = ({
   onNavigateToSettings,
   onWorkspaceSettingsNavigate,
   onMembersNavigate,
+  onIntegrationsNavigate,
+  onMyIntegrationsNavigate,
+  onGeneralSettingsNavigate,
   onWorkspaceNavigation,
   onHomeNavigation,
   logoUrl,
 }) => {
   const t = useT();
+  const lang = useLang();
   const { logout } = useAuth();
   const currentIsPersonal = useMemo(
     () => currentWorkspace?.id === personalWorkspace?.id,
@@ -177,6 +186,60 @@ const HeaderMolecule: React.FC<Props> = ({
     onMembersNavigate,
   ]);
 
+  const DocumentationItems: MenuProps["items"] = useMemo(() => {
+    const locale = isJapanese(lang) ? "ja" : "en";
+    const links = [
+      {
+        label: t("CMS User Manual"),
+        key: "cms-user-manual",
+        url: Constant.DOCUMENTATION.CMS_USER_MANUAL[locale],
+      },
+      {
+        label: t("Developer Docs"),
+        key: "developer-docs",
+        url: Constant.DOCUMENTATION.DEVELOPER_DOCS[locale],
+      },
+    ];
+    return [
+      {
+        label: t("Documentation"),
+        key: "documentation",
+        type: "group",
+        children: links
+          .filter(link => link.url)
+          .map(link => ({
+            label: link.label,
+            key: link.key,
+            extra: <Icon icon="arrowUpRight" />,
+            onClick: () => window.open(link.url, "_blank", "noopener,noreferrer"),
+          })),
+      },
+    ];
+  }, [t, lang]);
+
+  const IntegrationItems: MenuProps["items"] = useMemo(
+    () => [
+      {
+        label: t("Integration"),
+        key: "integration",
+        type: "group",
+        children: [
+          {
+            label: t("Integrations"),
+            key: "integrations",
+            onClick: onIntegrationsNavigate,
+          },
+          {
+            label: t("My Integrations"),
+            key: "my-integrations",
+            onClick: onMyIntegrationsNavigate,
+          },
+        ],
+      },
+    ],
+    [t, onIntegrationsNavigate, onMyIntegrationsNavigate],
+  );
+
   const AccountItems: MenuProps["items"] = useMemo(
     () => [
       {
@@ -236,6 +299,15 @@ const HeaderMolecule: React.FC<Props> = ({
           </>
         )}
       </CurrentProject>
+      <HeaderActions>
+        <HeaderIconButton icon="read" title={t("Documentation")} items={DocumentationItems} />
+        <HeaderIconButton icon="api" title={t("Integration")} items={IntegrationItems} />
+        <HeaderIconButton
+          icon="settings"
+          title={t("Settings")}
+          onClick={onGeneralSettingsNavigate}
+        />
+      </HeaderActions>
       <AccountDropdown
         name={username}
         profilePictureUrl={profilePictureUrl}
@@ -256,10 +328,6 @@ const MainHeader = styled(Header)`
   padding: 0;
   background-color: ${CustomColor.HEADER_BG};
   z-index: 20;
-
-  .ant-space-item {
-    color: ${CustomColor.HEADER_TEXT};
-  }
 `;
 
 const Logo = styled.img`
@@ -283,9 +351,16 @@ const StyledIcon = styled(Icon)`
   color: ${CustomColor.HEADER_TEXT};
 `;
 
+// 14px + StyledDropdown's 10px padding-left = Figma's 24px gap between the app launcher and the avatar
 const WorkspaceDropdown = styled(HeaderDropdown)`
-  margin-left: ${AntdToken.SPACING.MD}px;
-  padding-left: ${AntdToken.SPACING.MD}px;
+  margin-left: 14px;
+`;
+
+// with the buttons' own 4px padding, this leaves Figma's 12px between icons
+const HeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${AntdToken.SPACING.XXS}px;
 `;
 
 const AccountDropdown = styled(HeaderDropdown)`

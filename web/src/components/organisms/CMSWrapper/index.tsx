@@ -31,6 +31,9 @@ const CMSWrapper: React.FC = () => {
     handleNavigateToSettings,
     handleWorkspaceSettingsNavigate,
     handleMembersNavigate,
+    handleIntegrationsNavigate,
+    handleMyIntegrationsNavigate,
+    handleGeneralSettingsNavigate,
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,
@@ -51,6 +54,9 @@ const CMSWrapper: React.FC = () => {
             onNavigateToSettings={handleNavigateToSettings}
             onWorkspaceSettingsNavigate={handleWorkspaceSettingsNavigate}
             onMembersNavigate={handleMembersNavigate}
+            onIntegrationsNavigate={handleIntegrationsNavigate}
+            onMyIntegrationsNavigate={handleMyIntegrationsNavigate}
+            onGeneralSettingsNavigate={handleGeneralSettingsNavigate}
             onWorkspaceNavigation={handleWorkspaceNavigation}
             onHomeNavigation={handleHomeNavigation}
             personalWorkspace={personalWorkspace}

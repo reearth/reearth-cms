@@ -3,7 +3,6 @@ import styled from "@emotion/styled";
 import type { MenuProps } from "@reearth-cms/components/atoms/Dropdown";
 import DropdownAtom from "@reearth-cms/components/atoms/Dropdown";
 import Icon from "@reearth-cms/components/atoms/Icon";
-import Space from "@reearth-cms/components/atoms/Space";
 import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
@@ -31,18 +30,16 @@ const Dropdown: React.FC<Props> = ({
       trigger={["click"]}
       popupRender={menu => <StyledDropdownMenu>{menu}</StyledDropdownMenu>}
       {...props}>
-      <a onClick={e => e.preventDefault()}>
-        <Space>
-          <UserAvatar
-            username={name ?? ""}
-            profilePictureUrl={personal ? profilePictureUrl : ""}
-            shape={personal ? "circle" : "square"}
-            size={"small"}
-          />
-          {showName && <Text>{name}</Text>}
-          {showArrow && <StyledIcon icon="caretDown" />}
-        </Space>
-      </a>
+      <Trigger onClick={e => e.preventDefault()}>
+        <UserAvatar
+          username={name ?? ""}
+          profilePictureUrl={personal ? profilePictureUrl : ""}
+          shape={personal ? "circle" : "square"}
+          size={"small"}
+        />
+        {showName && <Text>{name}</Text>}
+        {showArrow && <StyledIcon icon="caretDown" />}
+      </Trigger>
     </StyledDropdown>
   );
 };
@@ -59,7 +56,7 @@ const StyledDropdown = styled(DropdownAtom)`
     color: ${CustomColor.HEADER_TEXT};
   }
 `;
-const StyledDropdownMenu = styled.div`
+export const StyledDropdownMenu = styled.div`
   .ant-dropdown-menu {
     background-color: ${AntdColor.NEUTRAL.BG_WHITE} !important;
     min-width: 190px;
@@ -97,6 +94,18 @@ const StyledDropdownMenu = styled.div`
 
 const StyledIcon = styled(Icon)`
   color: ${AntdColor.GREY.GREY_8};
+`;
+
+// flex-centers the avatar; as an inline box it sat on the header's 41px line-height baseline
+const Trigger = styled.a`
+  display: flex;
+  align-items: center;
+  gap: ${AntdToken.SPACING.XS}px;
+
+  &,
+  &:hover {
+    color: ${CustomColor.HEADER_TEXT};
+  }
 `;
 
 const Text = styled.p`

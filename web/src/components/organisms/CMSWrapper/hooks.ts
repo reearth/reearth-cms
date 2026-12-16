@@ -208,6 +208,18 @@ export default () => {
     }
   }, [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId]);
 
+  const handleIntegrationsNavigate = useCallback(() => {
+    navigate(`/workspace/${workspaceId}/integrations`);
+  }, [navigate, workspaceId]);
+
+  const handleMyIntegrationsNavigate = useCallback(() => {
+    navigate(`/workspace/${workspaceId}/myIntegrations`);
+  }, [navigate, workspaceId]);
+
+  const handleGeneralSettingsNavigate = useCallback(() => {
+    navigate(`/workspace/${workspaceId}/settings`);
+  }, [navigate, workspaceId]);
+
   const handleWorkspaceMenuNavigate = useCallback(
     (info: MenuInfo) => {
       if (info.key === "home") {
@@ -263,6 +275,9 @@ export default () => {
     handleNavigateToSettings,
     handleWorkspaceSettingsNavigate,
     handleMembersNavigate,
+    handleIntegrationsNavigate,
+    handleMyIntegrationsNavigate,
+    handleGeneralSettingsNavigate,
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,
