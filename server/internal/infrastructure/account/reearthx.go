@@ -3,7 +3,6 @@ package account
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
@@ -11,7 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/account/accountdomain"
-	xuser "github.com/reearth/reearthx/account/accountdomain/user"
 	xworkspace "github.com/reearth/reearthx/account/accountdomain/workspace"
 	"github.com/reearth/reearthx/account/accountusecase"
 	xgateway "github.com/reearth/reearthx/account/accountusecase/accountgateway"
@@ -20,7 +18,6 @@ import (
 	xrepo "github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"github.com/reearth/reearthx/mailer"
 	"github.com/reearth/reearthx/rerror"
-	"github.com/samber/lo"
 )
 
 type ReearthxConfig struct {
@@ -100,19 +97,6 @@ func (a *reearthxAccount) FindUsersByIDs(ctx context.Context, ids user.IDList) (
 	return wrap(toUsers)(a.users(nil).FetchByID(ctx, xUserIDs(ids)))
 }
 
-func (a *reearthxAccount) SearchUsers(ctx context.Context, keyword string) (user.List, error) {
-	res, err := a.users(nil).SearchUser(ctx, keyword)
-	if err != nil {
-		return nil, err
-	}
-	if strings.Contains(keyword, "@") {
-		res = lo.Filter(res, func(u *xuser.Simple, _ int) bool {
-			return u != nil && strings.EqualFold(u.Email, keyword)
-		})
-	}
-	return lo.Map(res, func(u *xuser.Simple, _ int) *user.User { return simpleToUser(u) }), nil
-}
-
 func (a *reearthxAccount) Signup(ctx context.Context, p gateway.SignupParam) (*user.User, error) {
 	return userResult(a.users(nil).Signup(ctx, accountinterfaces.SignupParam{
 		Email:       p.Email,
@@ -138,28 +122,6 @@ func (a *reearthxAccount) SignupOIDC(ctx context.Context, p gateway.SignupOIDCPa
 			WorkspaceID: convertIDRef[accountdomain.Workspace](p.WorkspaceID),
 		},
 	}))
-}
-
-func (a *reearthxAccount) UpdateMe(ctx context.Context, p gateway.UpdateMeParam, op *usecase.Operator) (*user.User, error) {
-	aop := xOperator(op)
-	return userResult(a.users(aop).UpdateMe(ctx, accountinterfaces.UpdateMeParam{
-		Name:                 p.Name,
-		Email:                p.Email,
-		Lang:                 p.Lang,
-		Theme:                xTheme(p.Theme),
-		Password:             p.Password,
-		PasswordConfirmation: p.PasswordConfirmation,
-	}, aop))
-}
-
-func (a *reearthxAccount) RemoveMyAuth(ctx context.Context, provider string, op *usecase.Operator) (*user.User, error) {
-	aop := xOperator(op)
-	return userResult(a.users(aop).RemoveMyAuth(ctx, provider, aop))
-}
-
-func (a *reearthxAccount) DeleteMe(ctx context.Context, uid user.ID, op *usecase.Operator) error {
-	aop := xOperator(op)
-	return a.users(aop).DeleteMe(ctx, xUserID(uid), aop)
 }
 
 // --- workspaces
@@ -190,40 +152,6 @@ func (a *reearthxAccount) FindWorkspacesByIntegration(ctx context.Context, iid w
 		return nil, err
 	}
 	return toWorkspaces(ws), nil
-}
-
-func (a *reearthxAccount) CreateWorkspace(ctx context.Context, name string, owner user.ID, alias *string, op *usecase.Operator) (*workspace.Workspace, error) {
-	aop := xOperator(op)
-	return workspaceResult(a.workspaces(aop).Create(ctx, name, xUserID(owner), alias, aop))
-}
-
-func (a *reearthxAccount) UpdateWorkspace(ctx context.Context, wid workspace.ID, name string, alias *string, op *usecase.Operator) (*workspace.Workspace, error) {
-	aop := xOperator(op)
-	return workspaceResult(a.workspaces(aop).Update(ctx, xWorkspaceID(wid), name, alias, aop))
-}
-
-func (a *reearthxAccount) DeleteWorkspace(ctx context.Context, wid workspace.ID, op *usecase.Operator) error {
-	aop := xOperator(op)
-	return a.workspaces(aop).Remove(ctx, xWorkspaceID(wid), aop)
-}
-
-func (a *reearthxAccount) AddUserMembers(ctx context.Context, wid workspace.ID, users map[user.ID]workspace.Role, op *usecase.Operator) (*workspace.Workspace, error) {
-	aop := xOperator(op)
-	xusers := make(map[accountdomain.UserID]xworkspace.Role, len(users))
-	for uid, role := range users {
-		xusers[xUserID(uid)] = xworkspace.Role(role)
-	}
-	return workspaceResult(a.workspaces(aop).AddUserMember(ctx, xWorkspaceID(wid), xusers, aop))
-}
-
-func (a *reearthxAccount) UpdateUserMember(ctx context.Context, wid workspace.ID, uid user.ID, role workspace.Role, op *usecase.Operator) (*workspace.Workspace, error) {
-	aop := xOperator(op)
-	return workspaceResult(a.workspaces(aop).UpdateUserMember(ctx, xWorkspaceID(wid), xUserID(uid), xworkspace.Role(role), aop))
-}
-
-func (a *reearthxAccount) RemoveUserMembers(ctx context.Context, wid workspace.ID, uids user.IDList, op *usecase.Operator) (*workspace.Workspace, error) {
-	aop := xOperator(op)
-	return workspaceResult(a.workspaces(aop).RemoveMultipleUserMembers(ctx, xWorkspaceID(wid), xUserIDs(uids), aop))
 }
 
 func (a *reearthxAccount) AddIntegrationMember(ctx context.Context, wid workspace.ID, iid workspace.IntegrationID, role workspace.Role, op *usecase.Operator) (*workspace.Workspace, error) {

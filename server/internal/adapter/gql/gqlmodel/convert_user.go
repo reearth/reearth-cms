@@ -36,21 +36,6 @@ func ToMe(u *user.User) *Me {
 	}
 }
 
-func ToTheme(t *Theme) *user.Theme {
-	if t == nil {
-		return nil
-	}
-
-	th := user.ThemeDefault
-	switch *t {
-	case ThemeDark:
-		th = user.ThemeDark
-	case ThemeLight:
-		th = user.ThemeLight
-	}
-	return &th
-}
-
 func ToWorkspace(t *workspace.Workspace) *Workspace {
 	if t == nil {
 		return nil

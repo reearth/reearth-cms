@@ -5,9 +5,7 @@ import (
 	"testing"
 
 	"github.com/reearth/reearth-cms/server/internal/usecase"
-	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -52,28 +50,4 @@ func TestWorkspace_FetchAndFindByUser_FilterByOperator(t *testing.T) {
 			assert.Equal(t, tt.want, got.IDs())
 		})
 	}
-}
-
-func TestWorkspace_Create_RequiresUser(t *testing.T) {
-	t.Parallel()
-
-	uc := NewWorkspace(withAccounts(nil))
-	for _, op := range []*usecase.Operator{nil, {}, {AcOperator: &usecase.AccountOperator{}}} {
-		_, err := uc.Create(context.Background(), "ws", op)
-		assert.ErrorIs(t, err, interfaces.ErrInvalidOperator)
-	}
-}
-
-func TestWorkspace_Create_OwnsNewWorkspace(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-
-	uid := id.NewUserID()
-	g := withAccounts(nil)
-	require.NoError(t, accounts(g).SaveUsers(ctx, user.New().ID(uid).Name("u").Email("u@example.com").MustBuild()))
-	op := &usecase.Operator{AcOperator: &usecase.AccountOperator{User: &uid}}
-
-	w, err := NewWorkspace(g).Create(ctx, "ws", op)
-	require.NoError(t, err)
-	assert.True(t, op.IsOwningWorkspace(w.ID()), "later calls in the same request may act on the new workspace")
 }

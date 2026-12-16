@@ -30,28 +30,12 @@ func (i *User) FetchByIDs(ctx context.Context, ids user.IDList) (user.List, erro
 	return i.gateways.Accounts.FindUsersByIDs(ctx, ids)
 }
 
-func (i *User) Search(ctx context.Context, keyword string) (user.List, error) {
-	return i.gateways.Accounts.SearchUsers(ctx, keyword)
-}
-
 func (i *User) Signup(ctx context.Context, p interfaces.SignupParam) (*user.User, error) {
 	return i.gateways.Accounts.Signup(ctx, p)
 }
 
 func (i *User) SignupOIDC(ctx context.Context, p interfaces.SignupOIDCParam) (*user.User, error) {
 	return i.gateways.Accounts.SignupOIDC(ctx, p)
-}
-
-func (i *User) UpdateMe(ctx context.Context, p interfaces.UpdateMeParam, op *usecase.Operator) (*user.User, error) {
-	return i.gateways.Accounts.UpdateMe(ctx, p, op)
-}
-
-func (i *User) RemoveMyAuth(ctx context.Context, provider string, op *usecase.Operator) (*user.User, error) {
-	return i.gateways.Accounts.RemoveMyAuth(ctx, provider, op)
-}
-
-func (i *User) DeleteMe(ctx context.Context, id user.ID, op *usecase.Operator) error {
-	return i.gateways.Accounts.DeleteMe(ctx, id, op)
 }
 
 type Workspace struct {
@@ -80,39 +64,6 @@ func (i *Workspace) FindByUser(ctx context.Context, uid user.ID, op *usecase.Ope
 
 func (i *Workspace) FindByIDOrAlias(ctx context.Context, idOrAlias workspace.IDOrAlias) (*workspace.Workspace, error) {
 	return i.gateways.Accounts.FindWorkspaceByIDOrAlias(ctx, idOrAlias)
-}
-
-func (i *Workspace) Create(ctx context.Context, name string, op *usecase.Operator) (*workspace.Workspace, error) {
-	if op == nil || op.AcOperator == nil || op.AcOperator.User == nil {
-		return nil, interfaces.ErrInvalidOperator
-	}
-	w, err := i.gateways.Accounts.CreateWorkspace(ctx, name, *op.AcOperator.User, nil, op)
-	if err != nil {
-		return nil, err
-	}
-	// The creator owns the new workspace for the rest of this request.
-	op.AddNewWorkspace(w.ID())
-	return w, nil
-}
-
-func (i *Workspace) Update(ctx context.Context, id workspace.ID, name string, op *usecase.Operator) (*workspace.Workspace, error) {
-	return i.gateways.Accounts.UpdateWorkspace(ctx, id, name, nil, op)
-}
-
-func (i *Workspace) Remove(ctx context.Context, id workspace.ID, op *usecase.Operator) error {
-	return i.gateways.Accounts.DeleteWorkspace(ctx, id, op)
-}
-
-func (i *Workspace) AddUserMembers(ctx context.Context, id workspace.ID, users map[user.ID]workspace.Role, op *usecase.Operator) (*workspace.Workspace, error) {
-	return i.gateways.Accounts.AddUserMembers(ctx, id, users, op)
-}
-
-func (i *Workspace) UpdateUserMember(ctx context.Context, id workspace.ID, uid user.ID, role workspace.Role, op *usecase.Operator) (*workspace.Workspace, error) {
-	return i.gateways.Accounts.UpdateUserMember(ctx, id, uid, role, op)
-}
-
-func (i *Workspace) RemoveUserMembers(ctx context.Context, id workspace.ID, uids user.IDList, op *usecase.Operator) (*workspace.Workspace, error) {
-	return i.gateways.Accounts.RemoveUserMembers(ctx, id, uids, op)
 }
 
 func (i *Workspace) AddIntegrationMember(ctx context.Context, id workspace.ID, iid workspace.IntegrationID, role workspace.Role, op *usecase.Operator) (*workspace.Workspace, error) {

@@ -130,21 +130,6 @@ func TestMock_UserReads(t *testing.T) {
 		assert.Empty(t, got)
 	})
 
-	t.Run("SearchUsers", func(t *testing.T) {
-		t.Parallel()
-		for _, kw := range []string{"admin", "ADM", "Admin@CMS.reearth.io"} {
-			got, err := NewMock().SearchUsers(ctx, kw)
-			require.NoError(t, err)
-			require.Len(t, got, 1, kw)
-			assertMockUser(t, got[0])
-		}
-		for _, kw := range []string{"", "bob", "admin@example.com"} {
-			got, err := NewMock().SearchUsers(ctx, kw)
-			require.NoError(t, err)
-			assert.Empty(t, got, kw)
-		}
-	})
-
 	t.Run("callers cannot change the fixed user", func(t *testing.T) {
 		t.Parallel()
 		a, _ := NewMock().FindUserByID(ctx, MockUserID)
@@ -224,7 +209,7 @@ func TestMock_UnsupportedOperations(t *testing.T) {
 	ctx := context.Background()
 	a := NewMock()
 	op := &usecase.Operator{}
-	wid, uid, iid := MockWorkspaceID, MockUserID, id.NewIntegrationID()
+	wid, iid := MockWorkspaceID, id.NewIntegrationID()
 	err1 := func(_ any, err error) error { return err }
 
 	tests := []struct {
@@ -233,17 +218,6 @@ func TestMock_UnsupportedOperations(t *testing.T) {
 	}{
 		{"Signup", func() error { return err1(a.Signup(ctx, gateway.SignupParam{})) }},
 		{"SignupOIDC", func() error { return err1(a.SignupOIDC(ctx, gateway.SignupOIDCParam{})) }},
-		{"UpdateMe", func() error { return err1(a.UpdateMe(ctx, gateway.UpdateMeParam{}, op)) }},
-		{"RemoveMyAuth", func() error { return err1(a.RemoveMyAuth(ctx, "auth0", op)) }},
-		{"DeleteMe", func() error { return a.DeleteMe(ctx, uid, op) }},
-		{"CreateWorkspace", func() error { return err1(a.CreateWorkspace(ctx, "ws", uid, nil, op)) }},
-		{"UpdateWorkspace", func() error { return err1(a.UpdateWorkspace(ctx, wid, "ws", nil, op)) }},
-		{"DeleteWorkspace", func() error { return a.DeleteWorkspace(ctx, wid, op) }},
-		{"AddUserMembers", func() error {
-			return err1(a.AddUserMembers(ctx, wid, map[user.ID]workspace.Role{user.NewID(): workspace.RoleReader}, op))
-		}},
-		{"UpdateUserMember", func() error { return err1(a.UpdateUserMember(ctx, wid, uid, workspace.RoleReader, op)) }},
-		{"RemoveUserMembers", func() error { return err1(a.RemoveUserMembers(ctx, wid, user.IDList{uid}, op)) }},
 		{"AddIntegrationMember", func() error {
 			return err1(a.AddIntegrationMember(ctx, wid, iid, workspace.RoleReader, op))
 		}},

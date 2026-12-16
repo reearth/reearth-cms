@@ -32,13 +32,9 @@ type AccountUsers interface {
 	FindUserByID(ctx context.Context, id user.ID) (*user.User, error)
 	FindUserBySub(ctx context.Context, sub string) (*user.User, error)
 	FindUsersByIDs(ctx context.Context, ids user.IDList) (user.List, error)
-	SearchUsers(ctx context.Context, keyword string) (user.List, error)
 
 	Signup(ctx context.Context, p SignupParam) (*user.User, error)
 	SignupOIDC(ctx context.Context, p SignupOIDCParam) (*user.User, error)
-	UpdateMe(ctx context.Context, p UpdateMeParam, op *usecase.Operator) (*user.User, error)
-	RemoveMyAuth(ctx context.Context, provider string, op *usecase.Operator) (*user.User, error)
-	DeleteMe(ctx context.Context, id user.ID, op *usecase.Operator) error
 }
 
 type AccountWorkspaces interface {
@@ -48,12 +44,6 @@ type AccountWorkspaces interface {
 	FindWorkspacesByUser(ctx context.Context, uid user.ID) (workspace.List, error)
 	FindWorkspacesByIntegration(ctx context.Context, iid workspace.IntegrationID) (workspace.List, error)
 
-	CreateWorkspace(ctx context.Context, name string, owner user.ID, alias *string, op *usecase.Operator) (*workspace.Workspace, error)
-	UpdateWorkspace(ctx context.Context, id workspace.ID, name string, alias *string, op *usecase.Operator) (*workspace.Workspace, error)
-	DeleteWorkspace(ctx context.Context, id workspace.ID, op *usecase.Operator) error
-	AddUserMembers(ctx context.Context, id workspace.ID, users map[user.ID]workspace.Role, op *usecase.Operator) (*workspace.Workspace, error)
-	UpdateUserMember(ctx context.Context, id workspace.ID, uid user.ID, role workspace.Role, op *usecase.Operator) (*workspace.Workspace, error)
-	RemoveUserMembers(ctx context.Context, id workspace.ID, uids user.IDList, op *usecase.Operator) (*workspace.Workspace, error)
 	AddIntegrationMember(ctx context.Context, id workspace.ID, iid workspace.IntegrationID, role workspace.Role, op *usecase.Operator) (*workspace.Workspace, error)
 	UpdateIntegrationMember(ctx context.Context, id workspace.ID, iid workspace.IntegrationID, role workspace.Role, op *usecase.Operator) (*workspace.Workspace, error)
 	RemoveIntegrationMembers(ctx context.Context, id workspace.ID, iids workspace.IntegrationIDList, op *usecase.Operator) (*workspace.Workspace, error)
@@ -80,15 +70,6 @@ type SignupOIDCParam struct {
 	Lang        *language.Tag
 	UserID      *user.ID
 	WorkspaceID *workspace.ID
-}
-
-type UpdateMeParam struct {
-	Name                 *string
-	Email                *string
-	Lang                 *language.Tag
-	Theme                *user.Theme
-	Password             *string
-	PasswordConfirmation *string
 }
 
 // ErrNotSupportedInMockMode is returned by the mock Account for operations that

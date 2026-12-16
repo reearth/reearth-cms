@@ -7,88 +7,10 @@ package gql
 
 import (
 	"context"
-	"errors"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
-	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearth-cms/server/pkg/workspace"
-	"github.com/reearth/reearthx/rerror"
-	"github.com/reearth/reearthx/util"
 )
-
-// CreateWorkspace is the resolver for the createWorkspace field.
-func (r *mutationResolver) CreateWorkspace(ctx context.Context, input gqlmodel.CreateWorkspaceInput) (*gqlmodel.CreateWorkspacePayload, error) {
-	res, err := usecases(ctx).Workspace.Create(ctx, input.Name, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	_, err = usecases(ctx).WorkspaceSettings.UpdateOrCreate(ctx, interfaces.UpdateOrCreateWorkspaceSettingsParam{
-		ID: res.ID(),
-	}, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.CreateWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
-}
-
-// DeleteWorkspace is the resolver for the deleteWorkspace field.
-func (r *mutationResolver) DeleteWorkspace(ctx context.Context, input gqlmodel.DeleteWorkspaceInput) (*gqlmodel.DeleteWorkspacePayload, error) {
-	wid, err := gqlmodel.ToID[id.Workspace](input.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-
-	err = usecases(ctx).WorkspaceSettings.Delete(ctx, interfaces.DeleteWorkspaceSettingsParam{ID: wid}, getOperator(ctx))
-	if err != nil && !errors.Is(err, rerror.ErrNotFound) {
-		return nil, err
-	}
-
-	if err := usecases(ctx).Workspace.Remove(ctx, wid, getOperator(ctx)); err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.DeleteWorkspacePayload{WorkspaceID: input.WorkspaceID}, nil
-}
-
-// UpdateWorkspace is the resolver for the updateWorkspace field.
-func (r *mutationResolver) UpdateWorkspace(ctx context.Context, input gqlmodel.UpdateWorkspaceInput) (*gqlmodel.UpdateWorkspacePayload, error) {
-	wid, err := gqlmodel.ToID[id.Workspace](input.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-
-	res, err := usecases(ctx).Workspace.Update(ctx, wid, input.Name, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.UpdateWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
-}
-
-// AddUsersToWorkspace is the resolver for the addUsersToWorkspace field.
-func (r *mutationResolver) AddUsersToWorkspace(ctx context.Context, input gqlmodel.AddUsersToWorkspaceInput) (*gqlmodel.AddUsersToWorkspacePayload, error) {
-	wid, err := gqlmodel.ToID[id.Workspace](input.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	usersMap := make(map[id.UserID]workspace.Role, len(input.Users))
-	for _, u := range input.Users {
-		uid, err := gqlmodel.ToID[id.User](u.UserID)
-		if err != nil {
-			return nil, err
-		}
-		usersMap[uid] = gqlmodel.FromRole(u.Role)
-	}
-	res, err := usecases(ctx).Workspace.AddUserMembers(ctx, wid, usersMap, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.AddUsersToWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
-}
 
 // AddIntegrationToWorkspace is the resolver for the addIntegrationToWorkspace field.
 func (r *mutationResolver) AddIntegrationToWorkspace(ctx context.Context, input gqlmodel.AddIntegrationToWorkspaceInput) (*gqlmodel.AddUsersToWorkspacePayload, error) {
@@ -105,26 +27,6 @@ func (r *mutationResolver) AddIntegrationToWorkspace(ctx context.Context, input 
 	return &gqlmodel.AddUsersToWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
 }
 
-// RemoveMultipleUsersFromWorkspace is the resolver for the removeMultipleUsersFromWorkspace field.
-func (r *mutationResolver) RemoveMultipleMembersFromWorkspace(ctx context.Context, input gqlmodel.RemoveMultipleMembersFromWorkspaceInput) (*gqlmodel.RemoveMultipleMembersFromWorkspacePayload, error) {
-	wId, err := gqlmodel.ToID[id.Workspace](input.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-
-	userIds, err := util.TryMap(input.UserIds, gqlmodel.ToID[id.User])
-	if err != nil {
-		return nil, err
-	}
-
-	res, err := usecases(ctx).Workspace.RemoveUserMembers(ctx, wId, userIds, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.RemoveMultipleMembersFromWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
-}
-
 // RemoveIntegrationFromWorkspace is the resolver for the removeIntegrationFromWorkspace field.
 func (r *mutationResolver) RemoveIntegrationFromWorkspace(ctx context.Context, input gqlmodel.RemoveIntegrationFromWorkspaceInput) (*gqlmodel.RemoveIntegrationFromWorkspacePayload, error) {
 	wId, iId, err := gqlmodel.ToID2[id.Workspace, id.Integration](input.WorkspaceID, input.IntegrationID)
@@ -138,39 +40,6 @@ func (r *mutationResolver) RemoveIntegrationFromWorkspace(ctx context.Context, i
 	}
 
 	return &gqlmodel.RemoveIntegrationFromWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
-}
-
-// RemoveIntegrationsFromWorkspace is the resolver for the removeIntegrationsFromWorkspace field.
-func (r *mutationResolver) RemoveIntegrationsFromWorkspace(ctx context.Context, input gqlmodel.RemoveIntegrationsFromWorkspaceInput) (*gqlmodel.RemoveIntegrationsFromWorkspacePayload, error) {
-	wId, err := gqlmodel.ToID[id.Workspace](input.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	integrationsIds, err := gqlmodel.ToIDs[id.Integration](input.IntegrationIds)
-	if err != nil {
-		return nil, err
-	}
-	res, err := usecases(ctx).Workspace.RemoveIntegrationMembers(ctx, wId, integrationsIds, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.RemoveIntegrationsFromWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
-}
-
-// UpdateUserOfWorkspace is the resolver for the updateUserOfWorkspace field.
-func (r *mutationResolver) UpdateUserOfWorkspace(ctx context.Context, input gqlmodel.UpdateUserOfWorkspaceInput) (*gqlmodel.UpdateMemberOfWorkspacePayload, error) {
-	tid, uid, err := gqlmodel.ToID2[id.Workspace, id.User](input.WorkspaceID, input.UserID)
-	if err != nil {
-		return nil, err
-	}
-
-	res, err := usecases(ctx).Workspace.UpdateUserMember(ctx, tid, uid, gqlmodel.FromRole(input.Role), getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.UpdateMemberOfWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
 }
 
 // UpdateIntegrationOfWorkspace is the resolver for the updateIntegrationOfWorkspace field.

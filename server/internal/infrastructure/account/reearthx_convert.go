@@ -112,18 +112,6 @@ func toUsers(l xuser.List) user.List {
 	return lo.Map(l, func(u *xuser.User, _ int) *user.User { return ToUser(u) })
 }
 
-func simpleToUser(u *xuser.Simple) *user.User {
-	if u == nil {
-		return nil
-	}
-	return user.New().
-		ID(convertID[id.User](u.ID)).
-		Name(u.Name).
-		Email(u.Email).
-		Host(u.Host).
-		MustBuild()
-}
-
 func toWorkspace(w *xworkspace.Workspace) *workspace.Workspace {
 	if w == nil {
 		return nil

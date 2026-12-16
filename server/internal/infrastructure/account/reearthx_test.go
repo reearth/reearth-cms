@@ -50,27 +50,6 @@ func TestReearthxAccount_RemoveIntegrationsFromAllWorkspaces(t *testing.T) {
 	assert.NoError(t, s.RemoveIntegrationsFromAllWorkspaces(ctx, id.IntegrationIDList{id.NewIntegrationID()}))
 }
 
-func TestReearthxAccount_SearchUsers(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-
-	wid := id.NewWorkspaceID()
-	alice := user.New().NewID().Name("alice").Email("alice@example.com").Workspace(wid).MustBuild()
-	aliceAt := user.New().NewID().Name("alice@example.com fan").Email("fan@example.com").Workspace(wid).MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
-	require.NoError(t, s.SaveUsers(ctx, alice, aliceAt))
-
-	res, err := s.SearchUsers(ctx, "alice@example.com")
-	require.NoError(t, err)
-	require.Len(t, res, 1, "a keyword with @ matches only the exact email")
-	assert.Equal(t, alice.ID(), res[0].ID())
-	assert.Equal(t, "alice@example.com", res[0].Email())
-
-	res, err = s.SearchUsers(ctx, "alice")
-	require.NoError(t, err)
-	assert.Len(t, res, 2)
-}
-
 func TestReearthxAccount_FindMe(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

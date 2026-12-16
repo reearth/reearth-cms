@@ -2,7 +2,6 @@ package account
 
 import (
 	"context"
-	"strings"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
@@ -98,13 +97,7 @@ func (mockAccount) FindUsersByIDs(_ context.Context, ids user.IDList) (user.List
 	return user.List{mockUser()}, nil
 }
 
-func (mockAccount) SearchUsers(_ context.Context, keyword string) (user.List, error) {
-	if keyword == "" ||
-		!strings.EqualFold(keyword, MockUserEmail) && !strings.Contains(MockUserName, strings.ToLower(keyword)) {
-		return user.List{}, nil
-	}
-	return user.List{mockUser()}, nil
-}
+// --- workspaces
 
 func (mockAccount) Signup(context.Context, gateway.SignupParam) (*user.User, error) {
 	return nil, gateway.ErrNotSupportedInMockMode
@@ -113,20 +106,6 @@ func (mockAccount) Signup(context.Context, gateway.SignupParam) (*user.User, err
 func (mockAccount) SignupOIDC(context.Context, gateway.SignupOIDCParam) (*user.User, error) {
 	return nil, gateway.ErrNotSupportedInMockMode
 }
-
-func (mockAccount) UpdateMe(context.Context, gateway.UpdateMeParam, *usecase.Operator) (*user.User, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) RemoveMyAuth(context.Context, string, *usecase.Operator) (*user.User, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) DeleteMe(context.Context, user.ID, *usecase.Operator) error {
-	return gateway.ErrNotSupportedInMockMode
-}
-
-// --- workspaces
 
 func (mockAccount) FindWorkspacesByIDs(_ context.Context, ids workspace.IDList) (workspace.List, error) {
 	if !ids.Has(MockWorkspaceID) {
@@ -162,30 +141,6 @@ func (mockAccount) FindWorkspacesByIntegration(_ context.Context, iid workspace.
 	return workspace.List{mockWorkspaceWith(map[workspace.IntegrationID]workspace.IntegrationMember{
 		iid: {Role: MockIntegrationRole, Active: true, InvitedBy: MockUserID},
 	})}, nil
-}
-
-func (mockAccount) CreateWorkspace(context.Context, string, user.ID, *string, *usecase.Operator) (*workspace.Workspace, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) UpdateWorkspace(context.Context, workspace.ID, string, *string, *usecase.Operator) (*workspace.Workspace, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) DeleteWorkspace(context.Context, workspace.ID, *usecase.Operator) error {
-	return gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) AddUserMembers(context.Context, workspace.ID, map[user.ID]workspace.Role, *usecase.Operator) (*workspace.Workspace, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) UpdateUserMember(context.Context, workspace.ID, user.ID, workspace.Role, *usecase.Operator) (*workspace.Workspace, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
-}
-
-func (mockAccount) RemoveUserMembers(context.Context, workspace.ID, user.IDList, *usecase.Operator) (*workspace.Workspace, error) {
-	return nil, gateway.ErrNotSupportedInMockMode
 }
 
 func (mockAccount) AddIntegrationMember(context.Context, workspace.ID, workspace.IntegrationID, workspace.Role, *usecase.Operator) (*workspace.Workspace, error) {

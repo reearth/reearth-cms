@@ -7,14 +7,12 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
-	"github.com/reearth/reearthx/rerror"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/text/language"
 )
@@ -78,78 +76,6 @@ func baseSeederUser(ctx context.Context, r *repo.Container, g *gateway.Container
 	return accounts(g).SaveWorkspaces(ctx, w, w2)
 }
 
-func TestUpdateMe(t *testing.T) {
-	e := StartServer(t, &app.Config{}, true, baseSeederUser)
-	query := `mutation { updateMe(input: {name: "updated",email:"hoge@test.com",lang: "ja",theme: DEFAULT,password: "Ajsownndww1",passwordConfirmation: "Ajsownndww1"}){ me{ id name email lang theme } }}`
-	request := GraphQLRequest{
-		Query: query,
-	}
-	jsonData, err := json.Marshal(request)
-	if err != nil {
-		assert.NoError(t, err)
-	}
-	o := e.POST("/api/graphql").
-		WithHeader("authorization", "Bearer test").
-		WithHeader("Content-Type", "application/json").
-		WithHeader("X-Reearth-Debug-User", uId1.String()).
-		WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object().Value("data").Object().Value("updateMe").Object().Value("me").Object()
-	o.Value("name").String().IsEqual("updated")
-	o.Value("email").String().IsEqual("hoge@test.com")
-	o.Value("lang").String().IsEqual("ja")
-	o.Value("theme").String().IsEqual("default")
-}
-
-func TestRemoveMyAuth(t *testing.T) {
-	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederUser)
-
-	u, err := ar.FindUserByID(context.Background(), uId1)
-	assert.Nil(t, err)
-	assert.Equal(t, []string{"reearth"}, u.Auths())
-
-	query := `mutation { removeMyAuth(input: {auth: "reearth"}){ me{ id name email lang theme } }}`
-	request := GraphQLRequest{
-		Query: query,
-	}
-	jsonData, err := json.Marshal(request)
-	if err != nil {
-		assert.NoError(t, err)
-	}
-	e.POST("/api/graphql").
-		WithHeader("authorization", "Bearer test").
-		WithHeader("Content-Type", "application/json").
-		WithHeader("X-Reearth-Debug-User", uId1.String()).
-		WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object()
-
-	u, err = ar.FindUserByID(context.Background(), uId1)
-	assert.Nil(t, err)
-	assert.NotContains(t, u.Auths(), "reearth")
-}
-
-func TestDeleteMe(t *testing.T) {
-	e, _, ar := StartServerWithRepos(t, &app.Config{}, true, baseSeederUser)
-
-	u, err := ar.FindUserByID(context.Background(), uId1)
-	assert.Nil(t, err)
-	assert.NotNil(t, u)
-
-	query := fmt.Sprintf(`mutation { deleteMe(input: {userId: "%s"}){ userId }}`, uId1)
-	request := GraphQLRequest{
-		Query: query,
-	}
-	jsonData, err := json.Marshal(request)
-	if err != nil {
-		assert.NoError(t, err)
-	}
-	e.POST("/api/graphql").
-		WithHeader("authorization", "Bearer test").
-		WithHeader("Content-Type", "application/json").
-		WithHeader("X-Reearth-Debug-User", uId1.String()).
-		WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object()
-
-	_, err = ar.FindUserByID(context.Background(), uId1)
-	assert.Equal(t, rerror.ErrNotFound, err)
-}
-
 func TestMe(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeederUser)
 	query := ` { me{ id name email lang theme myWorkspaceId profilePictureUrl } }`
@@ -192,54 +118,10 @@ func TestMe(t *testing.T) {
 	o.Value("profilePictureUrl").String().IsEqual("")
 }
 
-func TestUserSearch(t *testing.T) {
-	e := StartServer(t, &app.Config{}, true, baseSeederUser)
-
-	search := func(keyword string) *httpexpect.Array {
-		jsonData, err := json.Marshal(GraphQLRequest{
-			Query: fmt.Sprintf(` { userSearch(keyword: "%s"){ id name } }`, keyword),
-		})
-		assert.NoError(t, err)
-		return e.POST("/api/graphql").
-			WithHeader("authorization", "Bearer test").
-			WithHeader("Content-Type", "application/json").
-			WithHeader("X-Reearth-Debug-User", uId1.String()).
-			WithBytes(jsonData).Expect().Status(http.StatusOK).JSON().Object().
-			Value("data").Object().Value("userSearch").Array()
-	}
-
-	// name search: partial match on names
-	ul := search("e2e")
-	ul.Length().IsEqual(4)
-	o := ul.Value(0).Object()
-	o.Value("id").String().IsEqual(uId1.String())
-	o.Value("name").String().IsEqual("e2e")
-
-	ul = search("e2e2")
-	ul.Length().IsEqual(1)
-	o = ul.Value(0).Object()
-	o.Value("id").String().IsEqual(uId2.String())
-	o.Value("name").String().IsEqual("e2e2")
-
-	// substrings of emails do not match
-	search("e2e.com").IsEmpty()
-	search("@e2e.com").IsEmpty()
-	search("e2e2@e2e").IsEmpty()
-
-	// an exact email matches only that user
-	ul = search("e2e2@e2e.com")
-	ul.Length().IsEqual(1)
-	o = ul.Value(0).Object()
-	o.Value("id").String().IsEqual(uId2.String())
-
-	search("notfound").IsEmpty()
-	search("notfound@e2e.com").IsEmpty()
-}
-
 func TestGraphQLRequiresUser(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeeder)
 
-	jsonData, err := json.Marshal(GraphQLRequest{Query: ` { userSearch(keyword: "e2e@e2e.com"){ id name } }`})
+	jsonData, err := json.Marshal(GraphQLRequest{Query: ` { me { id name email } }`})
 	assert.NoError(t, err)
 
 	tests := []struct {
@@ -263,7 +145,7 @@ func TestGraphQLRequiresUser(t *testing.T) {
 				res.Body().NotContains("e2e@e2e.com")
 				return
 			}
-			res.JSON().Object().Value("data").Object().Value("userSearch").Array()
+			res.JSON().Object().Value("data").Object().Value("me").Object().Value("id").IsEqual(uId.String())
 		})
 	}
 }
