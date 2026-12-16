@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	ErrNotImplemented      = errors.New("not implemented")
+	ErrNotImplemented      = rerror.NewE(i18n.T("not implemented"))
 	ErrInvalidTypeProperty = rerror.NewE(i18n.T("invalid type property"))
 )
 
@@ -48,15 +48,16 @@ func (s *Server) FieldCreate(ctx context.Context, request FieldCreateRequestObje
 		return FieldCreate400Response{}, rerror.ErrNotFound
 	}
 
-	tp, dv, err := FromSchemaTypeProperty(*request.Body.Type)
+	vt := integrationapi.ValueType(*request.Body.Type)
+	tp, dv, err := FromSchemaTypeProperty(vt)
 	if err != nil {
-		return nil, err
+		return FieldCreate400Response{}, err
 	}
 
 	param := interfaces.CreateFieldParam{
 		ModelID:      m.ID().Ref(),
 		SchemaID:     sch.ID(),
-		Type:         integrationapi.FromValueType(request.Body.Type),
+		Type:         integrationapi.FromValueType(&vt),
 		Name:         *request.Body.Key,
 		Description:  nil,
 		Key:          *request.Body.Key,

@@ -466,6 +466,31 @@ func TestIntegrationFieldCreateAPI(t *testing.T) {
 }
 
 // PATCH /api/models/{modelId}/fields/{FieldIdOrKey}
+func TestIntegrationFieldCreateTypes(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+
+	// a date field is returned as "date", not "datetime"
+	iAPIFieldCreate(e, wId0, pid, sid1).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"key": "date-field", "type": "date", "multiple": false, "required": false}).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		HasValue("type", "date")
+
+	// reference and group fields can't be created through the API yet: 400, not 500
+	for _, tp := range []string{"reference", "group"} {
+		iAPIFieldCreate(e, wId0, pid, sid1).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{"key": tp + "-field", "type": tp, "multiple": false, "required": false}).
+			Expect().
+			Status(http.StatusBadRequest).
+			JSON().
+			IsEqual(map[string]any{"error": "not implemented"})
+	}
+}
+
 func TestIntegrationFieldUpdateAPI(t *testing.T) {
 	e, r, _ := StartServerWithRepos(t, &app.Config{}, true, baseSeeder)
 

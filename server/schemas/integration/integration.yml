@@ -758,7 +758,7 @@ paths:
               type: object
               properties:
                 type:
-                  $ref: '#/components/schemas/valueType'
+                  $ref: '#/components/schemas/fieldCreateType'
                 key:
                   type: string
                 required:
@@ -2064,6 +2064,25 @@ components:
         - reference
         - url
         - group
+        - tag
+        - geometryObject
+        - geometryEditor
+        - geometry
+    fieldCreateType:
+      type: string
+      description: "Field types that can be created through the API. `richText`, `reference` and `group` can't be created through the API."
+      enum:
+        - text
+        - textArea
+        - markdown
+        - checkbox
+        - asset
+        - date
+        - bool
+        - select
+        - integer
+        - number
+        - url
         - tag
         - geometryObject
         - geometryEditor
