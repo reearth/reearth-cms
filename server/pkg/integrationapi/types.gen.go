@@ -328,6 +328,33 @@ func (e FieldSelectorType) Valid() bool {
 	}
 }
 
+// Defines values for ItemStatus.
+const (
+	ItemStatusDraft        ItemStatus = "draft"
+	ItemStatusPublic       ItemStatus = "public"
+	ItemStatusPublicDraft  ItemStatus = "publicDraft"
+	ItemStatusPublicReview ItemStatus = "publicReview"
+	ItemStatusReview       ItemStatus = "review"
+)
+
+// Valid indicates whether the value is a known member of the ItemStatus enum.
+func (e ItemStatus) Valid() bool {
+	switch e {
+	case ItemStatusDraft:
+		return true
+	case ItemStatusPublic:
+		return true
+	case ItemStatusPublicDraft:
+		return true
+	case ItemStatusPublicReview:
+		return true
+	case ItemStatusReview:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectRequestRole.
 const (
 	MAINTAINER ProjectRequestRole = "MAINTAINER"
@@ -954,6 +981,9 @@ type Item struct {
 	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
 }
 
+// ItemStatus Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.
+type ItemStatus string
+
 // Model defines model for model.
 type Model struct {
 	CreatedAt        *time.Time `json:"createdAt,omitempty"`
@@ -1050,11 +1080,17 @@ type VersionedItem struct {
 	ModelId         *ModelID              `json:"modelId,omitempty"`
 	OriginalItemId  *ItemID               `json:"originalItemId,omitempty"`
 	Parents         *[]openapi_types.UUID `json:"parents,omitempty"`
-	ReferencedItems *[]VersionedItem      `json:"referencedItems,omitempty"`
+	ReferencedItems *VersionedItems       `json:"referencedItems,omitempty"`
 	Refs            *[]string             `json:"refs,omitempty"`
-	UpdatedAt       *time.Time            `json:"updatedAt,omitempty"`
-	Version         *openapi_types.UUID   `json:"version,omitempty"`
+
+	// Status Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.
+	Status    *ItemStatus         `json:"status,omitempty"`
+	UpdatedAt *time.Time          `json:"updatedAt,omitempty"`
+	Version   *openapi_types.UUID `json:"version,omitempty"`
 }
+
+// VersionedItems defines model for versionedItems.
+type VersionedItems = []VersionedItem
 
 // AssetIdParam defines model for assetIdParam.
 type AssetIdParam = AssetID
