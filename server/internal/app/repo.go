@@ -53,6 +53,18 @@ func initAccountDB(ctx context.Context, client *mongo.Client, txAvailable bool, 
 	return accounts
 }
 
+// initAccounts returns the account port that REEARTH_CMS_ACCOUNT_API_ENABLED
+// selects: the reearthx implementation on the accounts database when true, and
+// the mock (one fixed user and one fixed workspace, no database) when false.
+func initAccounts(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config) gateway.Account {
+	if !conf.Account_Api.Enabled {
+		log.Infof("accounts: mock mode")
+		return account.NewMock()
+	}
+	log.Infof("accounts: remote mode")
+	return initAccountDB(ctx, client, txAvailable, conf)
+}
+
 func initCMSDB(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config) *repo.Container {
 	cmsDatabase := conf.DB_CMS
 	log.Infof("cms database: %s", cmsDatabase)
@@ -84,7 +96,7 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 
 	txAvailable := mongox.IsTransactionAvailable(conf.DB)
 
-	dbAccounts := initAccountDB(ctx, client, txAvailable, conf)
+	gateways.Accounts = initAccounts(ctx, client, txAvailable, conf)
 	cmsRepos := initCMSDB(ctx, client, txAvailable, conf)
 
 	// File
@@ -150,8 +162,6 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 	}
 	gateways.PolicyChecker = policyChecker
 
-	// Accounts: users and workspaces, read from the accounts database.
-	gateways.Accounts = dbAccounts
 	if conf.Account_Api.Enabled && conf.Account_Api.Host != "" && conf.Account_Api.Check_Permission {
 		timeout := conf.Account_Api.Timeout
 		if timeout == 0 {

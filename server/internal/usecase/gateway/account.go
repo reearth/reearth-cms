@@ -6,13 +6,16 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
+	"github.com/reearth/reearthx/i18n"
+	"github.com/reearth/reearthx/rerror"
 	"golang.org/x/text/language"
 )
 
 // Account is CMS's port to the account system: users and workspaces.
 //
-// The implementation lives in internal/infrastructure/account: NewReearthx uses
-// the reearthx account usecases and repositories on the accounts database.
+// The implementations live in internal/infrastructure/account: NewReearthx uses
+// the reearthx account usecases and repositories on the accounts database, and
+// NewMock serves one fixed user and one fixed workspace without any database.
 //
 // The port uses CMS types (pkg/user, pkg/workspace, pkg/id); each implementation
 // converts to and from its own model.
@@ -87,3 +90,8 @@ type UpdateMeParam struct {
 	Password             *string
 	PasswordConfirmation *string
 }
+
+// ErrNotSupportedInMockMode is returned by the mock Account for operations that
+// change users, workspaces or memberships: in mock mode CMS has one fixed user
+// and one fixed workspace.
+var ErrNotSupportedInMockMode error = rerror.NewE(i18n.T("not supported in mock mode"))

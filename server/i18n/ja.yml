@@ -118,6 +118,7 @@ not found: 見つかりませんでした。
 not implemented: 未実装です。
 not implemented yet: 未実装です。
 not locked: ロックされていません。
+not supported in mock mode: モックモードではサポートされていません。
 nothing is updated: アップデートされた項目はありません。
 one or more items not found: 対象のアイテムが見つかりませんでした。
 only requests with status waiting can be approved: レビュー待ちのリクエストのみ承認可能です。
