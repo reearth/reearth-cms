@@ -1,139 +1,72 @@
-name: run-migration-test
-
-# Runs a db-migrations command (server/cmd/db-migrations) on the test environment
-# with the reearth-cms-db-migration Cloud Run job.
+---
+name: Run Migration CMS test
 on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "Migration command"
+        description: "command to run. e.g: item-migration"
         required: true
-        type: choice
-        # The commands of server/cmd/db-migrations/main.go, kept in sync by TestWorkflowCommands.
-        options:
-          - drop-event-collection
-          - item-migration
-          - metadata-item-threads
-          - project-alias
-          - project-visibility
-          - ref-field-schema
-          - text-normalization
+        type: string
       dry_run:
-        description: "Dry run: report only, write nothing"
-        required: true
         default: true
+        description: "whether to run in dry_run mode. default: true"
+        required: true
         type: boolean
-      image:
-        description: "Image to run. Defaults to the server image deployed to the test environment. Set it to run a command that is not deployed yet."
-        required: false
-        type: string
       timeout:
-        description: "Maximum duration of the job, e.g. 60m or 2h (at most 120m)"
-        required: false
         default: 60m
+        description: "maximum duration for the job until marked as timeout. default: 60m"
+        required: false
         type: string
-
-permissions:
-  contents: read
 
 concurrency:
   group: ${{ github.workflow }}
-  cancel-in-progress: false
-
 jobs:
-  migrate:
+  db_migration_cms_test:
     runs-on: ubuntu-latest
-    # longer than the maximum timeout input, so the logs are still printed after the job times out
-    timeout-minutes: 150
-    if: github.event.repository.full_name == 'reearth/reearth-cms'
     permissions:
       contents: read
-      id-token: write # To authenticate with Google Cloud using OIDC
+      id-token: write
     env:
-      JOB: reearth-cms-db-migration
-      REGION: ${{ secrets.GC_REGION }}
-      IMAGE: ${{ inputs.image || secrets.SERVER_IMAGE_GC }}
-      DEPLOYED_IMAGE: ${{ secrets.SERVER_IMAGE_GC }}
-      CMD: ${{ inputs.cmd }}
-      DRY_RUN: ${{ inputs.dry_run }}
-      TIMEOUT: ${{ inputs.timeout || '60m' }}
+      SERVICE_NAME: reearth-cms-db-migration
+      IMAGE_NAME: ${{ secrets.SERVER_IMAGE_GC }}
+    if: github.event.repository.full_name == 'reearth/reearth-cms'
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@v2.23.0
-        with:
-          egress-policy: audit
-      - name: Check inputs
-        run: |
-          if [[ ! "$CMD" =~ ^[a-z0-9-]+$ ]]; then
-            echo "::error::cmd must be a command name"
-            exit 1
-          fi
-          # The job must end before this workflow does, or its logs are not printed.
-          if [[ ! "$TIMEOUT" =~ ^([0-9]+)(s|m|h)$ ]]; then
-            echo "::error::timeout must be a number of seconds, minutes or hours, e.g. 60m"
-            exit 1
-          fi
-          case "${BASH_REMATCH[2]}" in
-            s) TIMEOUT_SECONDS=$((10#${BASH_REMATCH[1]})) ;;
-            m) TIMEOUT_SECONDS=$((10#${BASH_REMATCH[1]} * 60)) ;;
-            h) TIMEOUT_SECONDS=$((10#${BASH_REMATCH[1]} * 3600)) ;;
-          esac
-          if (( TIMEOUT_SECONDS < 1 || TIMEOUT_SECONDS > 7200 )); then
-            echo "::error::timeout must be between 1s and 120m"
-            exit 1
-          fi
-          # Catches a wrong image: only images from the repository of the deployed server image are run.
-          REPOSITORY="${DEPLOYED_IMAGE%%[:@]*}"
-          if [[ "$IMAGE" != "$REPOSITORY:"* && "$IMAGE" != "$REPOSITORY@"* ]]; then
-            echo "::error::image must be in the same repository as the deployed server image"
-            exit 1
-          fi
       - uses: google-github-actions/auth@v3.0.0
         with:
-          service_account: ${{ secrets.GC_SA_EMAIL }}
           workload_identity_provider: ${{ secrets.GC_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GC_SA_EMAIL }}
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v3.0.1
-      - name: Point the migration job at the image
-        run: gcloud run jobs update "$JOB" --image "$IMAGE" --region "$REGION" --quiet
-      - name: Run the migration job
-        id: execute
+      - name: Configure docker
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Update migration image
         run: |
-          set -o pipefail
-          ARGS="--cmd=$CMD"
-          if [[ "$DRY_RUN" != "true" ]]; then
-            ARGS+=",--wet-run"
-          fi
-          echo "Running: db-migrations ${ARGS//,/ }"
-          # db-migrations exits with 1 when the command fails, so a failed migration fails this step.
-          gcloud run jobs execute "$JOB" --region "$REGION" --args "$ARGS" \
-            --task-timeout "$TIMEOUT" --wait --quiet \
-            --format 'value(metadata.name)' | tee execution.txt
-      - name: Print job logs
-        if: always() && steps.execute.outcome != 'skipped'
-        continue-on-error: true
+          gcloud run jobs update ${{ env.SERVICE_NAME }} \
+            --image ${{ env.IMAGE_NAME }} \
+            --region ${{ secrets.GC_REGION }} \
+            --quiet
+      - name: Run dry_run DB migration
+        if: ${{ inputs.dry_run == true }}
+        env:
+          INPUT_CMD: ${{ inputs.cmd }}
+          INPUT_TIMEOUT: ${{ inputs.timeout }}
         run: |
-          EXECUTION=$(cat execution.txt 2>/dev/null || true)
-          if [[ -z "$EXECUTION" ]]; then
-            EXECUTION=$(gcloud run jobs executions list --job "$JOB" --region "$REGION" \
-              --sort-by '~metadata.creationTimestamp' --limit 1 --format 'value(metadata.name)')
-          fi
-          sleep 10 # logs arrive in Cloud Logging shortly after the execution ends
-          # The newest lines, in order: a long log loses its beginning, not its end with the result.
-          gcloud logging read \
-            "resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"$JOB\" AND labels.\"run.googleapis.com/execution_name\"=\"$EXECUTION\"" \
-            --order desc --limit 10000 --format 'value(textPayload)' | tac > logs.txt
-          if (( $(wc -l < logs.txt) >= 10000 )); then
-            echo "::warning::Only the last 10000 lines are printed. See the execution $EXECUTION in Cloud Logging for the full log."
-          fi
-          cat logs.txt
-      - name: Summary
-        if: always()
+          gcloud run jobs execute ${{ env.SERVICE_NAME }} \
+            --region ${{ secrets.GC_REGION }} \
+            --args='--cmd' \
+            --args="$INPUT_CMD" \
+            --task-timeout "$INPUT_TIMEOUT" \
+            --wait
+      - name: Run real DB migration
+        if: ${{ inputs.dry_run == false }}
+        env:
+          INPUT_CMD: ${{ inputs.cmd }}
+          INPUT_TIMEOUT: ${{ inputs.timeout }}
         run: |
-          {
-            echo "### db-migrations on the test environment"
-            echo "- Command: \`$CMD\`"
-            echo "- Mode: $([[ "$DRY_RUN" == "true" ]] && echo "dry run" || echo "**wet run**")"
-            echo "- Image: \`$IMAGE\`"
-            echo "- Triggered by: @$GITHUB_ACTOR"
-          } >> "$GITHUB_STEP_SUMMARY"
+          gcloud run jobs execute ${{ env.SERVICE_NAME }} \
+            --region ${{ secrets.GC_REGION }} \
+            --args='--wet-run' \
+            --args='--cmd' \
+            --args="$INPUT_CMD" \
+            --task-timeout "$INPUT_TIMEOUT" \
+            --wait

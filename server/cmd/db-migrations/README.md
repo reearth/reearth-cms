@@ -6,14 +6,11 @@ The command exits with status 1 when the command is unknown, `REEARTH_CMS_DB` is
 
 ## Running on the test environment
 
-The **run-migration-test** workflow (Actions → run-migration-test → Run workflow) runs a command with the `reearth-cms-db-migration` Cloud Run job of the test environment and prints its logs:
+The **Run Migration CMS test** workflow (Actions → Run Migration CMS test → Run workflow) runs a command with the `reearth-cms-db-migration` Cloud Run job of the test environment, on the server image deployed there. It works the same way as the dev and production workflows in the `reearth-cloud` repository:
 
-- `cmd`: the command, picked from a list. A new command must be added to the list in the workflow too; `TestWorkflowCommands` fails until it is.
+- `cmd`: the command, e.g. `item-migration`
 - `dry_run`: checked by default; uncheck it to apply the changes (`--wet-run`)
-- `image`: the image to run, by default the server image deployed to the test environment. To run a command that is not deployed yet, push an image built from its branch to the same repository and set it here, and pick that branch in "Use workflow from" so the list has the command.
-- `timeout`: the maximum duration of the job, `60m` by default and at most `120m`, so the job ends before the workflow and its logs are printed. Only the last 10000 lines of the log are printed; the full log is in Cloud Logging.
-
-Dev and production are migrated from the `reearth-cloud` repository.
+- `timeout`: the maximum duration of the job, `60m` by default
 
 ## Available Migrations
 

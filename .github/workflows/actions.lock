@@ -107,7 +107,6 @@ workflows:
     '.github/workflows/run_migration_test.yml':
         - 'google-github-actions/auth@v3.0.0'
         - 'google-github-actions/setup-gcloud@v3.0.1'
-        - 'step-security/harden-runner@v2.23.0'
     '.github/workflows/stage.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
