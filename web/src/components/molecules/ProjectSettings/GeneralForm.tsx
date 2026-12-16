@@ -97,14 +97,16 @@ const GeneralForm: React.FC<Props> = ({
       validateTrigger="">
       <Form.Item
         name="name"
-        label={t("Name")}
+        label={t("Project name")}
         rules={[{ required: true, message: t("Please input the name of project!") }]}>
         <Input disabled={!hasUpdateRight} />
       </Form.Item>
       <Form.Item
         name="alias"
-        label={t("Alias")}
-        extra={t("A simpler way to access to the project.")}
+        label={t("Project alias")}
+        extra={t(
+          "Used to create the project URL. Only letters, numbers, and hyphens are allowed. Example: https://reearth.io/your-url-name",
+        )}
         rules={[{ validator: async (_, value) => await aliasValidate(value) }]}>
         <Input
           disabled={!hasUpdateRight}
@@ -115,9 +117,16 @@ const GeneralForm: React.FC<Props> = ({
       </Form.Item>
       <Form.Item
         name="description"
-        label={t("Description")}
-        extra={t("Write something here to describe this record.")}>
-        <TextArea rows={4} disabled={!hasUpdateRight} />
+        label={t("About")}
+        extra={t(
+          "Provide a short summary describing the purpose or key features of this project.",
+        )}>
+        <TextArea
+          rows={4}
+          disabled={!hasUpdateRight}
+          showCount
+          maxLength={Constant.PROJECT_DESCRIPTION.MAX_LENGTH}
+        />
       </Form.Item>
       <Form.Item>
         <Button type="primary" htmlType="submit" disabled={isDisabled} loading={isLoading}>

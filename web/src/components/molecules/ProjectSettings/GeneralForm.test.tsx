@@ -45,12 +45,12 @@ describe("General form", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Name")).toBeVisible();
-    expect(screen.getByLabelText("Name")).toHaveValue(name);
-    expect(screen.getByLabelText("Alias")).toBeVisible();
-    expect(screen.getByLabelText("Alias")).toHaveValue(alias);
-    expect(screen.getByLabelText("Description")).toBeVisible();
-    expect(screen.getByLabelText("Description")).toHaveValue(description);
+    expect(screen.getByLabelText("Project name")).toBeVisible();
+    expect(screen.getByLabelText("Project name")).toHaveValue(name);
+    expect(screen.getByLabelText("Project alias")).toBeVisible();
+    expect(screen.getByLabelText("Project alias")).toHaveValue(alias);
+    expect(screen.getByLabelText("About")).toBeVisible();
+    expect(screen.getByLabelText("About")).toHaveValue(description);
   });
 
   test("Save button is toggled and alias check is called successfully", async () => {
@@ -66,9 +66,9 @@ describe("General form", () => {
     );
 
     const saveButton = screen.getByRole("button", { name: "Save Changes" });
-    const nameInput = screen.getByLabelText("Name");
-    const aliasInput = screen.getByLabelText("Alias");
-    const descriptionInput = screen.getByLabelText("Description");
+    const nameInput = screen.getByLabelText("Project name");
+    const aliasInput = screen.getByLabelText("Project alias");
+    const descriptionInput = screen.getByLabelText("About");
     expect(saveButton).toBeDisabled();
 
     await user.type(nameInput, "new");
@@ -118,9 +118,9 @@ describe("General form", () => {
 
     const saveButton = screen.getByRole("button", { name: "Save Changes" });
 
-    await user.type(screen.getByLabelText("Name"), "new");
-    await user.type(screen.getByLabelText("Alias"), "new");
-    await user.type(screen.getByLabelText("Description"), "new");
+    await user.type(screen.getByLabelText("Project name"), "new");
+    await user.type(screen.getByLabelText("Project alias"), "new");
+    await user.type(screen.getByLabelText("About"), "new");
     await expect.poll(() => saveButton).toBeEnabled();
     await user.click(saveButton);
     await expect.poll(() => screen.getByLabelText("loading")).toBeVisible();
@@ -154,7 +154,7 @@ describe("General form", () => {
     );
 
     const saveButton = screen.getByRole("button", { name: "Save Changes" });
-    await user.type(screen.getByLabelText("Name"), "new");
+    await user.type(screen.getByLabelText("Project name"), "new");
     await expect.poll(() => saveButton).toBeEnabled();
     await user.click(saveButton);
     expect(saveButton).toBeDisabled();
@@ -172,8 +172,8 @@ describe("General form", () => {
     );
 
     const saveButton = screen.getByRole("button", { name: "Save Changes" });
-    const nameInput = screen.getByLabelText("Name");
-    const aliasInput = screen.getByLabelText("Alias");
+    const nameInput = screen.getByLabelText("Project name");
+    const aliasInput = screen.getByLabelText("Project alias");
 
     await user.clear(nameInput);
     await expect.poll(() => nameInput).toBeInvalid();
@@ -200,8 +200,8 @@ describe("General form", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Name")).toBeDisabled();
-    expect(screen.getByLabelText("Alias")).toBeDisabled();
-    expect(screen.getByLabelText("Description")).toBeDisabled();
+    expect(screen.getByLabelText("Project name")).toBeDisabled();
+    expect(screen.getByLabelText("Project alias")).toBeDisabled();
+    expect(screen.getByLabelText("About")).toBeDisabled();
   });
 });

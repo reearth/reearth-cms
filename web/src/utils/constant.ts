@@ -18,6 +18,10 @@ export abstract class Constant {
     MAX_LENGTH: 32,
   };
 
+  public static readonly PROJECT_DESCRIPTION = {
+    MAX_LENGTH: 500,
+  };
+
   public static readonly KEY = {
     MAX_LENGTH: 32,
   };

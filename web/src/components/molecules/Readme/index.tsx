@@ -36,7 +36,7 @@ const Readme: React.FC<Props> = ({
 
   return (
     <InnerContent
-      title={t("Readme")}
+      title={t("README")}
       flexChildren
       subtitle={t("README is a crucial document helping people quickly understand your project")}
       extra={

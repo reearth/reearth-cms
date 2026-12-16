@@ -38,7 +38,7 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
       icon: <Icon icon="send" />,
     },
     {
-      label: t("Readme"),
+      label: t("README"),
       key: "readme",
       icon: <Icon icon="read" />,
     },
@@ -48,7 +48,7 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
       icon: <Icon icon="copyright" />,
     },
     {
-      label: t("Settings"),
+      label: t("Project Settings"),
       key: "settings",
       icon: <Icon icon="settings" />,
     },
