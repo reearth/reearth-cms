@@ -19,6 +19,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/integrationapi"
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/version"
+	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -368,9 +369,7 @@ func (s *Server) ItemUpdate(ctx context.Context, request ItemUpdateRequestObject
 	ac := assetContext(ctx, assets, request.Body.Asset)
 
 	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, sp.Schema(), ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), sp.MetaSchema(), metaItem, sp.GroupSchemas())}
-	if err := fillItemStatus(ctx, res); err != nil {
-		return ItemUpdate500Response{}, err
-	}
+	fillItemStatusAfterWrite(ctx, res)
 	return ItemUpdate200JSONResponse(res[0]), nil
 }
 
@@ -547,9 +546,7 @@ func (s *Server) ItemPublish(ctx context.Context, request ItemPublishRequestObje
 	}
 
 	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())}
-	if err := fillItemStatus(ctx, res); err != nil {
-		return nil, err
-	}
+	fillItemStatusAfterWrite(ctx, res)
 	return ItemPublish200JSONResponse(res[0]), nil
 }
 
@@ -619,9 +616,7 @@ func (s *Server) ItemUnpublish(ctx context.Context, request ItemUnpublishRequest
 	}
 
 	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())}
-	if err := fillItemStatus(ctx, res); err != nil {
-		return nil, err
-	}
+	fillItemStatusAfterWrite(ctx, res)
 	return ItemUnpublish200JSONResponse(res[0]), nil
 }
 
@@ -667,9 +662,7 @@ func createItem(ctx context.Context, uc *interfaces.Container, m *model.Model, f
 	ac := assetContext(ctx, assets, lo.ToPtr(integrationapi.All))
 
 	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, sp.Schema(), ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), sp.MetaSchema(), metaItem, sp.GroupSchemas())}
-	if err := fillItemStatus(ctx, res); err != nil {
-		return nil, err
-	}
+	fillItemStatusAfterWrite(ctx, res)
 	return &res[0], nil
 }
 
@@ -720,6 +713,16 @@ func getReferencedItems(ctx context.Context, refItemIDs item.IDList, sp *schema.
 	})
 
 	return &items
+}
+
+// fillItemStatusAfterWrite is fillItemStatus for responses to a committed write.
+// The write has already happened, so a failed lookup leaves Status unset and is
+// only logged: an error response would make clients retry a create, or believe
+// a publish or unpublish did not happen.
+func fillItemStatusAfterWrite(ctx context.Context, items integrationapi.VersionedItems) {
+	if err := fillItemStatus(ctx, items); err != nil {
+		log.Warnfc(ctx, "integration: failed to look up item status after write: %v", err)
+	}
 }
 
 // fillItemStatus sets Status on the given items and their referenced items
