@@ -11,6 +11,7 @@ import { keyReplace } from "@reearth-cms/components/molecules/Common/Form/utils"
 import { useT } from "@reearth-cms/i18n";
 import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { Constant } from "@reearth-cms/utils/constant";
+import { AntdToken } from "@reearth-cms/utils/style";
 
 import type { Project } from "../Workspace/types";
 
@@ -136,7 +137,7 @@ const GeneralForm: React.FC<Props> = ({
             message: t("Maximum length error", { field: t("About") }),
           },
         ]}>
-        <TextArea
+        <DescriptionTextArea
           rows={4}
           disabled={!hasUpdateRight}
           showCount
@@ -155,6 +156,11 @@ const GeneralForm: React.FC<Props> = ({
 
 const StyledForm = styled(Form<FormType>)`
   max-width: 400px;
+`;
+
+// antd draws the counter absolutely below the textarea; reserve its line so it doesn't cover the extra hint
+const DescriptionTextArea = styled(TextArea)`
+  margin-bottom: ${AntdToken.LINE_HEIGHT.BASE}px;
 `;
 
 export default GeneralForm;
