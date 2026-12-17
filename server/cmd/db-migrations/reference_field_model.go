@@ -101,7 +101,8 @@ func referenceFieldModel(ctx context.Context, db *mongo.Database, wetRun, clearD
 
 		var updates []mongo.WriteModel
 		for _, it := range batch {
-			fields, res := cleanReferenceFields(it.Fields, targets[it.Schema], itemModelMap, clearDangling)
+			logPrefix := fmt.Sprintf("remove project=%s item=%s version=%s", it.Project, it.ID, it.OID.Hex())
+			fields, res := cleanReferenceFields(it.Fields, targets[it.Schema], itemModelMap, clearDangling, logPrefix)
 			if res.Versions > 0 {
 				if _, ok := processedItems[it.ID]; !ok {
 					processedItems[it.ID] = struct{}{}
@@ -264,8 +265,8 @@ func referencedItemsIDs(f bson.M, fieldModelMap map[string]string) (bson.A, bool
 }
 
 // cleanReferenceFields returns fields without the values to remove, and counts the values.
-// Versions is 1 when something was removed.
-func cleanReferenceFields(fields []bson.M, fieldModelMap, itemModelMap map[string]string, clearDangling bool) ([]bson.M, referenceFieldModelResult) {
+// Versions is 1 when something was removed. Each removed value is printed after logPrefix, so it can be found and restored.
+func cleanReferenceFields(fields []bson.M, fieldModelMap, itemModelMap map[string]string, clearDangling bool, logPrefix string) ([]bson.M, referenceFieldModelResult) {
 	var res referenceFieldModelResult
 	out := make([]bson.M, 0, len(fields))
 	for _, f := range fields {
@@ -274,7 +275,8 @@ func cleanReferenceFields(fields []bson.M, fieldModelMap, itemModelMap map[strin
 			out = append(out, f)
 			continue
 		}
-		fieldModel := fieldModelMap[f["f"].(string)]
+		fieldID := f["f"].(string)
+		fieldModel := fieldModelMap[fieldID]
 
 		kept := make(bson.A, 0, len(refItemsIDs))
 		for _, v := range refItemsIDs {
@@ -287,9 +289,12 @@ func cleanReferenceFields(fields []bson.M, fieldModelMap, itemModelMap map[strin
 				res.Dangling++
 				if !clearDangling {
 					kept = append(kept, v)
+					break
 				}
+				fmt.Printf("%s field=%s value=%s reason=dangling target=%s\n", logPrefix, fieldID, s, fieldModel)
 			default:
 				res.WrongModel++
+				fmt.Printf("%s field=%s value=%s reason=wrong-model model=%s target=%s\n", logPrefix, fieldID, s, itemModel, fieldModel)
 			}
 		}
 
