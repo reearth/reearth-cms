@@ -10,6 +10,8 @@ import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import type { Project, Workspace } from "@reearth-cms/components/molecules/Workspace/types";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
+import { Constant } from "@reearth-cms/utils/constant";
 import { AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
@@ -113,6 +115,14 @@ const HeaderMolecule: React.FC<Props> = ({
             },
           ]
         : []),
+      {
+        label: t("Share feedback"),
+        key: "share-feedback",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__ShareFeedback,
+        icon: <Icon icon="feedback" />,
+        extra: <Icon icon="arrowUpRight" />,
+        onClick: () => window.open(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer"),
+      },
       {
         label: t("Logout"),
         key: "logout",

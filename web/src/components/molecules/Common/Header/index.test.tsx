@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import type { Workspace } from "@reearth-cms/components/molecules/Workspace/types";
+import { Constant } from "@reearth-cms/utils/constant";
 
 import Header from ".";
 
@@ -52,5 +53,16 @@ describe("Header", () => {
     renderHeader(false);
     await openAccountMenu();
     expect(screen.queryByText("Account Settings")).not.toBeInTheDocument();
+  });
+
+  test("opens Share feedback in a new tab from the account menu", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    renderHeader(false);
+    await openAccountMenu();
+
+    await userEvent.setup().click(screen.getByText("Share feedback"));
+
+    expect(open).toHaveBeenCalledWith(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer");
+    open.mockRestore();
   });
 });
