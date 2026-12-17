@@ -1098,6 +1098,12 @@ type SortParam string
 // WorkspaceIdOrAliasParam defines model for workspaceIdOrAliasParam.
 type WorkspaceIdOrAliasParam = WorkspaceIDOrAlias
 
+// ConflictError defines model for ConflictError.
+type ConflictError struct {
+	// Error The error message
+	Error string `json:"error"`
+}
+
 // FieldValidationError defines model for FieldValidationError.
 type FieldValidationError struct {
 	// Details The fields that failed validation
@@ -1484,6 +1490,15 @@ type ItemUpdateJSONBody struct {
 	Asset          *AssetEmbedding `json:"asset,omitempty"`
 	Fields         *[]Field        `json:"fields,omitempty"`
 	MetadataFields *[]Field        `json:"metadataFields,omitempty"`
+
+	// Version The version the item is expected to be at: the `version` of the item as the client last read it.
+	// If it is given and differs from the latest version of the item when the request is received, the request fails with 409 and neither `fields` nor `metadataFields` is applied.
+	// If it is omitted, the item is updated without this check.
+	//
+	// It is the version of the item itself. Updating `metadataFields` alone does not change it, so it does not detect concurrent changes to the metadata.
+	// The version is checked before anything is written, and again when `fields` is updated, in the same database transaction as that update if the database of the server supports transactions.
+	// `metadataFields` is written between these two checks, and in a request with only `metadataFields` only the first check is made. So a request that races with another change to the same item can fail after `metadataFields` has been written.
+	Version *openapi_types.UUID `json:"version,omitempty"`
 }
 
 // ItemCommentCreateJSONBody defines body for ItemCommentCreate for application/json ContentType.
