@@ -1432,6 +1432,10 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 	legacyItem := item.New().NewID().Schema(srcSchemaID).Model(srcModelID).Project(prj.ID()).User(uid).Fields([]*item.Field{
 		item.NewField(oneWayFieldID, value.TypeReference.Value(otherItem.ID()).AsMultiple(), nil),
 	}).MustBuild()
+	// stored before validation existed: a multiple reference holding an item of another model next to a valid one
+	legacyMultiItem := item.New().NewID().Schema(srcSchemaID).Model(srcModelID).Project(prj.ID()).User(uid).Fields([]*item.Field{
+		item.NewField(multiFieldID, value.NewMultiple(value.TypeReference, []any{otherItem.ID(), targetItem.ID()}), nil),
+	}).MustBuild()
 
 	ctx := context.Background()
 	db := memory.New()
@@ -1442,7 +1446,7 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 	for _, m := range []*model.Model{targetModel, otherModel, srcModel} {
 		require.NoError(t, db.Model.Save(ctx, m))
 	}
-	for _, i := range []*item.Item{targetItem, otherItem, legacyItem} {
+	for _, i := range []*item.Item{targetItem, otherItem, legacyItem, legacyMultiItem} {
 		require.NoError(t, db.Item.Save(ctx, i))
 	}
 	itemUC := NewItem(db, nil)
@@ -1549,6 +1553,33 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 		}, op)
 		require.NoError(t, err)
 		assert.Equal(t, value.TypeReference.Value(otherItem.ID()).AsMultiple(), got.Value().Field(oneWayFieldID).Value())
+	})
+
+	// the stored values are skipped one by one: changing another value of the field doesn't re-check them
+	t.Run("update: new value of a multiple reference is checked, stored invalid value isn't", func(t *testing.T) {
+		got, err := itemUC.Update(ctx, interfaces.UpdateItemParam{
+			ItemID: legacyMultiItem.ID(),
+			Fields: item.FieldInputList{
+				{Field: multiFieldID.Ref(), Value: []any{otherItem.ID().String(), missingItemID.String()}},
+			},
+		}, op)
+		assert.Nil(t, got)
+		var fve schema.FieldValidationErrors
+		require.ErrorAs(t, err, &fve)
+		assert.Equal(t, schema.FieldValidationErrors{
+			{Field: multiFieldID.Ref(), Key: multiField.Key().Ref(), Index: new(1), Code: schema.FieldValidationCodeInvalidReference, Detail: interfaces.ErrInvalidReference},
+		}, fve)
+	})
+
+	t.Run("update: stored invalid value of a multiple reference doesn't block changing the field", func(t *testing.T) {
+		got, err := itemUC.Update(ctx, interfaces.UpdateItemParam{
+			ItemID: legacyMultiItem.ID(),
+			Fields: item.FieldInputList{
+				{Field: multiFieldID.Ref(), Value: []any{otherItem.ID().String()}},
+			},
+		}, op)
+		require.NoError(t, err)
+		assert.Equal(t, value.TypeReference.Value(otherItem.ID()).AsMultiple(), got.Value().Field(multiFieldID).Value())
 	})
 
 	t.Run("import: reference to an item of another model", func(t *testing.T) {

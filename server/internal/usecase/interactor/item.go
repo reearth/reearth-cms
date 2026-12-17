@@ -837,8 +837,8 @@ func (i Item) uniqueFieldErrors(ctx context.Context, fields item.Fields, sp *sch
 
 // referenceFieldErrors reports every reference field in fields whose value is not an item of the field's target model,
 // including references to items that don't exist.
-// itm is the item being updated (nil on create): values equal to its stored values are not reported, so a bad
-// reference stored before this check existed doesn't block saving the other fields.
+// itm is the item being updated (nil on create): a referenced item that the same field (in the same group instance)
+// already stores is not reported, so a bad reference stored before this check existed doesn't block saving the item.
 // Fields in skip already have an error and are not checked.
 // inputs are the field inputs the fields were parsed from, used to report the index of a value as it was sent.
 func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, inputs item.FieldInputList, sp *schema.Package, itm *item.Item, skip schema.FieldKeySet) (schema.FieldValidationErrors, error) {
@@ -863,19 +863,11 @@ func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, inpu
 		if !ok {
 			continue
 		}
-		if itm != nil {
-			oldF := itm.Field(f.FieldID())
-			if f.ItemGroup() != nil {
-				oldF = itm.FieldByItemGroupAndID(f.FieldID(), *f.ItemGroup())
-			}
-			if oldF != nil && f.Value().Equal(oldF.Value()) {
-				continue
-			}
-		}
+		stored := storedReferences(itm, f)
 		inputIdx := inputIndexes(inputs, sf, f.ItemGroup())
 		for idx, v := range f.Value().Values() {
 			iid, ok := v.ValueReference()
-			if !ok || iid.IsEmpty() {
+			if !ok || iid.IsEmpty() || stored.Has(iid) {
 				continue
 			}
 			if idx < len(inputIdx) {
@@ -910,6 +902,23 @@ func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, inpu
 		errs = append(errs, e)
 	}
 	return errs, nil
+}
+
+// storedReferences returns the items that the field of itm matching f (in the same group instance) references.
+func storedReferences(itm *item.Item, f *item.Field) id.ItemIDList {
+	if itm == nil {
+		return nil
+	}
+	oldF := itm.Field(f.FieldID())
+	if f.ItemGroup() != nil {
+		oldF = itm.FieldByItemGroupAndID(f.FieldID(), *f.ItemGroup())
+	}
+	if oldF == nil {
+		return nil
+	}
+	return lo.FilterMap(oldF.Value().Values(), func(v *value.Value, _ int) (id.ItemID, bool) {
+		return v.ValueReference()
+	})
 }
 
 // inputIndexes returns, for each value parsed from the input sent for sf, that value's position in the input.
