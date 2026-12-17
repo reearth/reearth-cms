@@ -73,6 +73,10 @@ func referenceFieldModel(ctx context.Context, db *mongo.Database, wetRun, clearD
 		return referenceFieldModelResult{}, nil
 	}
 
+	if err := printGroupsWithReferenceFields(ctx, db.Collection("group"), targets); err != nil {
+		return referenceFieldModelResult{}, err
+	}
+
 	itemCol := db.Collection("item")
 	cur, err := itemCol.Find(ctx,
 		bson.M{
@@ -192,6 +196,32 @@ func referenceFieldTargets(ctx context.Context, col *mongo.Collection) (map[stri
 		}
 	}
 	return res, nil
+}
+
+// printGroupsWithReferenceFields prints every group whose schema has a reference field, and their number.
+// Groups are not meant to have reference fields, so this migration doesn't clean the values of those fields.
+// They must be handled before the public API stops filtering wrong-model references.
+func printGroupsWithReferenceFields(ctx context.Context, col *mongo.Collection, targets map[string]map[string]string) error {
+	cur, err := col.Find(ctx,
+		bson.M{"schema": bson.M{"$in": slices.Collect(maps.Keys(targets))}},
+		options.Find().SetProjection(bson.M{"id": 1, "project": 1, "schema": 1}).SetSort(bson.M{"_id": 1}),
+	)
+	if err != nil {
+		return fmt.Errorf("failed to find groups: %w", err)
+	}
+	var groups []struct {
+		ID      string `bson:"id"`
+		Project string `bson:"project"`
+		Schema  string `bson:"schema"`
+	}
+	if err := cur.All(ctx, &groups); err != nil {
+		return fmt.Errorf("failed to decode groups: %w", err)
+	}
+	for _, g := range groups {
+		fmt.Printf("group with reference fields: project=%s group=%s schema=%s fields=%d\n", g.Project, g.ID, g.Schema, len(targets[g.Schema]))
+	}
+	fmt.Printf("groups with reference fields: %d (their values are not checked)\n", len(groups))
+	return nil
 }
 
 func referenceFieldIDs(targets map[string]map[string]string) []string {

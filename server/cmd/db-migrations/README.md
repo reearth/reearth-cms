@@ -59,6 +59,8 @@ Values that point at an item that no longer exists (dangling) are counted but ke
 
 The dry run prints, per project and in total, the number of wrong-model values, dangling values, item versions to update and items to update.
 
+Groups are not meant to have reference fields, so values of reference fields inside a group are not checked. Both runs print every group whose schema has a reference field, and their number. Any such group must be handled before the public API stops filtering wrong-model references.
+
 Both runs also print one line for every value they remove (the dry run for every value it would remove). The line gives the project, item, version document `_id`, field, value and reason, so a value removed by mistake can be found and restored:
 
 ```
