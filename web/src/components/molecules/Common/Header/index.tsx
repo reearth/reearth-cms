@@ -167,18 +167,14 @@ const HeaderMolecule: React.FC<Props> = ({
         ],
       },
     ];
-    // personal workspaces only have workspace settings on the Dashboard
-    const showWorkspaceSettings = !currentIsPersonal || !!dashboardBaseUrl;
-    if (showWorkspaceSettings) {
-      res.push({ type: "divider" });
-      res.push({
-        label: t("Workspace Settings"),
-        key: "workspace-settings",
-        "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__WorkspaceSettings,
-        extra: externalIcon,
-        onClick: onWorkspaceSettingsNavigate,
-      });
-    }
+    res.push({ type: "divider" });
+    res.push({
+      label: t("Workspace Settings"),
+      key: "workspace-settings",
+      "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__WorkspaceSettings,
+      extra: externalIcon,
+      onClick: onWorkspaceSettingsNavigate,
+    });
     if (!currentIsPersonal) {
       res.push({
         label: t("Members"),

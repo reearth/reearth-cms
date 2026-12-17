@@ -90,6 +90,7 @@ export default () => {
           id: foundWorkspace.id,
           name: foundWorkspace.name,
           alias: foundWorkspace.alias,
+          personal: true,
           members: foundWorkspace.members?.map(member =>
             fromGraphQLMember(member as WorkspaceMember),
           ),
@@ -115,10 +116,8 @@ export default () => {
 
   useEffect(() => {
     if (workspace?.id && workspace.id !== currentWorkspace?.id) {
-      setCurrentWorkspace({
-        personal,
-        ...workspace,
-      });
+      // GetMe doesn't select `personal`, so the spread would leave it undefined
+      setCurrentWorkspace({ ...workspace, personal });
       setCurrentWorkspaceId(workspace.id);
     }
   }, [currentWorkspace, workspace, personal, setCurrentWorkspace, setCurrentWorkspaceId]);

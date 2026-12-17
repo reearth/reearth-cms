@@ -87,26 +87,16 @@ describe("Header", () => {
       expect(onMembersNavigate).toHaveBeenCalledTimes(1);
     });
 
-    test("hides workspace settings and members for a personal workspace without Dashboard", async () => {
-      const { user } = renderHeader({ currentWorkspace: personalWorkspace });
+    test("shows workspace settings but not members for a personal workspace", async () => {
+      const { user, onWorkspaceSettingsNavigate } = renderHeader({
+        currentWorkspace: personalWorkspace,
+      });
 
       const menu = await openWorkspaceDropdown(user, personalWorkspace.name);
 
-      expect(within(menu).queryByText("Workspace Settings")).not.toBeInTheDocument();
       expect(within(menu).queryByText("Members")).not.toBeInTheDocument();
-    });
-
-    test("shows workspace settings for a personal workspace when Dashboard is configured", async () => {
-      window.REEARTH_CONFIG = {
-        api: "/api",
-        dashboardBaseUrl: "https://dashboard.example.com",
-      } as Config;
-      const { user } = renderHeader({ currentWorkspace: personalWorkspace });
-
-      const menu = await openWorkspaceDropdown(user, personalWorkspace.name);
-
-      expect(within(menu).getByText("Workspace Settings")).toBeInTheDocument();
-      expect(within(menu).queryByText("Members")).not.toBeInTheDocument();
+      await user.click(within(menu).getByText("Workspace Settings"));
+      expect(onWorkspaceSettingsNavigate).toHaveBeenCalledTimes(1);
     });
   });
 
