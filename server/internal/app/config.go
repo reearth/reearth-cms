@@ -111,7 +111,11 @@ type HealthCheckConfig struct {
 }
 
 type AccountAPIConfig struct {
-	Enabled          bool   `pp:",omitempty"`
+	// Enabled selects the accounts mode, and must be set: true reads users and
+	// workspaces from the accounts database, false runs the mock (one fixed user
+	// and one fixed workspace). It has no default, so that a deployment that uses
+	// the accounts database can't fall into mock mode by leaving it unset.
+	Enabled          bool   `required:"true"`
 	Host             string `pp:",omitempty"`
 	Timeout          int    `pp:",omitempty"`
 	Check_Permission bool   `pp:",omitempty"`

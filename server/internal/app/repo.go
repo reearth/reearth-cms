@@ -49,6 +49,7 @@ func initAccountDB(ctx context.Context, client *mongo.Client, txAvailable bool, 
 // initAccounts returns the account port that REEARTH_CMS_ACCOUNT_API_ENABLED
 // selects: the reearthx implementation on the accounts database when true, and
 // the mock (one fixed user and one fixed workspace, no database) when false.
+// ReadConfig refuses to start when the setting is missing.
 func initAccounts(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config) gateway.Account {
 	if !conf.Account_Api.Enabled {
 		log.Infof("accounts: mock mode")

@@ -9,9 +9,9 @@ Before contributing, please make sure you look over the Re:Earth front-end style
 ## Accounts
 
 The CMS server has two accounts modes. `REEARTH_CMS_ACCOUNT_API_ENABLED` selects
-one.
+one. It has no default: the server refuses to start when it isn't set.
 
-- **Mock mode** (`false`, the default) is for self-hosted CMS. There is one
+- **Mock mode** (`false`) is for self-hosted CMS. There is one
   fixed user and one fixed workspace, and the server never connects to an
   accounts database.
   - **One user:** every signed-in user is the same user, `admin`
