@@ -53,7 +53,9 @@ const WorkspaceCreationModal: React.FC<Props> = ({ open, onClose, onSubmit }) =>
 
   const handleCancel = useCallback(() => {
     onClose();
-  }, [onClose]);
+    form.resetFields();
+    setIsDisabled(true);
+  }, [form, onClose]);
 
   return (
     <Modal
