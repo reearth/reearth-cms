@@ -744,6 +744,7 @@ export default {
   "Set Options": "",
   "Set Tags": "",
   "Settings": "",
+  "Share feedback": "",
   "Share-alike — Derivatives stay open": "",
   "Show panel": "",
   "Single geometry": "",

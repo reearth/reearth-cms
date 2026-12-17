@@ -730,6 +730,7 @@ export default {
   "Set Options": "選択肢を設定",
   "Set Tags": "タグを設定",
   "Settings": "設定",
+  "Share feedback": "フィードバック",
   "Share-alike — Derivatives stay open": "継承 — 派生物もオープンに",
   "Show panel": "パネルを表示",
   "Single geometry": "単一のジオメトリ",

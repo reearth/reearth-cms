@@ -87,6 +87,7 @@ import Dot from "./Icons/dot.svg";
 import DotsNine from "./Icons/dotsNine.svg";
 import EditorCopy from "./Icons/editorCopy.svg";
 import Export from "./Icons/export.svg";
+import Feedback from "./Icons/Feedback.svg";
 import Group from "./Icons/group.svg";
 import Import from "./Icons/import.svg";
 import ImportOutlined2 from "./Icons/importOutlined-2.svg";
@@ -247,6 +248,7 @@ const icons = {
   redo: RedoOutlined,
   aim: AimOutlined,
   select: SelectOutlined,
+  feedback: Feedback,
 };
 
 export type IconName = keyof typeof icons;

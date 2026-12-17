@@ -312,6 +312,14 @@ const HeaderMolecule: React.FC<Props> = ({
         onClick: onNavigateToSettings,
       },
       {
+        label: t("Share feedback"),
+        key: "share-feedback",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__ShareFeedback,
+        icon: <Icon icon="feedback" />,
+        extra: <Icon icon="arrowUpRight" />,
+        onClick: () => window.open(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer"),
+      },
+      {
         label: t("Logout"),
         key: "logout",
         "data-testid": DATA_TEST_ID.Header__AccountMenu__Logout,

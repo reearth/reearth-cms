@@ -150,6 +150,16 @@ describe("Header", () => {
       expect(open).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
     });
 
+    test("opens Share feedback in a new tab from the account menu", async () => {
+      const open = vi.spyOn(window, "open").mockImplementation(() => null);
+      const { user } = renderHeader();
+
+      await user.click(screen.getByTestId(DATA_TEST_ID.Header__AccountTrigger));
+      await user.click(await screen.findByText("Share feedback"));
+
+      expect(open).toHaveBeenCalledWith(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer");
+    });
+
     test("navigates to integrations and my integrations", async () => {
       const { user, onIntegrationsNavigate, onMyIntegrationsNavigate } = renderHeader();
 

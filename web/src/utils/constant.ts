@@ -98,6 +98,9 @@ export abstract class Constant {
     },
   };
 
+  public static readonly FEEDBACK_URL =
+    "https://eukarya.notion.site/9ab16e0fb1658205a79101c502280061";
+
   public static readonly SOCIAL_URLS = {
     DISCORD: "https://discord.com/invite/XJhYkQQDAu",
   };
