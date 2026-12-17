@@ -75,8 +75,22 @@ export async function deleteProject(gql: GraphQLClient, projectId: string): Prom
   );
 }
 
-/** Deletes a workspace together with its projects: the server refuses while it has any. */
+/**
+ * Deletes a workspace together with its projects: the server refuses while it has any.
+ * Refuses a personal workspace, and any workspace the user does not belong to: deleting the
+ * projects of the wrong workspace would destroy data that other tests and people rely on.
+ */
 export async function deleteWorkspace(gql: GraphQLClient, workspaceId: string): Promise<void> {
+  const { me } = await gql<{ me: { workspaces: { id: string; personal: boolean }[] } }>(
+    `query E2EMyWorkspaces { me { workspaces { id personal } } }`,
+    {},
+  );
+  const workspace = me.workspaces.find(({ id }) => id === workspaceId);
+  if (!workspace) throw new Error(`refusing to delete workspace ${workspaceId}: not found`);
+  if (workspace.personal) {
+    throw new Error(`refusing to delete workspace ${workspaceId}: it is the personal workspace`);
+  }
+
   const { projects } = await gql<{ projects: { nodes: ({ id: string } | null)[] } }>(
     `query E2EProjects($workspaceId: ID!) {
       projects(workspaceId: $workspaceId, pagination: { first: 100 }) { nodes { id } }
