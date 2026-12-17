@@ -352,7 +352,7 @@ const HeaderMolecule: React.FC<Props> = ({
               menu={{ items: ProjectItems }}
               trigger={["click"]}
               popupRender={menu => <StyledDropdownMenu>{menu}</StyledDropdownMenu>}>
-              <ProjectTrigger onClick={e => e.preventDefault()}>
+              <ProjectTrigger type="button" onClick={e => e.preventDefault()}>
                 <ProjectText>{currentProject.name}</ProjectText>
                 {currentProject.accessibility?.visibility === ProjectVisibility.Private && (
                   <StyledIcon icon="lock" />
@@ -391,6 +391,7 @@ const HeaderMolecule: React.FC<Props> = ({
         showName={false}
         showArrow={false}
         testId={DATA_TEST_ID.Header__AccountTrigger}
+        ariaLabel={t("Current user")}
       />
     </MainHeader>
   );
@@ -443,7 +444,7 @@ const AccountDropdown = styled(HeaderDropdown)`
   padding-right: ${AntdToken.SPACING.MD}px;
 `;
 
-const ProjectText = styled.p`
+const ProjectText = styled.span`
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -451,10 +452,15 @@ const ProjectText = styled.p`
   font-weight: ${AntdToken.FONT_WEIGHT.BOLD};
 `;
 
-const ProjectTrigger = styled.a`
+const ProjectTrigger = styled.button`
   display: flex;
   align-items: center;
   min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 
   &,
   &:hover {

@@ -281,4 +281,20 @@ describe("Header", () => {
       expect(screen.queryByText("New Project")).not.toBeInTheDocument();
     });
   });
+
+  describe("keyboard access", () => {
+    test.each([
+      { trigger: teamWorkspace.name, menuItem: "Workspace Settings" },
+      { trigger: publicProject.name, menuItem: "Project" },
+      { trigger: "Current user", menuItem: "Logout" },
+    ])("opens the $trigger menu from a focused button", async ({ trigger, menuItem }) => {
+      const { user } = renderHeader({ currentProject: publicProject, projects: [publicProject] });
+
+      const button = screen.getByRole("button", { name: new RegExp(trigger) });
+      button.focus();
+      await user.keyboard("{Enter}");
+
+      expect(await screen.findByText(menuItem)).toBeInTheDocument();
+    });
+  });
 });

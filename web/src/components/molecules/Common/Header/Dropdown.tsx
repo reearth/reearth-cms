@@ -14,6 +14,7 @@ type Props = {
   showName?: boolean;
   showArrow?: boolean;
   testId?: string;
+  ariaLabel?: string;
 };
 
 const Dropdown: React.FC<Props> = ({
@@ -24,6 +25,7 @@ const Dropdown: React.FC<Props> = ({
   showName,
   showArrow,
   testId,
+  ariaLabel,
   ...props
 }) => {
   return (
@@ -32,7 +34,11 @@ const Dropdown: React.FC<Props> = ({
       trigger={["click"]}
       popupRender={menu => <StyledDropdownMenu>{menu}</StyledDropdownMenu>}
       {...props}>
-      <Trigger onClick={e => e.preventDefault()} data-testid={testId}>
+      <Trigger
+        type="button"
+        aria-label={ariaLabel}
+        onClick={e => e.preventDefault()}
+        data-testid={testId}>
         <UserAvatar
           username={name ?? ""}
           profilePictureUrl={personal ? profilePictureUrl : ""}
@@ -49,7 +55,7 @@ const Dropdown: React.FC<Props> = ({
 export default Dropdown;
 
 const StyledDropdown = styled(DropdownAtom)`
-  padding-left: 10px;
+  padding: 0 0 0 10px;
   color: ${AntdColor.NEUTRAL.BG_WHITE};
   background-color: ${CustomColor.HEADER_BG};
 
@@ -99,7 +105,12 @@ const StyledIcon = styled(Icon)`
 `;
 
 // flex-centers the avatar; as an inline box it sat on the header's 41px line-height baseline
-const Trigger = styled.a`
+// padding is owned by StyledDropdown (antd forwards its className here), so it's not reset in this component
+const Trigger = styled.button`
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: ${AntdToken.SPACING.XS}px;
@@ -110,7 +121,7 @@ const Trigger = styled.a`
   }
 `;
 
-const Text = styled.p`
+const Text = styled.span`
   max-width: 300px;
   margin: 0;
   white-space: nowrap;
