@@ -37,8 +37,12 @@ jobs:
     env:
       SERVICE_NAME: reearth-cms-db-migration
       IMAGE_NAME: ${{ secrets.SERVER_IMAGE_GC }}
-    if: github.event.repository.full_name == 'reearth/reearth-cms'
+    if: github.event.repository.full_name == 'reearth/reearth-cms' && github.ref_name == 'main'
     steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
       - uses: google-github-actions/auth@v3.0.0
         with:
           workload_identity_provider: ${{ secrets.GC_WORKLOAD_IDENTITY_PROVIDER }}
@@ -52,6 +56,7 @@ jobs:
           gcloud run jobs update ${{ env.SERVICE_NAME }} \
             --image ${{ env.IMAGE_NAME }} \
             --region ${{ secrets.GC_REGION }} \
+            --max-retries 0 \
             --quiet
       - name: Run dry_run DB migration
         if: ${{ inputs.dry_run == true }}
