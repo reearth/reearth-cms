@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import { useCallback, useState, useRef } from "react";
+import { runes } from "runes2";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import type { ValidateErrorEntity } from "@reearth-cms/components/atoms/Form";
@@ -124,7 +125,17 @@ const GeneralForm: React.FC<Props> = ({
         label={t("About")}
         extra={t(
           "Provide a short summary describing the purpose or key features of this project.",
-        )}>
+        )}
+        rules={[
+          {
+            validator: async (_, value?: string) => {
+              if (value && runes(value).length > Constant.PROJECT_DESCRIPTION.MAX_LENGTH) {
+                throw new Error();
+              }
+            },
+            message: t("Maximum length error", { field: t("About") }),
+          },
+        ]}>
         <TextArea
           rows={4}
           disabled={!hasUpdateRight}

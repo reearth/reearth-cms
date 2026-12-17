@@ -190,6 +190,33 @@ describe("General form", () => {
     expect(aliasInput).toBeValid();
   });
 
+  test("Description is limited by rune count, not UTF-16 length", async () => {
+    const onProjectUpdateMock = vi.fn(onProjectUpdate);
+
+    render(
+      <GeneralForm
+        project={{ ...project, description: "" }}
+        hasUpdateRight={hasUpdateRight}
+        onProjectUpdate={onProjectUpdateMock}
+        onProjectAliasCheck={onProjectAliasCheck}
+      />,
+    );
+
+    const descriptionInput = screen.getByLabelText("About");
+    const saveButton = screen.getByRole("button", { name: "Save Changes" });
+
+    // each emoji is one rune but two UTF-16 code units
+    await user.click(descriptionInput);
+    await user.paste("👍".repeat(500));
+    await expect.poll(() => saveButton).toBeEnabled();
+    expect(descriptionInput).toBeValid();
+
+    await user.paste("a");
+    await expect.poll(() => descriptionInput).toBeInvalid();
+    expect(saveButton).toBeDisabled();
+    expect(onProjectUpdateMock).not.toHaveBeenCalled();
+  });
+
   test("All Inputs are disabled according to user right successfully", async () => {
     render(
       <GeneralForm
