@@ -15,9 +15,7 @@ test.afterEach(async ({ projectPage }) => {
 test.describe("License page", () => {
   test.beforeEach(async ({ reearth, projectPage }) => {
     await reearth.goto("/", { waitUntil: "domcontentloaded" });
-    const projectName = getId();
-    await projectPage.createProject(projectName);
-    await projectPage.gotoProject(projectName);
+    await projectPage.setUpProject(getId());
   });
 
   test("License can be set from a template and saved", async ({ page, licensePage }) => {

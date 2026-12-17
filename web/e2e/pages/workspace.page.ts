@@ -116,11 +116,29 @@ export class WorkspacePage extends BasePage {
 
   // ========== Action Methods (POM Pattern) ==========
 
-  async createWorkspace(name: string): Promise<void> {
+  /**
+   * Creates a workspace through the UI and waits until the app has switched to it.
+   * Returns the new workspace's id.
+   */
+  async createWorkspace(name: string): Promise<string> {
+    const previousWorkspaceId = this.workspaceIdFromUrl();
     await this.getByRole("button", { name: "Create a Workspace" }).click();
     await this.getByLabel("Workspace name").click();
     await this.getByLabel("Workspace name").fill(name);
     await this.clickAndExpectSuccess(this.getByRole("button", { name: "OK" }));
+    // The app navigates to the new workspace only after the success notification. Wait for it,
+    // so that later steps reading the workspace from the URL do not get the previous one.
+    await expect
+      .poll(() => {
+        const workspaceId = this.workspaceIdFromUrl();
+        return !!workspaceId && workspaceId !== previousWorkspaceId;
+      })
+      .toBe(true);
+    return this.workspaceIdFromUrl() as string;
+  }
+
+  private workspaceIdFromUrl(): string | undefined {
+    return this.url().match(/\/workspace\/([^/?#]+)/)?.[1];
   }
 
   /**

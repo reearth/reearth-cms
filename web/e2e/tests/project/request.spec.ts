@@ -8,10 +8,7 @@ const modelName = "e2e model name";
 
 test.beforeEach(async ({ reearth, projectPage, schemaPage, contentPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
+  await projectPage.setUpProject(getId(), { withModel: true });
   await schemaPage.createTitleField(titleFieldName, itemTitle);
   await contentPage.createItem();
   await contentPage.createRequest(requestTitle);

@@ -5,9 +5,7 @@ import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 test.beforeEach(async ({ reearth, projectPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
+  await projectPage.setUpProject(getId());
 });
 
 test.afterEach(async ({ projectPage }) => {

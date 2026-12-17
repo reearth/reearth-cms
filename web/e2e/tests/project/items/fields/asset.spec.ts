@@ -10,10 +10,7 @@ const uploadFileName_2 = "lowpolycar.gltf";
 
 test.beforeEach(async ({ reearth, projectPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
+  await projectPage.setUpProject(getId(), { withModel: true });
 });
 
 test.afterEach(async ({ projectPage }) => {

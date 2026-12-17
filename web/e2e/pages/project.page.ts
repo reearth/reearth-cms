@@ -311,6 +311,52 @@ export class ProjectPage extends BasePage {
     return workspaceId;
   }
 
+  /**
+   * Test setup: creates a project, and with `withModel` a model, through the API and opens it.
+   * Replaces the UI steps createProject → gotoProject (→ createModelFromOverview) and ends where
+   * they did: on the project's overview, or with a model, on the model's schema page. The model
+   * gets the name and key the New Model dialog would give it ("e2e model name").
+   * Creating projects and models through the UI is covered by project.spec.ts and overview.spec.ts.
+   */
+  async setUpProject(
+    name: string,
+    { withModel = false }: { withModel?: boolean } = {},
+  ): Promise<{ workspaceId: string; projectId: string; modelId?: string }> {
+    const workspaceId = await this.currentWorkspaceId();
+    const gql = await this.graphQLClient();
+    // A unique alias: a deleted project's alias stays taken, so reusing one fails.
+    const alias = `e2e-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`;
+    const { createProject } = await gql<{ createProject: { project: { id: string } } }>(
+      `mutation E2ESetUpProject($workspaceId: ID!, $name: String!, $alias: String!) {
+        createProject(input: {
+          workspaceId: $workspaceId, name: $name, alias: $alias, description: "", visibility: PUBLIC
+        }) { project { id } }
+      }`,
+      { workspaceId, name, alias: alias.slice(0, 32) },
+    );
+    const projectId = createProject.project.id;
+
+    let modelId: string | undefined;
+    if (withModel) {
+      const { createModel } = await gql<{ createModel: { model: { id: string } } }>(
+        `mutation E2ESetUpModel($projectId: ID!) {
+          createModel(input: {
+            projectId: $projectId, name: "e2e model name", key: "e2e-model-name", description: ""
+          }) { model { id } }
+        }`,
+        { projectId },
+      );
+      modelId = createModel.model.id;
+    }
+
+    const projectPath = `/workspace/${workspaceId}/project/${projectId}`;
+    await this.page.goto(modelId ? `${projectPath}/schema/${modelId}` : projectPath, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(this.locator(".ant-layout-header p").nth(2)).toHaveText(name);
+    return { workspaceId, projectId, modelId };
+  }
+
   /** Creates projects through the API, in order, and returns their ids. */
   async createProjectsViaApi(
     workspaceId: string,
