@@ -12,11 +12,7 @@ test.beforeEach(async ({ reearth, workspacePage, projectPage }) => {
   test.skip(disableWorkspaceUI, "Workspace UI is disabled in this configuration");
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
   await workspacePage.createWorkspace("e2e workspace name");
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  workspaceId = await projectPage.currentWorkspaceId();
-  await projectPage.createModelFromOverview();
+  ({ workspaceId } = await projectPage.setUpProject(getId(), { withModel: true }));
 });
 
 test.afterEach(async ({ workspacePage }) => {

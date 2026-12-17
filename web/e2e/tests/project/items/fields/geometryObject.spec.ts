@@ -15,11 +15,7 @@ let projectId: string | undefined;
 
 test.beforeEach(async ({ reearth, projectPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  projectId = projectPage.currentProjectId();
-  await projectPage.createModelFromOverview();
+  ({ projectId } = await projectPage.setUpProject(getId(), { withModel: true }));
 });
 
 test.afterEach(async ({ projectPage }) => {

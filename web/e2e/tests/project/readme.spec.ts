@@ -8,9 +8,7 @@ const UPDATED_README_MARKDOWN = `## updated readme\n\nUpdated body.`;
 
 test.beforeEach(async ({ reearth, projectPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
+  await projectPage.setUpProject(getId());
 });
 
 test.afterEach(async ({ projectPage }) => {
