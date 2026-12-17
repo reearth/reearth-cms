@@ -67,6 +67,7 @@ func (s *Server) ModelImport(ctx context.Context, request ModelImportRequestObje
 		if err != nil {
 			return nil, err
 		}
+		defer func() { _ = frc.Close() }()
 
 		cp = fromJsonBody(*request.JSONBody)
 		cp.Reader = frc
