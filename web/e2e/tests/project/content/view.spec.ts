@@ -5,6 +5,9 @@ import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 const disableWorkspaceUI = parseConfigBoolean(config.disableWorkspaceUi);
 
+// The workspace each test creates; the afterEach deletes it, with its project, through the API.
+let workspaceId: string | undefined;
+
 test.beforeEach(async ({ reearth, workspacePage, projectPage }) => {
   test.skip(disableWorkspaceUI, "Workspace UI is disabled in this configuration");
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
@@ -12,13 +15,15 @@ test.beforeEach(async ({ reearth, workspacePage, projectPage }) => {
   const projectName = getId();
   await projectPage.createProject(projectName);
   await projectPage.gotoProject(projectName);
+  workspaceId = await projectPage.currentWorkspaceId();
   await projectPage.createModelFromOverview();
 });
 
-test.afterEach(async ({ projectPage, workspacePage }) => {
+test.afterEach(async ({ workspacePage }) => {
   test.skip(disableWorkspaceUI, "Workspace UI is disabled in this configuration");
-  await projectPage.deleteProject();
-  await workspacePage.deleteWorkspace();
+  if (!workspaceId) return;
+  await workspacePage.deleteWorkspaceViaApi(workspaceId);
+  workspaceId = undefined;
 });
 
 test("Create a new view", async ({

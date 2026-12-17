@@ -1,6 +1,7 @@
 // e2e/pages/project.page.ts
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { deleteProject as deleteProjectViaApi } from "@reearth-cms/e2e/helpers/api.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -297,40 +298,6 @@ export class ProjectPage extends BasePage {
     await expect(projectName).toHaveText(name);
   }
 
-  /**
-   * Returns a GraphQL client that reuses the app's own endpoint and Authorization header,
-   * captured by reloading the current page. Use it to set up or clean up data without
-   * driving the UI.
-   */
-  async graphQLClient(): Promise<
-    <T>(query: string, variables: Record<string, unknown>) => Promise<T>
-  > {
-    const appRequest = this.page.waitForRequest(
-      req =>
-        req.method() === "POST" &&
-        req.url().includes("/graphql") &&
-        !!req.headers()["authorization"],
-      { timeout: 30_000 },
-    );
-    await this.page.reload({ waitUntil: "domcontentloaded" });
-    const captured = await appRequest;
-    const endpoint = captured.url();
-    const authorization = captured.headers()["authorization"];
-
-    const gql = async <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
-      const resp = await this.page.request.post(endpoint, {
-        data: { query, variables },
-        headers: { Authorization: authorization, "Content-Type": "application/json" },
-      });
-      const body = await resp.json();
-      if (!resp.ok() || body.errors) {
-        throw new Error(`GraphQL error: ${JSON.stringify(body.errors ?? body)}`);
-      }
-      return body.data as T;
-    };
-    return gql;
-  }
-
   /** The id of the project in the current URL (`/workspace/:workspaceId/project/:projectId/...`). */
   currentProjectId(): string | undefined {
     return this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
@@ -376,113 +343,43 @@ export class ProjectPage extends BasePage {
     );
   }
 
-  /** Deletes projects through the API; failures are logged, not thrown (cleanup use). */
+  /**
+   * Deletes projects (with their models and groups) through the API.
+   * Failures are logged, not thrown, because this is used for cleanup.
+   */
   async deleteProjectsViaApi(projectIds: string[]): Promise<void> {
     const gql = await this.graphQLClient();
     await Promise.all(
       projectIds.map(projectId =>
-        gql(
-          `mutation E2EDeleteProject($projectId: ID!) {
-            deleteProject(input: { projectId: $projectId }) { projectId }
-          }`,
-          { projectId },
-        ).catch(error => console.warn(`[E2E] deleteProjectsViaApi(${projectId}) failed: ${error}`)),
+        deleteProjectViaApi(gql, projectId).catch(error =>
+          console.warn(`[E2E] deleteProjectsViaApi(${projectId}) failed: ${error}`),
+        ),
       ),
     );
   }
 
-  private async purgeProjectData(): Promise<void> {
-    const projectId = this.currentProjectId();
-    if (!projectId) throw new Error(`not on a project page: ${this.page.url()}`);
-    const gql = await this.graphQLClient();
-
-    const { models } = await gql<{ models: { nodes: ({ id: string } | null)[] } }>(
-      `query E2EModels($projectId: ID!) {
-        models(projectId: $projectId, pagination: { first: 100 }) { nodes { id } }
-      }`,
-      { projectId },
-    );
-    for (const model of models.nodes) {
-      if (!model) continue;
-      await gql(
-        `mutation E2EDeleteModel($id: ID!) { deleteModel(input: { modelId: $id }) { modelId } }`,
-        {
-          id: model.id,
-        },
-      );
-    }
-
-    const { groups } = await gql<{ groups: ({ id: string } | null)[] }>(
-      `query E2EGroups($projectId: ID!) { groups(projectId: $projectId) { id } }`,
-      { projectId },
-    );
-    for (const group of groups) {
-      if (!group) continue;
-      await gql(
-        `mutation E2EDeleteGroup($id: ID!) { deleteGroup(input: { groupId: $id }) { groupId } }`,
-        {
-          id: group.id,
-        },
-      );
-    }
-  }
-
+  /**
+   * Deletes the project the page is on, with its models and groups, through the API.
+   * Used for cleanup, so failures are logged rather than thrown. Going through the API means an
+   * open dialog or a busy page cannot block it, as it could the old click-through-settings flow.
+   * Ends on the workspace's project list, as the UI flow did. The "Delete project" test in
+   * project.spec.ts covers deleting a project through the UI.
+   */
   async deleteProject(): Promise<void> {
+    const projectId = this.currentProjectId();
+    if (!projectId) {
+      console.warn(
+        `[E2E] deleteProject cleanup skipped: not on a project page: ${this.page.url()}`,
+      );
+      return;
+    }
+    const workspaceId = this.page.url().match(/\/workspace\/([^/?#]+)/)?.[1];
     try {
-      // Close any open modals/dialogs before attempting to delete
-      const modalWrap = this.page.locator(".ant-modal-wrap");
-      const isModalVisible = await modalWrap
-        .first()
-        .isVisible({ timeout: 500 })
-        .catch(() => false);
-
-      if (isModalVisible) {
-        const modalStyle = await modalWrap
-          .first()
-          .evaluate(el => window.getComputedStyle(el).pointerEvents)
-          .catch(() => "auto");
-
-        if (modalStyle !== "none") {
-          const modalClose = this.page.locator(".ant-modal-close");
-          const isCloseButtonVisible = await modalClose
-            .first()
-            .isVisible({ timeout: 500 })
-            .catch(() => false);
-
-          if (isCloseButtonVisible) {
-            try {
-              await modalClose.first().click({ timeout: 2_000 });
-              await modalWrap
-                .first()
-                .waitFor({ state: "hidden", timeout: 2_000 })
-                .catch(() => {});
-            } catch {
-              await this.page.keyboard.press("Escape");
-              await modalWrap
-                .first()
-                .waitFor({ state: "hidden", timeout: 2_000 })
-                .catch(() => {});
-            }
-          } else {
-            await this.page.keyboard.press("Escape");
-            await modalWrap
-              .first()
-              .waitFor({ state: "hidden", timeout: 2_000 })
-              .catch(() => {});
-          }
-        }
+      await deleteProjectViaApi(await this.graphQLClient(), projectId);
+      // End on the workspace's project list, where the UI flow used to leave the page.
+      if (workspaceId) {
+        await this.page.goto(`/workspace/${workspaceId}`, { waitUntil: "domcontentloaded" });
       }
-
-      try {
-        await this.purgeProjectData();
-      } catch (error) {
-        console.warn(`[E2E] deleteProject purge failed: ${error}`);
-      }
-      await this.page.waitForLoadState("networkidle");
-      await expect(this.getByText("Settings").first()).toBeVisible();
-      await this.getByText("Settings").first().click();
-      await this.deleteProjectButton.click();
-      await this.clickAndExpectSuccess(this.confirmDeleteProjectButton);
     } catch (error) {
       console.warn(`[E2E] deleteProject cleanup failed: ${error}`);
     }

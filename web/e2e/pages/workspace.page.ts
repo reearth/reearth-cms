@@ -2,6 +2,7 @@
 import type { SortBy } from "@reearth-cms/components/molecules/Workspace/types";
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { deleteWorkspace as deleteWorkspaceViaApi } from "@reearth-cms/e2e/helpers/api.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -120,6 +121,14 @@ export class WorkspacePage extends BasePage {
     await this.getByLabel("Workspace name").click();
     await this.getByLabel("Workspace name").fill(name);
     await this.clickAndExpectSuccess(this.getByRole("button", { name: "OK" }));
+  }
+
+  /**
+   * Deletes a workspace and everything in it through the API. Unlike the UI flow, this works
+   * from any page and does not leave the test stuck on a dialog when a step fails.
+   */
+  async deleteWorkspaceViaApi(workspaceId: string): Promise<void> {
+    await deleteWorkspaceViaApi(await this.graphQLClient(), workspaceId);
   }
 
   async deleteWorkspace(): Promise<void> {
