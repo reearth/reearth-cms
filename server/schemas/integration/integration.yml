@@ -798,8 +798,6 @@ paths:
             schema:
               type: object
               properties:
-                type:
-                  $ref: '#/components/schemas/valueType'
                 key:
                   type: string
                 required:
@@ -1112,6 +1110,17 @@ paths:
                   type: array
                   items:
                     $ref: '#/components/schemas/field'
+                version:
+                  type: string
+                  format: uuid
+                  description: |-
+                    The version the item is expected to be at: the `version` of the item as the client last read it.
+                    If it is given and differs from the latest version of the item when the request is received, the request fails with 409 and neither `fields` nor `metadataFields` is applied.
+                    If it is omitted, the item is updated without this check.
+
+                    It is the version of the item itself. Updating `metadataFields` alone does not change it, so it does not detect concurrent changes to the metadata.
+                    The version is checked before anything is written, and again when `fields` is updated, in the same database transaction as that update if the database of the server supports transactions.
+                    `metadataFields` is written between these two checks, and in a request with only `metadataFields` only the first check is made. So a request that races with another change to the same item can fail after `metadataFields` has been written.
                 asset:
                   $ref: '#/components/schemas/assetEmbedding'
       responses:
@@ -1127,6 +1136,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           description: Not found
+        '409':
+          $ref: '#/components/responses/ConflictError'
         '500':
           description: Internal server error
     delete:
@@ -2461,6 +2472,18 @@ components:
       description: Access token is missing or invalid
     NotFoundError:
       description: The requested resource was not found
+    ConflictError:
+      description: The resource has been changed since the version given in the request
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: string
+                description: The error message
   securitySchemes:
     bearerAuth:
       type: http
