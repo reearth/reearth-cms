@@ -2,8 +2,8 @@ import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types"
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
 import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
-// Only what unit tests can't cover: the real map, persistence through the server, the content
-// list's mini map and which editor a field gets.
+// Only what unit tests can't cover: the real map, persistence through the server and the content
+// list's mini map.
 
 test.beforeEach(async ({ reearth, projectPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
@@ -114,26 +114,5 @@ test("Multiple Geometry field saves several geometries", async ({
     await geometryEditorPage.close();
     await contentPage.backButton.click();
     await expect(contentPage.tableContentFieldPopoverIcon).toContainText("x2");
-  });
-});
-
-test("Legacy Geometry Object field keeps the old editor", async ({
-  fieldEditorPage,
-  contentPage,
-  geometryEditorPage,
-}) => {
-  await test.step("Create a Geometry Object field limited to points", async () => {
-    await fieldEditorPage.selectFieldType(SchemaFieldType.GeometryObject);
-    await fieldEditorPage.displayNameInput.fill("geometryObject1");
-    await fieldEditorPage.settingsKeyInput.fill("geometryObject1");
-    await fieldEditorPage.pointCheckbox.check();
-    await fieldEditorPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-  });
-
-  await test.step("A new item shows the old GeoJSON editor, not the new one", async () => {
-    await contentPage.contentText.click();
-    await contentPage.newItemButton.click();
-    await expect(fieldEditorPage.viewLinesEditor).toBeVisible();
-    await expect(geometryEditorPage.addGeometryButton).toBeHidden();
   });
 });

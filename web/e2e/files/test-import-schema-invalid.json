@@ -27,11 +27,6 @@
       "x-fieldType": "select",
       "x-options": ["red", "green", "blue"],
       "x-defaultValue": "purple"
-    },
-    "geoObjectBadSupportedTypes": {
-      "title": "Geo Object Bad Types",
-      "x-fieldType": "geometryObject",
-      "x-geoSupportedTypes": ["INVALID_TYPE"]
     }
   }
 }

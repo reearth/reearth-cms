@@ -18,7 +18,7 @@ import type { GeometryIssue, ValidateOptions } from "./validation";
 
 export type FieldValue = Geometry | Geometry[] | null;
 
-/** Legacy Geometry Object/Editor fields still store GeoJSON strings; readers accept both. */
+/** Values stored as GeoJSON strings (e.g. before the geometry migration) are accepted too. */
 export type StoredValue = FieldValue | string | string[] | undefined;
 
 /** Internal id -> the geometry the value held, to write untouched shapes back unrounded. */

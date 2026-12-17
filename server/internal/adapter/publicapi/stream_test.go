@@ -234,8 +234,7 @@ func setupExportTest(t testing.TB, items int) exportFixture {
 	p := project.New().ID(pid).Workspace(wid).Alias(pid.String()).Name("p").Accessibility(a11y).MustBuild()
 
 	textField := schema.NewField(schema.NewText(nil).TypeProperty()).NewID().Key(id.NewKey("title")).MustBuild()
-	gst := schema.GeometryObjectSupportedTypeList{schema.GeometryObjectSupportedTypePoint}
-	geoField := schema.NewField(schema.NewGeometryObject(gst).TypeProperty()).NewID().Key(id.NewKey("location")).MustBuild()
+	geoField := schema.NewField(schema.NewGeometry().TypeProperty()).NewID().Key(id.NewKey("location")).MustBuild()
 	s := schema.New().ID(sid).Workspace(wid).Project(pid).Fields(schema.FieldList{textField, geoField}).MustBuild()
 
 	db := memory.New()
@@ -250,7 +249,7 @@ func setupExportTest(t testing.TB, items int) exportFixture {
 		it := item.New().NewID().Model(m.ID()).Schema(sid).Project(pid).Thread(id.NewThreadID().Ref()).User(uid).
 			Fields([]*item.Field{
 				item.NewField(textField.ID(), value.TypeText.Value(fmt.Sprintf("item, \"%d\"", i)).AsMultiple(), nil),
-				item.NewField(geoField.ID(), value.TypeGeometryObject.Value(fmt.Sprintf(`{"type":"Point","coordinates":[%d,%d.5]}`, i%180, i%90)).AsMultiple(), nil),
+				item.NewField(geoField.ID(), value.TypeGeometry.Value(fmt.Sprintf(`{"type":"Point","coordinates":[%d,%d.5]}`, i%180, i%90)).AsMultiple(), nil),
 			}).MustBuild()
 		require.NoError(t, db.Item.Save(ctx, it))
 		require.NoError(t, db.Item.UpdateRef(ctx, it.ID(), version.Public, version.Latest.OrVersion().Ref()))

@@ -284,7 +284,7 @@ describe("validateValue", () => {
     });
   });
 
-  test("respects a legacy field's supported types", () => {
+  test("respects the allowed kinds", () => {
     const issues = GeometryValidation.validateValue(Test.GEO_JSON_LINE_STRING, false, {
       allowedKinds: [GeometryKind.POINT],
     });

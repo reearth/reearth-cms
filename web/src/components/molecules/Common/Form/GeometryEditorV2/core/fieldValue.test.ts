@@ -137,7 +137,7 @@ describe("readFieldValue / writeFieldValue", () => {
   });
 });
 
-// Legacy Geometry Object/Editor values are GeoJSON strings; the mini map still reads them.
+// Values stored as GeoJSON strings are still readable, e.g. by the mini map.
 describe("readFieldValue with legacy string values", () => {
   test("multiple: parses each entry, skips blank ones and writes objects back", () => {
     const result = readFieldValue([JSON.stringify(POINT), "", JSON.stringify(LINE)], true);

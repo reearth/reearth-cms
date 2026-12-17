@@ -101,8 +101,6 @@ describe("buildPostItemCurl", () => {
     ["Tag", "labels"],
     ["Group", "meta"],
     ["Geometry", "location"],
-    ["GeometryObject", "shape"],
-    ["GeometryEditor", "geo"],
   ])("excludes %s fields", (type, key) => {
     const curl = buildPostItemCurl(endpoint, [
       field("Text", { key: "title" }),

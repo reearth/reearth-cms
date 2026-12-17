@@ -213,10 +213,6 @@ func FromSchemaTypeProperty(t integrationapi.ValueType) (tpRes *schema.TypePrope
 		return nil, nil, ErrNotImplemented
 	case integrationapi.ValueTypeUrl:
 		tpRes = schema.NewURL().TypeProperty()
-	case integrationapi.ValueTypeGeometryObject:
-		tpRes = schema.NewGeometryObject(schema.GeometryAllSupportedTypes()).TypeProperty()
-	case integrationapi.ValueTypeGeometryEditor:
-		tpRes = schema.NewGeometryEditor(nil).TypeProperty()
 	case integrationapi.ValueTypeGeometry:
 		tpRes = schema.NewGeometry().TypeProperty()
 	default:
