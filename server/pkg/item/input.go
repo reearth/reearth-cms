@@ -9,7 +9,10 @@ import (
 	"github.com/samber/lo"
 )
 
-var ErrInvalidField = rerror.NewE(i18n.T("invalid field"))
+var (
+	ErrInvalidField    = rerror.NewE(i18n.T("invalid field"))
+	ErrDuplicatedField = rerror.NewE(i18n.T("the same field is sent more than once"))
+)
 
 type FieldInput struct {
 	Field *FieldID
