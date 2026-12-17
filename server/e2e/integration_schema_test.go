@@ -465,7 +465,6 @@ func TestIntegrationFieldCreateAPI(t *testing.T) {
 	// endregion
 }
 
-// PATCH /api/models/{modelId}/fields/{FieldIdOrKey}
 func TestIntegrationFieldCreateTypes(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeeder)
 
@@ -479,18 +478,19 @@ func TestIntegrationFieldCreateTypes(t *testing.T) {
 		Object().
 		HasValue("type", "date")
 
-	// reference and group fields can't be created through the API yet: 400, not 500
-	for _, tp := range []string{"reference", "group"} {
+	// types outside the fieldCreateType enum are rejected with 400
+	for _, tp := range []string{"richText", "reference", "group"} {
 		iAPIFieldCreate(e, wId0, pid, sid1).
 			WithHeader("authorization", "Bearer "+secret).
 			WithJSON(map[string]any{"key": tp + "-field", "type": tp, "multiple": false, "required": false}).
 			Expect().
 			Status(http.StatusBadRequest).
 			JSON().
-			IsEqual(map[string]any{"error": "not implemented"})
+			IsEqual(map[string]any{"error": "invalid type property"})
 	}
 }
 
+// PATCH /api/models/{modelId}/fields/{FieldIdOrKey}
 func TestIntegrationFieldUpdateAPI(t *testing.T) {
 	e, r, _ := StartServerWithRepos(t, &app.Config{}, true, baseSeeder)
 

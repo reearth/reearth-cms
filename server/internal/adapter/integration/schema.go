@@ -48,7 +48,11 @@ func (s *Server) FieldCreate(ctx context.Context, request FieldCreateRequestObje
 		return FieldCreate400Response{}, rerror.ErrNotFound
 	}
 
-	vt := integrationapi.ValueType(*request.Body.Type)
+	vt, err := fieldCreateValueType(request.Body.Type)
+	if err != nil {
+		return FieldCreate400Response{}, err
+	}
+
 	tp, dv, err := FromSchemaTypeProperty(vt)
 	if err != nil {
 		return FieldCreate400Response{}, err
@@ -171,6 +175,16 @@ func (s *Server) FieldDelete(ctx context.Context, request FieldDeleteRequestObje
 	return FieldDelete200JSONResponse{
 		Id: f.ID().Ref(),
 	}, err
+}
+
+// fieldCreateValueType checks the type of a FieldCreate request against the
+// fieldCreateType enum. No request validator runs in front of the Integration
+// API, so the enum is enforced here.
+func fieldCreateValueType(t *integrationapi.FieldCreateType) (integrationapi.ValueType, error) {
+	if t == nil || !t.Valid() {
+		return "", ErrInvalidTypeProperty
+	}
+	return integrationapi.ValueType(*t), nil
 }
 
 func FromSchemaTypeProperty(t integrationapi.ValueType) (tpRes *schema.TypeProperty, dv *value.Multiple, err error) {
