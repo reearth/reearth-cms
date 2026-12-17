@@ -93,6 +93,11 @@ export const StyledDropdownMenu = styled.div`
   .ant-dropdown-menu-title-content {
     min-width: 0;
   }
+  // antd renders the extra slot inline, so an icon there sits on the 12px text baseline instead of the row's center
+  .ant-dropdown-menu-item-extra {
+    display: flex;
+    align-items: center;
+  }
 
   svg {
     width: 16px;
