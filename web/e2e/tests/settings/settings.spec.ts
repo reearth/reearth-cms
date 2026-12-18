@@ -167,7 +167,7 @@ test("Tiles reordering has succeeded", async ({ settingsPage, page }) => {
   });
 
   await test.step("Verify tile order persists after navigation", async () => {
-    await settingsPage.homeMenuItem.click();
+    await settingsPage.homeLogo.click();
     await settingsPage.settingsMenuItem.click();
     await expect(settingsPage.cardByIndex(0)).toHaveText("OpenStreetMap");
     await expect(settingsPage.cardByIndex(1)).toHaveText("Google Satellite");
@@ -208,7 +208,7 @@ test("Terrain reordering has succeeded", async ({ settingsPage, page }) => {
   });
 
   await test.step("Verify terrain order persists after navigation", async () => {
-    await settingsPage.homeMenuItem.click();
+    await settingsPage.homeLogo.click();
     await settingsPage.settingsMenuItem.click();
     await expect(settingsPage.cardByIndex(0)).toHaveText("terrain2");
     await expect(settingsPage.cardByIndex(1)).toHaveText("terrain1");

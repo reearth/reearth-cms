@@ -55,6 +55,30 @@ test("Project creation modal works successfully", async () => {
   await expect.poll(() => saveButton).not.toHaveAttribute("disabled");
 });
 
+// the shell-owned modal stays mounted while the workspace (and so the alias checker) changes
+test("re-checks an alias when the alias checker changes", async () => {
+  const user = userEvent.setup();
+  const props = { open: true, onClose: () => {}, onSubmit: () => Promise.resolve() };
+  const takenInWorkspaceA = vi.fn(() => Promise.resolve(false));
+  const freeInWorkspaceB = vi.fn(() => Promise.resolve(true));
+
+  const { rerender } = render(
+    <ProjectCreationModal {...props} onProjectAliasCheck={takenInWorkspaceA} />,
+  );
+  const aliasInput = screen.getByLabelText("Project alias");
+
+  await user.type(aliasInput, "my-alias");
+  await expect.poll(() => takenInWorkspaceA).toHaveBeenCalledWith("my-alias");
+  await expect.poll(() => aliasInput).toBeInvalid();
+
+  rerender(<ProjectCreationModal {...props} onProjectAliasCheck={freeInWorkspaceB} />);
+  await user.clear(aliasInput);
+  await user.type(aliasInput, "my-alias");
+
+  await expect.poll(() => freeInWorkspaceB).toHaveBeenCalledWith("my-alias");
+  await expect.poll(() => aliasInput).toBeValid();
+});
+
 describe("Project creation modal license", () => {
   const renderModal = () => {
     const onSubmit = vi.fn(() => Promise.resolve());

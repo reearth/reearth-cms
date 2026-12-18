@@ -8,6 +8,7 @@ import Space from "@reearth-cms/components/atoms/Space";
 import Switch from "@reearth-cms/components/atoms/Switch";
 import type { Webhook } from "@reearth-cms/components/molecules/MyIntegrations/types";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { AntdToken } from "@reearth-cms/utils/style";
 
 type Props = {
@@ -71,6 +72,7 @@ const WebhookCard: React.FC<Props> = ({
             shape="circle"
             size="small"
             onClick={() => onWebhookSelect(webhook.id)}
+            data-testid={DATA_TEST_ID.MyIntegrations__Webhook__Card__SettingsButton}
             icon={<Icon icon="settings" size={AntdToken.FONT.SIZE_LG} />}
           />
           <Button
@@ -78,6 +80,7 @@ const WebhookCard: React.FC<Props> = ({
             shape="circle"
             size="small"
             onClick={handleWebhookDelete}
+            data-testid={DATA_TEST_ID.MyIntegrations__Webhook__Card__DeleteButton}
             loading={isLoading}
             icon={<Icon icon="delete" size={AntdToken.FONT.SIZE_LG} />}
           />

@@ -14,13 +14,15 @@ export class WorkspacePage extends BasePage {
   get workspaceNameInput(): Locator {
     return this.getByLabel("Workspace name");
   }
-  get createWorkspaceTabButton(): Locator {
-    return this.getByText("Create Workspace");
+  get createWorkspaceSubmitButton(): Locator {
+    return this.getByTestId(DATA_TEST_ID.WorkspaceCreationModal__SubmitButton);
   }
-
-  // Workspace settings
-  get workspaceSettingsButton(): Locator {
-    return this.getByText("Workspace Settings", { exact: true });
+  // the current workspace row in the workspace dropdown, which opens the workspace switch submenu
+  get currentWorkspaceMenuItem(): Locator {
+    return this.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__CurrentWorkspace);
+  }
+  get newWorkspaceMenuItem(): Locator {
+    return this.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__NewWorkspace);
   }
   get workspaceNameSettingsInput(): Locator {
     return this.getByLabel("Workspace Name");
@@ -40,9 +42,6 @@ export class WorkspacePage extends BasePage {
   // Header and navigation
   get header(): Locator {
     return this.locator("header");
-  }
-  get firstWorkspaceLink(): Locator {
-    return this.locator("a").first();
   }
 
   // Project management from workspace level
@@ -119,11 +118,11 @@ export class WorkspacePage extends BasePage {
     await this.getByRole("button", { name: "Create a Workspace" }).click();
     await this.getByLabel("Workspace name").click();
     await this.getByLabel("Workspace name").fill(name);
-    await this.clickAndExpectSuccess(this.getByRole("button", { name: "OK" }));
+    await this.clickAndExpectSuccess(this.createWorkspaceSubmitButton);
   }
 
   async deleteWorkspace(): Promise<void> {
-    await this.getByText("Workspace Settings", { exact: true }).click();
+    await this.openWorkspaceSettings();
     await this.getByRole("button", { name: "Remove Workspace" }).click();
 
     const [response] = await Promise.all([

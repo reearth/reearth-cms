@@ -1,5 +1,6 @@
 import {
   HomeOutlined,
+  AppstoreOutlined,
   DownloadOutlined,
   ApiOutlined,
   SearchOutlined,
@@ -222,6 +223,7 @@ const icons = {
   save: SaveOutlined,
   lock: LockOutlined,
   block: BlockOutlined,
+  appstore: AppstoreOutlined,
   read: ReadOutlined,
   down: DownOutlined,
   clip: PaperClipOutlined,

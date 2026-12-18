@@ -4,18 +4,23 @@ import { useParams, useLocation, useNavigate } from "react-router-dom";
 
 import type { MenuInfo } from "@reearth-cms/components/atoms/Menu";
 import Notification from "@reearth-cms/components/atoms/Notification";
-import type { UserMember } from "@reearth-cms/components/molecules/Workspace/types";
+import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
+import type { Project, UserMember } from "@reearth-cms/components/molecules/Workspace/types";
 import { fromGraphQLProject } from "@reearth-cms/components/organisms/DataConverters/project";
 import {
   fromGraphQLMember,
   fromGraphQLWorkspace,
 } from "@reearth-cms/components/organisms/DataConverters/setting";
+import { useProjectCreate } from "@reearth-cms/components/organisms/Project/hooks/useProjectCreate";
 import type {
   WorkspaceMember,
   Workspace as GQLWorkspace,
   Project as GQLProject,
 } from "@reearth-cms/gql/__generated__/graphql.generated";
-import { GetProjectDocument } from "@reearth-cms/gql/__generated__/project.generated";
+import {
+  GetProjectDocument,
+  GetProjectsDocument,
+} from "@reearth-cms/gql/__generated__/project.generated";
 import { GetMeDocument } from "@reearth-cms/gql/__generated__/user.generated";
 import { CreateWorkspaceDocument } from "@reearth-cms/gql/__generated__/workspace.generated";
 import { useT } from "@reearth-cms/i18n";
@@ -31,6 +36,10 @@ import { joinPaths, splitPathname } from "@reearth-cms/utils/path";
 
 import { userRightsGet } from "./utils";
 
+// same window as Visualizer's navbar (MAX_PROJECTS_PAGINATION); the full list stays on the
+// workspace home page
+const PROJECT_SWITCHER_PAGE_SIZE = 100;
+
 export default () => {
   const t = useT();
   const { projectId, workspaceId } = useParams();
@@ -43,7 +52,7 @@ export default () => {
   const [currentWorkspace, setCurrentWorkspace] = useWorkspace();
   const [, setCurrentWorkspaceId] = useWorkspaceId();
   const [currentProject, setCurrentProject] = useProject();
-  const [, setUserRights] = useUserRights();
+  const [userRights, setUserRights] = useUserRights();
   const [workspaceModalShown, setWorkspaceModalShown] = useState(false);
   const [collapsedMainMenu, setCollapsedMainMenu] = useCollapsedMainMenu();
 
@@ -52,6 +61,7 @@ export default () => {
   const [, secondaryRoute, subRoute] = useMemo(() => splitPathname(pathname), [pathname]);
 
   const username = useMemo(() => data?.me?.name || "", [data?.me?.name]);
+  const email = useMemo(() => data?.me?.email || "", [data?.me?.email]);
 
   const profilePictureUrl = useMemo(
     () => data?.me?.profilePictureUrl ?? undefined,
@@ -80,6 +90,7 @@ export default () => {
           id: foundWorkspace.id,
           name: foundWorkspace.name,
           alias: foundWorkspace.alias,
+          personal: true,
           members: foundWorkspace.members?.map(member =>
             fromGraphQLMember(member as WorkspaceMember),
           ),
@@ -105,10 +116,8 @@ export default () => {
 
   useEffect(() => {
     if (workspace?.id && workspace.id !== currentWorkspace?.id) {
-      setCurrentWorkspace({
-        personal,
-        ...workspace,
-      });
+      // GetMe doesn't select `personal`, so the spread would leave it undefined
+      setCurrentWorkspace({ ...workspace, personal });
       setCurrentWorkspaceId(workspace.id);
     }
   }, [currentWorkspace, workspace, personal, setCurrentWorkspace, setCurrentWorkspaceId]);
@@ -172,7 +181,7 @@ export default () => {
 
   const handleProjectMenuNavigate = useCallback(
     (info: MenuInfo) => {
-      if (info.key === "home") {
+      if (info.key === "projects") {
         navigate(`/workspace/${workspaceId}`);
       } else if (info.key === "models") {
         navigate(`/workspace/${workspaceId}/project/${projectId}`);
@@ -183,33 +192,87 @@ export default () => {
     [navigate, workspaceId, projectId],
   );
 
-  const handleWorkspaceMenuNavigate = useCallback(
-    (info: MenuInfo) => {
-      if (info.key === "home") {
-        navigate(`/workspace/${workspaceId}`);
-      } else if (info.key === "members" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "members"),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (info.key === "workspaceSettings" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "settings/general"),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (info.key === "account" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, "settings/profile"),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else {
-        navigate(`/workspace/${workspaceId}/${info.key}`);
-      }
+  const handleWorkspaceSettingsNavigate = useCallback(() => {
+    if (dashboardBaseUrl) {
+      window.open(
+        joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "settings/general"),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } else {
+      navigate(`/workspace/${workspaceId}/workspaceSettings`);
+    }
+  }, [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId]);
+
+  const handleMembersNavigate = useCallback(() => {
+    if (dashboardBaseUrl) {
+      window.open(
+        joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "members"),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } else {
+      navigate(`/workspace/${workspaceId}/members`);
+    }
+  }, [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId]);
+
+  const handleIntegrationsNavigate = useCallback(() => {
+    navigate(`/workspace/${workspaceId}/integrations`);
+  }, [navigate, workspaceId]);
+
+  const handleMyIntegrationsNavigate = useCallback(() => {
+    navigate(`/workspace/${workspaceId}/myIntegrations`);
+  }, [navigate, workspaceId]);
+
+  const handleGeneralSettingsNavigate = useCallback(() => {
+    navigate(`/workspace/${workspaceId}/settings`);
+  }, [navigate, workspaceId]);
+
+  const { data: projectsData } = useQuery(GetProjectsDocument, {
+    variables: {
+      workspaceId: workspaceId ?? "",
+      sort: { key: "updatedat", reverted: true },
+      pagination: { first: PROJECT_SWITCHER_PAGE_SIZE },
     },
-    [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId],
+    skip: !workspaceId || !projectId,
+  });
+
+  const projects = useMemo<Project[]>(
+    () =>
+      projectsData?.projects.nodes
+        .map(project => (project ? fromGraphQLProject(project as GQLProject) : undefined))
+        .filter(project => !!project) ?? [],
+    [projectsData?.projects.nodes],
+  );
+
+  const hasProjectCreateRight = useMemo<boolean>(
+    () => !!userRights?.project.create,
+    [userRights?.project.create],
+  );
+
+  const handleProjectNavigation = useCallback<(id: string) => void>(
+    id => {
+      navigate(`/workspace/${workspaceId}/project/${id}`);
+    },
+    [navigate, workspaceId],
+  );
+
+  const [projectModalShown, setProjectModalShown] = useState<boolean>(false);
+  const handleProjectModalOpen = useCallback(() => setProjectModalShown(true), []);
+  const handleProjectModalClose = useCallback(() => setProjectModalShown(false), []);
+
+  const {
+    privateProjectsAllowed,
+    handleProjectCreate: createProject,
+    handleProjectAliasCheck,
+  } = useProjectCreate(workspaceId);
+
+  const handleProjectCreate = useCallback<(data: ProjectFormValues) => Promise<void>>(
+    async data => {
+      const id = await createProject(data);
+      handleProjectNavigation(id);
+    },
+    [createProject, handleProjectNavigation],
   );
 
   const handleWorkspaceNavigation = useCallback(
@@ -224,7 +287,17 @@ export default () => {
   }, [currentWorkspace?.id, navigate]);
 
   return {
+    projects,
+    hasProjectCreateRight,
+    projectModalShown,
+    privateProjectsAllowed,
+    handleProjectNavigation,
+    handleProjectModalOpen,
+    handleProjectModalClose,
+    handleProjectCreate,
+    handleProjectAliasCheck,
     username,
+    email,
     profilePictureUrl,
     personalWorkspace,
     workspaces,
@@ -236,11 +309,15 @@ export default () => {
     collapsedMainMenu,
     handleCollapse,
     handleProjectMenuNavigate,
-    handleWorkspaceMenuNavigate,
     handleWorkspaceModalClose,
     handleWorkspaceModalOpen,
     handleWorkspaceCreate,
     handleNavigateToSettings,
+    handleWorkspaceSettingsNavigate,
+    handleMembersNavigate,
+    handleIntegrationsNavigate,
+    handleMyIntegrationsNavigate,
+    handleGeneralSettingsNavigate,
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,

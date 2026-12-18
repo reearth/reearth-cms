@@ -20,7 +20,7 @@ export type InnerProps = {
 export type Props = {
   headerComponent: React.ReactNode;
   contentComponent: React.ReactNode;
-  sidebarComponent: React.ReactNode;
+  sidebarComponent?: React.ReactNode;
   collapsedMainMenu: boolean;
   onCollapse: (collapse: boolean) => void;
   shouldPreventReload: boolean;
@@ -44,13 +44,15 @@ const CMSWrapper: React.FC<Props> = ({
       <Wrapper>
         <HeaderWrapper>{headerComponent}</HeaderWrapper>
         <BodyWrapper>
-          <CMSSidebar
-            collapsible
-            collapsed={collapsedMainMenu}
-            onCollapse={onCollapse}
-            collapsedWidth={54}>
-            {sidebarComponent}
-          </CMSSidebar>
+          {sidebarComponent && (
+            <CMSSidebar
+              collapsible
+              collapsed={collapsedMainMenu}
+              onCollapse={onCollapse}
+              collapsedWidth={54}>
+              {sidebarComponent}
+            </CMSSidebar>
+          )}
           <ContentWrapper>{contentComponent}</ContentWrapper>
         </BodyWrapper>
 

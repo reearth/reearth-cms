@@ -18,6 +18,10 @@ export abstract class Constant {
     MAX_LENGTH: 32,
   };
 
+  public static readonly PROJECT_DESCRIPTION = {
+    MAX_LENGTH: 500,
+  };
+
   public static readonly KEY = {
     MAX_LENGTH: 32,
   };
@@ -81,6 +85,17 @@ export abstract class Constant {
   public static readonly INTEGRATIONS_API_DOCS = {
     ja: "https://docs.reearth.io/ja/developer/cms/integration-api-reference/",
     en: "https://docs.reearth.io/en/developer/cms/integration-api-reference/",
+  };
+
+  public static readonly DOCUMENTATION = {
+    CMS_USER_GUIDE: {
+      ja: "https://docs.reearth.io/ja/cms/",
+      en: "https://docs.reearth.io/en/cms/",
+    },
+    DEVELOPER_DOCS: {
+      ja: "https://docs.reearth.io/ja/developer/cms/overview/",
+      en: "https://docs.reearth.io/en/developer/cms/overview/",
+    },
   };
 
   public static readonly SOCIAL_URLS = {

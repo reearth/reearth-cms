@@ -9,7 +9,7 @@ test.beforeEach(async ({ reearth }) => {
 });
 
 test.afterEach(async ({ integrationsPage }) => {
-  await integrationsPage.myIntegrationsMenuItem.click();
+  await integrationsPage.openMyIntegrations();
   await expect(integrationsPage.integrationTextById(id)).toBeVisible();
   await integrationsPage.integrationTextById(id).click();
   await integrationsPage.removeIntegrationButton.click();
@@ -19,7 +19,7 @@ test.afterEach(async ({ integrationsPage }) => {
 
 test("Integration CRUD and searching has succeeded", async ({ integrationsPage, page }) => {
   await test.step("Create integration", async () => {
-    await integrationsPage.myIntegrationsMenuItem.click();
+    await integrationsPage.openMyIntegrations();
     await expect(integrationsPage.createIntegrationButton).toBeVisible();
     await integrationsPage.createIntegrationButton.click();
     await expect(integrationsPage.integrationNameInput).toBeVisible();
@@ -32,7 +32,7 @@ test("Integration CRUD and searching has succeeded", async ({ integrationsPage, 
   });
 
   await test.step("Connect integration", async () => {
-    await integrationsPage.integrationsMenuItem.click();
+    await integrationsPage.openIntegrations();
     await page.waitForLoadState("networkidle");
     await expect(integrationsPage.connectIntegrationButton).toBeVisible();
     await integrationsPage.connectIntegrationButton.click();
