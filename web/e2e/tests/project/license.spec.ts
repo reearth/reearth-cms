@@ -8,16 +8,10 @@ const APACHE_SNIPPET = "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBU
 const CUSTOM_LICENSE_HEADING = "e2e custom license";
 const CUSTOM_LICENSE_MARKDOWN = `# ${CUSTOM_LICENSE_HEADING}\n\nAll rights reserved.`;
 
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
-});
-
 test.describe("License page", () => {
-  test.beforeEach(async ({ reearth, projectPage }) => {
-    await reearth.goto("/", { waitUntil: "domcontentloaded" });
-    const projectName = getId();
-    await projectPage.createProject(projectName);
-    await projectPage.gotoProject(projectName);
+  test.beforeEach(async ({ api, projectPage }) => {
+    const project = await api.setupProject();
+    await projectPage.open(project);
   });
 
   test("License can be set from a template and saved", async ({ page, licensePage }) => {
@@ -77,26 +71,35 @@ test.describe("License page", () => {
   });
 });
 
-test("License selected on project creation is shown on License page", async ({
-  reearth,
-  projectPage,
-  licensePage,
-}) => {
-  const projectName = getId();
-
-  await test.step("Create project with Apache license", async () => {
-    await reearth.goto("/", { waitUntil: "domcontentloaded" });
-    await projectPage.createProject(projectName, { license: APACHE_LABEL });
-    await projectPage.gotoProject(projectName);
+test.describe("License on project creation", () => {
+  test.afterEach(async ({ projectPage }) => {
+    await projectPage.deleteProject();
   });
 
-  await test.step("License page shows the selected license", async () => {
-    await licensePage.gotoLicense();
-    await expect(licensePage.renderedContent).toContainText(APACHE_SNIPPET);
-  });
+  test("License selected on project creation is shown on License page", async ({
+    api,
+    reearth,
+    projectPage,
+    licensePage,
+  }) => {
+    const projectName = getId();
 
-  await test.step("Edit mode is pre-filled with the selected license", async () => {
-    await licensePage.startEditing();
-    await expect(licensePage.markdownTextarea).toHaveValue(new RegExp(APACHE_SNIPPET));
+    await test.step("Create project with Apache license", async () => {
+      // This test needs the creation dialog, so only the workspace comes from the API.
+      const workspaceId = await api.setupWorkspace();
+      await reearth.goto(`/workspace/${workspaceId}`, { waitUntil: "domcontentloaded" });
+      await projectPage.createProject(projectName, { license: APACHE_LABEL });
+      await projectPage.gotoProject(projectName);
+    });
+
+    await test.step("License page shows the selected license", async () => {
+      await licensePage.gotoLicense();
+      await expect(licensePage.renderedContent).toContainText(APACHE_SNIPPET);
+    });
+
+    await test.step("Edit mode is pre-filled with the selected license", async () => {
+      await licensePage.startEditing();
+      await expect(licensePage.markdownTextarea).toHaveValue(new RegExp(APACHE_SNIPPET));
+    });
   });
 });

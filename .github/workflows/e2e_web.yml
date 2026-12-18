@@ -137,12 +137,8 @@ jobs:
           echo "REEARTH_CMS_E2E_USERNAME is $REEARTH_CMS_E2E_USERNAME"
           echo "::group::Playwright setup"
           echo "smoke: ${{ inputs.smoke_only && 'true' || 'false' }}"
-          echo "workers: 1"
-          echo "retries: 4"
-          echo "maxFailures: 4"
-          echo "fullyParallel: false"
-          echo "slowMo: 300ms"
-          echo "shards: none"
+          echo "workers, retries, slowMo: defaults in web/playwright.config.ts"
+          echo "overrides: E2E_WORKERS=${E2E_WORKERS:-unset} E2E_RETRIES=${E2E_RETRIES:-unset} E2E_SLOW_MO=${E2E_SLOW_MO:-unset}"
           echo "::endgroup::"
       - name: Run Playwright tests
         timeout-minutes: 120

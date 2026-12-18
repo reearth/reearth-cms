@@ -1,5 +1,5 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
 const jsonName = "tileset.json";
 const jsonUrl = `https://assets.cms.plateau.reearth.io/assets/11/6d05db-ed47-4f88-b565-9eb385b1ebb0/13100_tokyo23-ku_2022_3dtiles%20_1_1_op_bldg_13101_chiyoda-ku_lod1/${jsonName}`;
@@ -7,16 +7,10 @@ const jsonUrl = `https://assets.cms.plateau.reearth.io/assets/11/6d05db-ed47-4f8
 const pngName = "road_plan2.png";
 const pngUrl = `https://assets.cms.plateau.reearth.io/assets/33/e999c4-7859-446b-ab3c-86625b3c760e/${pngName}`;
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.assetMenuItem.click();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject();
+  await projectPage.open(project, "asset");
 });
 
 test.describe("Json file tests", () => {
@@ -127,27 +121,27 @@ test.describe("Json file tests", () => {
 test("Previewing png file on modal has succeeded", async ({ assetsPage, page }) => {
   await test.step("Upload PNG file via URL", async () => {
     await assetsPage.uploadViaUrl(pngUrl);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Open asset editor and verify asset type", async () => {
     await expect(assetsPage.editIconButton).toBeVisible();
     await assetsPage.editIconButton.click();
     await expect(assetsPage.assetTypeText).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Open fullscreen preview and verify image", async () => {
     await expect(assetsPage.fullscreenButton).toBeVisible();
     await assetsPage.fullscreenButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
     await expect(assetsPage.imagePreview).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Close fullscreen preview", async () => {
     await expect(assetsPage.fullscreenCloseButton).toBeVisible();
     await assetsPage.fullscreenCloseButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

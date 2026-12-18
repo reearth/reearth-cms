@@ -1,16 +1,10 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("@smoke Text field editing has succeeded", async ({
@@ -32,7 +26,7 @@ test("@smoke Text field editing has succeeded", async ({
     await fieldEditorPage.setDefaultValueInput.fill("text1 default value");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(fieldEditorPage.fieldText("text1", "text1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field settings and default value", async () => {
@@ -50,7 +44,7 @@ test("@smoke Text field editing has succeeded", async ({
     await fieldEditorPage.defaultValueTab.click();
     await expect(fieldEditorPage.defaultValueTextInput).toHaveValue("text1 default value");
     await fieldEditorPage.cancelButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field appears in content page with default value", async () => {
@@ -64,7 +58,7 @@ test("@smoke Text field editing has succeeded", async ({
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
     await contentPage.backButtonLabel.click();
     await expect(contentPage.tableBodyRows).toContainText("text1 default value");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update field with multiple values, validations and new settings", async () => {
@@ -94,7 +88,7 @@ test("@smoke Text field editing has succeeded", async ({
     await expect(fieldEditorPage.defaultValueInputByIndex(1)).toHaveValue("text1");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
     await expect(fieldEditorPage.uniqueFieldText("new text1", "new-text1")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated field in content with multiple values", async () => {
@@ -111,7 +105,7 @@ test("@smoke Text field editing has succeeded", async ({
     await contentPage.backButtonLabel.click();
     await contentPage.x2Button.click();
     await expect(contentPage.mainRole).toContainText("new text1text2text1");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Test validation and field manipulation", async () => {
@@ -134,6 +128,6 @@ test("@smoke Text field editing has succeeded", async ({
     await contentPage.backButtonLabel.click();
     await contentPage.getByRole("button", { name: "x2" }).nth(1).click();
     await expect(contentPage.mainRole).toContainText("new text1text2text");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

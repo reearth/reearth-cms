@@ -1,24 +1,18 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
 const itemTitle = "e2e item title";
 const titleFieldName = "e2e title field";
 const requestTitle = "e2e request title";
 const modelName = "e2e model name";
 
-test.beforeEach(async ({ reearth, projectPage, schemaPage, contentPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
+test.beforeEach(async ({ api, projectPage, schemaPage, contentPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
   await schemaPage.createTitleField(titleFieldName, itemTitle);
   await contentPage.createItem();
   await contentPage.createRequest(requestTitle);
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
 });
 
 test("@smoke Request creating, searching, updating reviewer, and approving has succeeded", async ({
@@ -177,7 +171,7 @@ test("Creating a new request and adding to request has succeeded", async ({
     await requestPage.newItemButton.click();
     await expect(requestPage.saveButton).toBeVisible();
     await requestPage.clickAndExpectSuccess(requestPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add new item to existing request", async () => {
@@ -188,7 +182,7 @@ test("Creating a new request and adding to request has succeeded", async ({
     await expect(requestPage.selectCheckbox).toBeVisible();
     await requestPage.selectCheckbox.click();
     await requestPage.clickAndExpectSuccess(requestPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify both items appear in request", async () => {
@@ -197,7 +191,7 @@ test("Creating a new request and adding to request has succeeded", async ({
     await requestPage.editButton.click();
     await expect(requestPage.collapsedModelButton("e2e model name", 0)).toBeVisible();
     await expect(requestPage.collapsedModelButton("e2e model name", 1)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 

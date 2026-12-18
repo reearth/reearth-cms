@@ -155,11 +155,16 @@ export abstract class BasePage {
     await this.page.keyboard.press(key, { delay });
   }
 
+  /**
+   * Replaces a Monaco editor's text with `content`, inserted in one go. Typed key by key at
+   * full speed, Monaco's auto-closing falls out of step and mangles the text. Monaco still
+   * closes an opening bracket and indents new lines, so leave those out of `content`.
+   */
   async typeInMonacoEditor(editor: Locator, content: string): Promise<void> {
     await editor.click();
     await this.page.locator(".monaco-editor.focused").waitFor({ state: "visible" });
     await this.page.keyboard.press("ControlOrMeta+a");
-    await this.page.keyboard.type(content);
+    await this.page.keyboard.insertText(content);
     await this.page.locator(".suggest-widget.visible").waitFor({ state: "hidden" });
   }
 }
