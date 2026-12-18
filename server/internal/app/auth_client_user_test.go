@@ -20,8 +20,7 @@ func TestAttachUserOperator(t *testing.T) {
 	t.Parallel()
 
 	wid := workspace.NewID()
-	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(wid).
-		Auths([]string{"auth0"}).MustBuild()
+	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(wid).MustBuild()
 	ws := workspace.New().ID(wid).Name("ws").Personal(true).
 		Users(map[workspace.UserID]workspace.UserMember{u.ID(): {Role: workspace.RoleOwner}}).MustBuild()
 
@@ -30,7 +29,7 @@ func TestAttachUserOperator(t *testing.T) {
 		sub      string
 		wantUser bool
 	}{
-		// a seeded auth provider p gets the sub "p|<user id>"
+		// every seeded user gets the sub "auth0|<user id>"
 		{name: "signed-up user gets an operator", sub: "auth0|" + u.ID().String(), wantUser: true},
 		// A valid token whose sub has no account yet (the user still has to
 		// sign up) is a request without a user, not an error.
