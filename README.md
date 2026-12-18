@@ -17,7 +17,8 @@ The CMS server has two accounts modes. `REEARTH_CMS_ACCOUNTS_MOCK` selects one.
   start.
   - **One user:** every signed-in user is the same user, `admin`
     (`admin@cms.reearth.io`), whatever the login token says.
-  - **One workspace:** that user owns the only workspace, also named `admin`.
+  - **One workspace:** that user owns the only workspace, `Mock WS`, with the
+    alias `mock-ws` (used in Public API URLs).
   - **Integrations:** every integration `admin` creates is an Owner of that
     workspace. Integrations can't be added to, changed in or removed from it.
     Integrations created by other users, for example while the CMS used the
