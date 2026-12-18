@@ -74,7 +74,7 @@ func TestGroup_CheckKey(t *testing.T) {
 				memory.SetGroupError(db.Group, tc.repoErr)
 			}
 
-			got, err := NewGroup(db, nil).CheckKey(ctx, tc.pId, tc.key)
+			got, err := NewGroup(db, withAccounts(nil)).CheckKey(ctx, tc.pId, tc.key)
 			assert.Equal(t, tc.wantErr, err)
 			assert.Equal(t, tc.want, got)
 		})

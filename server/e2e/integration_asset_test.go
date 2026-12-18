@@ -1,13 +1,17 @@
 package e2e
 
 import (
+	"net"
 	"net/http"
-	"strings"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
+	"github.com/reearth/reearth-cms/server/pkg/file"
 	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/stretchr/testify/assert"
 )
 
 func iAPIAssetGet(e *httpexpect.Expect, workspaceIdOrAlias any, projectIdOrAlias any, assetId any) *httpexpect.Request {
@@ -18,16 +22,6 @@ func iAPIAssetGet(e *httpexpect.Expect, workspaceIdOrAlias any, projectIdOrAlias
 func iAPIAssetDelete(e *httpexpect.Expect, workspaceIdOrAlias any, projectIdOrAlias any, assetId any) *httpexpect.Request {
 	endpoint := "/api/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}"
 	return e.DELETE(endpoint, workspaceIdOrAlias, projectIdOrAlias, assetId)
-}
-
-func iAPIAssetPublish(e *httpexpect.Expect, workspaceIdOrAlias any, projectIdOrAlias any, assetId any) *httpexpect.Request {
-	endpoint := "/api/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/publish"
-	return e.POST(endpoint, workspaceIdOrAlias, projectIdOrAlias, assetId)
-}
-
-func iAPIAssetUnpublish(e *httpexpect.Expect, workspaceIdOrAlias any, projectIdOrAlias any, assetId any) *httpexpect.Request {
-	endpoint := "/api/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/assets/{assetId}/unpublish"
-	return e.POST(endpoint, workspaceIdOrAlias, projectIdOrAlias, assetId)
 }
 
 // GET /assets/{assetId}
@@ -100,209 +94,87 @@ func TestIntegrationDeleteAssetAPI(t *testing.T) {
 		Status(http.StatusNotFound)
 }
 
-// Test asset Publish/Unpublish API with private asset bucket
-func TestIntegrationPublishAssetAPI1(t *testing.T) {
-	e := StartServer(t, &app.Config{
-		Host:         "https://api.example.com",
-		AssetBaseURL: "https://assets.example.com",
-		Asset_Public: false,
-	}, true, baseSeeder)
+// POST /assets with a url: the server must not fetch non-public destinations (SSRF)
+func TestIntegrationCreateAssetFromURLAPI(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte("internal-only"))
+	}))
+	defer srv.Close()
 
-	iAPIAssetPublish(e, wId0, pid, aid1).
-		Expect().
-		Status(http.StatusUnauthorized)
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
 
-	iAPIAssetPublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer secret_abc").
-		Expect().
-		Status(http.StatusUnauthorized)
-
-	iAPIAssetPublish(e, wId0, pid, id.NewAssetID()).
+	// loopback
+	iAPIAssetCreate(e, wId0, pid).
 		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"url": srv.URL + "/evidence.txt"}).
 		Expect().
-		Status(http.StatusNotFound)
+		Status(http.StatusBadRequest).
+		JSON().Object().
+		HasValue("error", "URL points to a non-public address")
+	assert.Equal(t, int32(0), hits.Load(), "the server fetched a loopback URL")
 
-	iAPIAssetUnpublish(e, wId0, pid, aid1).
-		Expect().
-		Status(http.StatusUnauthorized)
-
-	iAPIAssetUnpublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer secret_abc").
-		Expect().
-		Status(http.StatusUnauthorized)
-
-	iAPIAssetUnpublish(e, wId0, pid, id.NewAssetID()).
+	// cloud metadata address
+	iAPIAssetCreate(e, wId0, pid).
 		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"url": "http://169.254.169.254/latest/meta-data/"}).
 		Expect().
-		Status(http.StatusNotFound)
+		Status(http.StatusBadRequest).
+		JSON().Object().
+		HasValue("error", "URL points to a non-public address")
 
-	res := iAPIAssetGet(e, wId0, pid, aid1).
+	// scheme other than http(s)
+	iAPIAssetCreate(e, wId0, pid).
 		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"url": "file:///etc/passwd"}).
+		Expect().
+		Status(http.StatusBadRequest).
+		JSON().Object().
+		HasValue("error", "URL scheme must be http or https")
+
+	// the same server, explicitly allowed for this test, is fetched
+	remove := file.AllowAddrForTesting(srv.Listener.Addr().(*net.TCPAddr).AddrPort())
+	defer remove()
+	iAPIAssetCreate(e, wId0, pid).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"url": srv.URL + "/evidence.txt"}).
 		Expect().
 		Status(http.StatusOK).
-		JSON().
-		Object()
-	res.HasValue("public", false)
-	res.Value("url").String().Match("https://api.example.com/assets/[0-9a-f]{2}/[0-9a-f-]{34}/aaa.jpg")
-
-	aUrl := strings.TrimPrefix(res.Value("url").String().Raw(), "https://api.example.com")
-	e.GET(aUrl).
-		Expect().
-		Status(http.StatusNotFound)
-	e.GET(aUrl).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK)
-
-	iAPIAssetPublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object().
-		HasValue("id", aid1.String()).
-		HasValue("public", true)
-
-	res = iAPIAssetGet(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object()
-
-	res.HasValue("public", true)
-	res.Value("url").String().Match("https://assets.example.com/assets/[0-9a-f]{2}/[0-9a-f-]{34}/aaa.jpg")
-
-	aUrl = strings.TrimPrefix(res.Value("url").String().Raw(), "https://assets.example.com")
-	e.GET(aUrl).
-		Expect().
-		Status(http.StatusOK)
-
-	iAPIAssetUnpublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object().
-		HasValue("id", aid1.String()).
-		HasValue("public", false)
-
-	res = iAPIAssetGet(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object()
-
-	res.HasValue("public", false)
-	res.Value("url").String().Match("https://api.example.com/assets/[0-9a-f]{2}/[0-9a-f-]{34}/aaa.jpg")
-
-	aUrl = strings.TrimPrefix(res.Value("url").String().Raw(), "https://api.example.com")
-	e.GET(aUrl).
-		Expect().
-		Status(http.StatusNotFound)
-	e.GET(aUrl).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK)
-
+		JSON().Object().
+		HasValue("name", "evidence.txt")
+	assert.Equal(t, int32(1), hits.Load())
 }
 
-// Test asset Publish/Unpublish API with public asset bucket
-func TestIntegrationPublishAssetAPI2(t *testing.T) {
-	e := StartServer(t, &app.Config{
-		Host:         "https://api.example.com",
-		AssetBaseURL: "https://assets.example.com",
-		Asset_Public: true,
-	}, true, baseSeeder)
+// An asset is only served or changed under its own project's path. aid4 belongs to pid2.
+func TestIntegrationAssetAPIURLScope(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	auth := func(r *httpexpect.Request) *httpexpect.Request {
+		return r.WithHeader("authorization", "Bearer "+secret)
+	}
 
-	iAPIAssetPublish(e, wId0, pid, aid1).
-		Expect().
-		Status(http.StatusUnauthorized)
-
-	iAPIAssetPublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer secret_abc").
-		Expect().
-		Status(http.StatusUnauthorized)
-
-	iAPIAssetPublish(e, wId0, pid, id.NewAssetID()).
-		WithHeader("authorization", "Bearer "+secret).
+	auth(iAPIAssetGet(e, wId0, pid, aid4)).
 		Expect().
 		Status(http.StatusNotFound)
 
-	iAPIAssetUnpublish(e, wId0, pid, aid1).
-		Expect().
-		Status(http.StatusUnauthorized)
-
-	iAPIAssetUnpublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer secret_abc").
-		Expect().
-		Status(http.StatusUnauthorized)
-
-	iAPIAssetUnpublish(e, wId0, pid, id.NewAssetID()).
-		WithHeader("authorization", "Bearer "+secret).
+	auth(iAPIAssetDelete(e, wId0, pid, aid4)).
 		Expect().
 		Status(http.StatusNotFound)
 
-	res := iAPIAssetGet(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
+	// one asset of another project: nothing is deleted
+	auth(iAPIAssetBatchDelete(e, wId0, pid)).
+		WithJSON(map[string]any{"assetIds": []string{aid1.String(), aid4.String()}}).
 		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object()
-	res.HasValue("public", true)
-	res.Value("url").String().Match("https://assets.example.com/assets/[0-9a-f]{2}/[0-9a-f-]{34}/aaa.jpg")
+		Status(http.StatusNotFound)
 
-	aUrl := strings.TrimPrefix(res.Value("url").String().Raw(), "https://assets.example.com")
-	e.GET(aUrl).
+	auth(iAPIAssetGet(e, wId0, pid, aid1)).
 		Expect().
 		Status(http.StatusOK)
 
-	iAPIAssetPublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
+	auth(iAPIAssetGet(e, wId0, pid2, aid4)).
 		Expect().
 		Status(http.StatusOK).
 		JSON().
 		Object().
-		HasValue("id", aid1.String()).
-		HasValue("public", true)
-
-	res = iAPIAssetGet(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object()
-
-	res.HasValue("public", true)
-	res.Value("url").String().Match("https://assets.example.com/assets/[0-9a-f]{2}/[0-9a-f-]{34}/aaa.jpg")
-
-	aUrl = strings.TrimPrefix(res.Value("url").String().Raw(), "https://assets.example.com")
-	e.GET(aUrl).
-		Expect().
-		Status(http.StatusOK)
-
-	iAPIAssetUnpublish(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object().
-		HasValue("id", aid1.String()).
-		HasValue("public", true)
-
-	res = iAPIAssetGet(e, wId0, pid, aid1).
-		WithHeader("authorization", "Bearer "+secret).
-		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object()
-
-	res.HasValue("public", true)
-	res.Value("url").String().Match("https://assets.example.com/assets/[0-9a-f]{2}/[0-9a-f-]{34}/aaa.jpg")
-
-	aUrl = strings.TrimPrefix(res.Value("url").String().Raw(), "https://assets.example.com")
-	e.GET(aUrl).
-		Expect().
-		Status(http.StatusOK)
+		HasValue("id", aid4.String())
 }

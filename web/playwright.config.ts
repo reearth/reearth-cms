@@ -5,6 +5,8 @@ import { devices } from "@playwright/test";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import * as dotenv from "dotenv";
 
+import { isCI } from "./e2e/config/config";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, ".env") });
@@ -14,8 +16,6 @@ export const authFile = path.join(__dirname, "./e2e/support/.auth/user.json");
 export const baseURL = process.env.REEARTH_CMS_E2E_BASEURL || "http://localhost:3000/";
 
 const allureResultsDir = path.resolve(__dirname, "allure-results");
-
-const isCI = !!process.env.CI;
 
 /** Optional number from the environment, e.g. E2E_RETRIES=0 to turn retries off. */
 const envNumber = (name: string): number | undefined => {
@@ -64,11 +64,11 @@ const config: PlaywrightTestConfig = {
   // a broken test run many times over.
   retries: envNumber("E2E_RETRIES") ?? (isCI ? 2 : 0),
   maxFailures: isCI ? 4 : 10,
-  forbidOnly: !!process.env.CI,
+  forbidOnly: isCI,
   use: {
     baseURL,
     screenshot: "only-on-failure",
-    video: process.env.CI ? "on-first-retry" : "retain-on-failure",
+    video: isCI ? "on-first-retry" : "retain-on-failure",
     locale: "en-US",
     actionTimeout: 60 * 1000,
     navigationTimeout: 60 * 1000,
@@ -76,7 +76,7 @@ const config: PlaywrightTestConfig = {
   testDir: "./e2e/tests",
   testMatch: "**/*.spec.ts",
   testIgnore: ignoredPaths,
-  reporter: process.env.CI
+  reporter: isCI
     ? [["blob"], ["github"], ["list"], ["allure-playwright", { resultsDir: allureResultsDir }]]
     : [
         ["list"],

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/i18n"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
@@ -19,7 +18,7 @@ var (
 
 type Request struct {
 	id          ID
-	workspace   accountdomain.WorkspaceID
+	workspace   id.WorkspaceID
 	project     ProjectID
 	items       ItemList
 	title       string
@@ -37,7 +36,7 @@ func (r *Request) ID() ID {
 	return r.id
 }
 
-func (r *Request) Workspace() accountdomain.WorkspaceID {
+func (r *Request) Workspace() id.WorkspaceID {
 	return r.workspace
 }
 

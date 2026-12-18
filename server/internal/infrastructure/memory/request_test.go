@@ -10,7 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/request"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -26,8 +25,8 @@ func TestRequest_MemorySpecific_Errors(t *testing.T) {
 	ctx := context.Background()
 	wantErr := errors.New("test")
 	item := lo.Must(request.NewItemWithVersion(id.NewItemID(), version.New().OrRef()))
-	req := request.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).
-		CreatedBy(accountdomain.NewUserID()).Items(request.ItemList{item}).Title("title").MustBuild()
+	req := request.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).
+		CreatedBy(id.NewUserID()).Items(request.ItemList{item}).Title("title").MustBuild()
 	pagination := usecasex.CursorPagination{First: new(int64(10))}.Wrap()
 
 	r := NewRequest()

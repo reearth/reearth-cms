@@ -65,6 +65,7 @@ var (
 	ErrReferenceDirectionChanged                   = rerror.NewE(i18n.T("reference field direction can not be changed"))
 	ErrReferenceModelChanged                       = rerror.NewE(i18n.T("reference field model can not be changed"))
 	ErrFieldNotFound                               = rerror.NewE(i18n.T("field not found"))
+	ErrMultipleReference                           = rerror.NewE(i18n.T("multiple reference is not supported"))
 	ErrInvalidValue                                = rerror.NewE(i18n.T("invalid value"))
 	ErrEitherModelOrGroup                          = rerror.NewE(i18n.T("either model or group should be provided"))
 	ErrInvalidContentType                    error = rerror.NewE(i18n.T("invalid content type"))

@@ -11,7 +11,7 @@ import type { Property } from "@reearth-cms/components/molecules/Asset/Viewers/M
 import type { WorkspaceSettings } from "@reearth-cms/components/molecules/Workspace/types";
 import { useT } from "@reearth-cms/i18n";
 
-import { imageryGet, terrainGet } from "./provider";
+import { imageryGet, syncIonLogoCredit, terrainGet } from "./provider";
 import { sortProperties } from "./sortProperty";
 
 type Props = {
@@ -32,8 +32,10 @@ const ResiumViewer: React.FC<Props> = ({
   workspaceSettings,
 }) => {
   const t = useT();
-  const [properties, setProperties] = useState<Property>();
-  const [infoBoxVisibility, setInfoBoxVisibility] = useState(false);
+  const [properties, setProperties] = useState<Property | undefined>(() =>
+    passedProps ? sortProperties(passedProps) : undefined,
+  );
+  const [infoBoxVisibility, setInfoBoxVisibility] = useState(!!passedProps);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -88,13 +90,22 @@ const ResiumViewer: React.FC<Props> = ({
     setInfoBoxVisibility(false);
   }, []);
 
-  useEffect(() => {
+  // Show the properties picked from MVT imagery whenever they are passed in
+  const [prevPassedProps, setPrevPassedProps] = useState(passedProps);
+  if (passedProps !== prevPassedProps) {
+    setPrevPassedProps(passedProps);
     if (passedProps) {
       setSortedProperties(passedProps);
       setInfoBoxVisibility(true);
+    }
+  }
+
+  useEffect(() => {
+    if (passedProps) {
+      // Skip the Cesium click event that accompanies this MVT pick
       mvtClickedFlag.current = true;
     }
-  }, [passedProps, setSortedProperties]);
+  }, [passedProps]);
 
   useEffect(() => {
     let retryCount = 0;
@@ -133,6 +144,12 @@ const ResiumViewer: React.FC<Props> = ({
     return workspaceSettings.terrains?.enabled
       ? terrainGet(workspaceSettings.terrains.resources)
       : [];
+  }, [workspaceSettings.terrains]);
+
+  useEffect(() => {
+    syncIonLogoCredit(
+      workspaceSettings.terrains?.enabled ? workspaceSettings.terrains.resources : [],
+    );
   }, [workspaceSettings.terrains]);
 
   return (
@@ -181,6 +198,12 @@ const Container = styled.div`
 
 const StyledViewer = styled(Viewer)<{ hidden?: boolean }>`
   visibility: ${({ hidden }) => (hidden ? "hidden" : "visible")};
+  /* No ancestor has a definite height, so Cesium's height: 100% chain never resolves */
+  aspect-ratio: 2 / 1;
+  .cesium-widget canvas {
+    /* An inline canvas leaves baseline space below it */
+    display: block;
+  }
   .cesium-baseLayerPicker-dropDown {
     box-sizing: content-box;
   }

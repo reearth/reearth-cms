@@ -1,6 +1,5 @@
+import { isCI } from "@reearth-cms/e2e/config/config";
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-
-const isCI = !!process.env.CI;
 
 test("@smoke Language updating has succeeded", async ({ reearth, settingsPage }) => {
   // A local backend doesn't save the account language, so the UI never switches.

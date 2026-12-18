@@ -262,14 +262,33 @@ export class ProjectPage extends BasePage {
 
   // ========== Action Methods (POM Pattern) ==========
 
-  async createProject(name: string): Promise<void> {
+  async createProject(name: string, options?: { license?: string }): Promise<void> {
     const newProjectButton = this.getByRole("button", { name: "plus New Project" }).first();
     await expect(newProjectButton).toBeVisible();
     await newProjectButton.click();
     await expect(this.getByRole("dialog")).toBeVisible();
     await this.getByRole("dialog").locator("#name").fill(name);
+    if (options?.license) {
+      await this.selectProjectLicense(options.license);
+    }
     await expect(this.getByRole("button", { name: "OK" })).toBeEnabled({ timeout: 10_000 });
     await this.clickAndExpectSuccess(this.getByRole("button", { name: "OK" }));
+  }
+
+  /** Selects a license in the project creation modal by its option label. */
+  async selectProjectLicense(label: string): Promise<void> {
+    await this.getByRole("dialog").getByLabel("Project license").click();
+    await expect(
+      this.locator(".ant-select-dropdown .ant-select-item-option").first(),
+    ).toBeVisible();
+    // The option list is virtualized: options outside the viewport are not rendered,
+    // so move the active option down with the keyboard until the target is rendered.
+    const option = this.locator(".ant-select-item-option").filter({ hasText: label });
+    for (let i = 0; i < 20 && !(await option.isVisible()); i++) {
+      await this.keypress("ArrowDown");
+    }
+    await option.click();
+    await expect(this.getByRole("dialog").locator(".ant-select-selection-item")).toHaveText(label);
   }
 
   async gotoProject(name: string): Promise<void> {

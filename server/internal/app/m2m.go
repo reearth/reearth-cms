@@ -10,7 +10,6 @@ import (
 	rhttp "github.com/reearth/reearth-cms/server/internal/adapter/http"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/pkg/asset"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/appx"
 	"github.com/reearth/reearthx/log"
 	"github.com/samber/lo"
@@ -88,11 +87,11 @@ func (b pubsubBody) Data() ([]byte, error) {
 
 func M2MAuthMiddleware(cfg *Config) echo.MiddlewareFunc {
 	m2mAuthMiddleware := echo.WrapMiddleware(lo.Must(
-		appx.AuthMiddleware(cfg.AuthM2M.JWTProvider(), adapter.ContextAuthInfo, false), // it should not be optional
+		appx.AuthMiddleware(cfg.AuthM2M.JWTProvider(), adapter.ContextM2MAuthInfo, false), // it should not be optional
 	))
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return m2MGenerateOperatorMiddleware(cfg.AuthM2M.Email)(m2mAuthMiddleware(next))
+		return m2mAuthMiddleware(m2MGenerateOperatorMiddleware(cfg.AuthM2M.Email)(next))
 	}
 }
 
@@ -100,10 +99,9 @@ func m2MGenerateOperatorMiddleware(email string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
 			ctx := c.Request().Context()
-			if ai, ok := ctx.Value(adapter.ContextAuthInfo).(appx.AuthInfo); ok {
-				if ai.EmailVerified == nil || !*ai.EmailVerified || ai.Email != email {
-					return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-				}
+			ai, ok := ctx.Value(adapter.ContextM2MAuthInfo).(appx.AuthInfo)
+			if email == "" || !ok || ai.EmailVerified == nil || !*ai.EmailVerified || ai.Email != email {
+				return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			}
 
 			op, err := generateMachineOperator()
@@ -121,7 +119,7 @@ func m2MGenerateOperatorMiddleware(email string) echo.MiddlewareFunc {
 
 func generateMachineOperator() (*usecase.Operator, error) {
 	return &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User: nil,
 		},
 		Integration: nil,

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
@@ -33,7 +32,7 @@ func TestNew(t *testing.T) {
 
 func TestBuilder_Build(t *testing.T) {
 	iId := id.NewIntegrationID()
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 	now := time.Now()
 	type fields struct {
 		i *Integration
@@ -105,7 +104,7 @@ func TestBuilder_Build(t *testing.T) {
 
 func TestBuilder_MustBuild(t *testing.T) {
 	iId := id.NewIntegrationID()
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 	now := time.Now()
 	type fields struct {
 		i *Integration
@@ -374,7 +373,7 @@ func TestBuilder_LogoUrl(t *testing.T) {
 }
 
 func TestBuilder_Developer(t *testing.T) {
-	uId := accountdomain.NewUserID()
+	uId := id.NewUserID()
 	type fields struct {
 		i *Integration
 	}

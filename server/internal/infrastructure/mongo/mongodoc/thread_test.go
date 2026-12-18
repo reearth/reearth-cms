@@ -3,9 +3,11 @@ package mongodoc
 import (
 	"testing"
 
+	"github.com/reearth/reearth-cms/server/pkg/id"
+
 	"github.com/reearth/reearth-cms/server/pkg/operator"
 	"github.com/reearth/reearth-cms/server/pkg/thread"
-	"github.com/reearth/reearthx/account/accountdomain/user"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -38,7 +40,7 @@ func TestComment_Model(t *testing.T) {
 }
 
 func TestThreadDocument_Model(t *testing.T) {
-	tId, wId := thread.NewID(), user.NewWorkspaceID()
+	tId, wId := thread.NewID(), id.NewWorkspaceID()
 	tests := []struct {
 		name    string
 		tDoc    *ThreadDocument
@@ -99,7 +101,7 @@ func TestNewComment(t *testing.T) {
 }
 
 func TestNewThread(t *testing.T) {
-	tId, wId := thread.NewID(), user.NewWorkspaceID()
+	tId, wId := thread.NewID(), id.NewWorkspaceID()
 	tests := []struct {
 		name    string
 		th      *thread.Thread

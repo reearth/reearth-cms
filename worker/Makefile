@@ -1,6 +1,9 @@
 lint:
 	golangci-lint run --fix
 
+fmt:
+	golangci-lint fmt
+
 test:
 	go test -race -v ./...
 
@@ -10,4 +13,4 @@ build:
 run-app:
 	go run ./cmd/reearth-cms-worker
 
-.PHONY: lint test build run-app
+.PHONY: lint fmt test build run-app

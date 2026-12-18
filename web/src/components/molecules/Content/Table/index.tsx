@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { Key, Dispatch, SetStateAction } from "react";
-import React, { useMemo, useState, useRef, useCallback, useEffect } from "react";
+import React, { useMemo, useState, useRef, useCallback } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import CustomTag from "@reearth-cms/components/atoms/CustomTag";
@@ -91,6 +91,21 @@ export type Props = {
   hasModelFields: boolean;
 };
 
+// Stable React key per filter dropdown. A filter built from the view is keyed by its condition, so it
+// survives rebuilds of the filter list; a filter added in the toolbar is keyed by its object, which is
+// created once. Both keep two filters on the same field apart.
+let nextFilterKey = 0;
+const filterKeys = new WeakMap<DropdownFilterType, number>();
+const getFilterKey = (filter: DropdownFilterType) => {
+  if (filter.conditionIndex !== undefined) return `c${filter.conditionIndex}:${filter.id}`;
+  let key = filterKeys.get(filter);
+  if (key === undefined) {
+    key = ++nextFilterKey;
+    filterKeys.set(filter, key);
+  }
+  return `n${key}`;
+};
+
 const ContentTable: React.FC<Props> = ({
   contentTableFields,
   contentTableColumns,
@@ -148,7 +163,7 @@ const ContentTable: React.FC<Props> = ({
           ? "ascend"
           : "descend"
         : null,
-    [currentView?.sort?.direction, currentView.sort?.field.type],
+    [currentView.sort],
   );
 
   const actionsColumns: ExtendedColumns[] = useMemo(
@@ -357,30 +372,51 @@ const ContentTable: React.FC<Props> = ({
     ],
   );
 
-  const defaultFilterValues = useRef<DefaultFilterValueType[]>([]);
+  const [defaultFilterValues, setDefaultFilterValues] = useState<DefaultFilterValueType[]>([]);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const [filters, setFilters] = useState<DropdownFilterType[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<DropdownFilterType>();
+  // Dropdowns can be fewer than the view's conditions (conditions whose column is missing are
+  // skipped), so each dropdown edits and removes its condition by the condition's own position.
+  // Filters added in the toolbar come after the applied ones and append to the conditions.
+  const conditionCount = currentView.filter?.and?.conditions.length ?? 0;
+  const appliedFilterCount = filters.filter(f => f.conditionIndex !== undefined).length;
+  const conditionIndexOf = useCallback(
+    (filter: DropdownFilterType, position: number) =>
+      filter.conditionIndex ?? conditionCount + (position - appliedFilterCount),
+    [appliedFilterCount, conditionCount],
+  );
+
   const filterRemove = useCallback(
     (index: number) => {
-      setFilters(prev => {
-        prev.splice(index, 1);
-        return prev;
-      });
-      defaultFilterValues.current.splice(index, 1);
+      const position = filters.findIndex((f, i) => conditionIndexOf(f, i) === index);
+      setFilters(prev => prev.filter((_, i) => i !== position));
+      setDefaultFilterValues(prev => prev.filter((_, i) => i !== position));
       const currentFilters =
         currentView.filter && currentView.filter.and ? [...currentView.filter.and.conditions] : [];
       currentFilters.splice(index, 1);
       onFilterChange(currentFilters.length > 0 ? currentFilters : undefined);
     },
-    [currentView.filter, onFilterChange],
+    [conditionIndexOf, currentView.filter, filters, onFilterChange],
   );
 
-  useEffect(() => {
+  // Rebuild the filter dropdowns from the view whenever the view filter or the columns change
+  // (adjusting state during render instead of in an effect).
+  const members = currentWorkspace?.members;
+  // actionsColumns is only read for column metadata, which changes with `t` alone; depending on it
+  // directly would rebuild (and drop unapplied filters) whenever an action's loading state changes.
+  const filterSourceDeps = [currentView.filter, contentTableColumns, members, t];
+  const [prevFilterSourceDeps, setPrevFilterSourceDeps] = useState<unknown[]>();
+  if (
+    !prevFilterSourceDeps ||
+    filterSourceDeps.some((dep, i) => !Object.is(dep, prevFilterSourceDeps[i]))
+  ) {
+    setPrevFilterSourceDeps(filterSourceDeps);
     if (currentView.filter && currentView.filter.and && contentTableColumns) {
       const newFilters: DropdownFilterType[] = [];
       const newDefaultValues: DefaultFilterValueType[] = [];
-      for (const c of currentView.filter.and.conditions) {
+      for (const [conditionIndex, c] of currentView.filter.and.conditions.entries()) {
         const condition = Object.values(c)[0];
         if (!condition || !("operator" in condition)) break;
         const { operator, fieldId } = condition;
@@ -397,7 +433,6 @@ const ContentTable: React.FC<Props> = ({
         });
         if (column) {
           const { dataIndex, title, type, typeProperty, required, multiple } = column;
-          const members = currentWorkspace?.members;
           if (
             dataIndex &&
             title &&
@@ -416,19 +451,20 @@ const ContentTable: React.FC<Props> = ({
               id: fieldId.id ?? "",
               required,
               multiple,
+              conditionIndex,
             });
             newDefaultValues.push({ operatorType, operator, value });
           }
         }
       }
       setFilters(newFilters);
-      defaultFilterValues.current = newDefaultValues;
+      setDefaultFilterValues(newDefaultValues);
     } else {
       setFilters([]);
-      defaultFilterValues.current = [];
+      setDefaultFilterValues([]);
     }
-    isFilterOpen.current = false;
-  }, [currentView.filter, contentTableColumns, actionsColumns, currentWorkspace?.members]);
+    setIsFilterOpen(false);
+  }
 
   const isFilter = useRef<boolean>(true);
   const [controlMenuOpen, setControlMenuOpen] = useState(false);
@@ -490,9 +526,9 @@ const ContentTable: React.FC<Props> = ({
           handleOptionsOpenChange(false);
           if (isFromMenu) {
             setConditionMenuOpen(true);
-            isFilterOpen.current = false;
+            setIsFilterOpen(false);
           } else {
-            isFilterOpen.current = true;
+            setIsFilterOpen(true);
           }
         }
       };
@@ -525,6 +561,10 @@ const ContentTable: React.FC<Props> = ({
     [contentTableColumns, currentWorkspace?.members, handleOptionsOpenChange],
   );
 
+  const defaultItems = getOptions(false);
+  const [items, setItems] = useState<MenuProps["items"]>(defaultItems);
+  const [inputValue, setInputValue] = useState("");
+
   const toolBarItemClick = useCallback(
     ({ key }: { key: string }) => {
       setInputValue("");
@@ -539,21 +579,18 @@ const ContentTable: React.FC<Props> = ({
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setInputValue(e.target.value);
-      const reg = new RegExp(e.target.value, "i");
-      const result = getOptions(optionsOpen)?.filter(item => {
-        if (item && "label" in item && typeof item.label === "string") {
-          return reg.test(item.label);
-        }
-      });
+      const query = e.target.value.toLowerCase();
+      const result = getOptions(optionsOpen)?.filter(
+        item =>
+          !!item &&
+          "label" in item &&
+          typeof item.label === "string" &&
+          item.label.toLowerCase().includes(query),
+      );
       setItems(result);
     },
     [getOptions, optionsOpen],
   );
-
-  const isFilterOpen = useRef(false);
-  const defaultItems = getOptions(false);
-  const [items, setItems] = useState<MenuProps["items"]>(defaultItems);
-  const [inputValue, setInputValue] = useState("");
 
   const sharedProps = useMemo(
     () => ({
@@ -592,12 +629,12 @@ const ContentTable: React.FC<Props> = ({
             <StyledFilterSpace size={[0, 8]}>
               {filters.map((filter, index) => (
                 <FilterDropdown
-                  key={index}
+                  key={getFilterKey(filter)}
                   filter={filter}
-                  defaultValue={defaultFilterValues.current[index]}
-                  index={index}
+                  defaultValue={defaultFilterValues[index]}
+                  index={conditionIndexOf(filter, index)}
                   filterRemove={filterRemove}
-                  isFilterOpen={isFilterOpen.current}
+                  isFilterOpen={isFilterOpen}
                   currentView={currentView}
                   setCurrentView={setCurrentView}
                   onFilterChange={onFilterChange}
@@ -622,10 +659,13 @@ const ContentTable: React.FC<Props> = ({
       ),
     }),
     [
+      conditionIndexOf,
       currentView,
+      defaultFilterValues,
       defaultItems,
       filterRemove,
       filters,
+      isFilterOpen,
       modelKey,
       onFilterChange,
       onSearchTerm,

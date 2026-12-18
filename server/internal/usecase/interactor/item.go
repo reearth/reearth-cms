@@ -695,6 +695,19 @@ func (i Item) Publish(ctx context.Context, itemIDs id.ItemIDList, operator *usec
 			return nil, err
 		}
 
+		// permissions are checked on one workspace below, so every item must belong to it
+		pids := items.Unwrap().Projects()
+		projects, err := i.repos.Project.FindByIDs(ctx, pids)
+		if err != nil {
+			return nil, err
+		}
+		if len(projects) != len(pids) {
+			return nil, interfaces.ErrItemMissing
+		}
+		if len(lo.Uniq(append(projects.Workspaces(), prj.Workspace()))) != 1 {
+			return nil, interfaces.ErrItemsShouldBeOnSameWorkspace
+		}
+
 		sch, err := i.repos.Schema.FindByID(ctx, m.Schema())
 		if err != nil {
 			return nil, err

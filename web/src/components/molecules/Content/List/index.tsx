@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import type { Dispatch, Key, ReactNode, SetStateAction } from "react";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import type { MenuProps } from "@reearth-cms/components/atoms/Dropdown";
@@ -17,7 +17,6 @@ import ExperimentIcon from "@reearth-cms/components/molecules/ExperimentIcon";
 import type { Model } from "@reearth-cms/components/molecules/Model/types";
 import { ExportFormat } from "@reearth-cms/components/molecules/Model/types";
 import type { Request, RequestItem } from "@reearth-cms/components/molecules/Request/types";
-import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import type {
   ConditionInput,
   CurrentView,
@@ -26,6 +25,7 @@ import type {
 import { useT } from "@reearth-cms/i18n";
 import { ExportContentUtils } from "@reearth-cms/utils/exportContent";
 import { ImportContentUtils } from "@reearth-cms/utils/importContent";
+import { SchemaFieldUtils } from "@reearth-cms/utils/schemaField";
 import { AntdColor, AntdToken } from "@reearth-cms/utils/style";
 
 import type { Field } from "../../Schema/types";
@@ -156,14 +156,8 @@ const ContentListMolecule: React.FC<Props> = ({
     [exportContentLoading, totalCount],
   );
 
-  // TODO: count Geometry fields once the server's GeoJSON export supports them (follow-up to #2059).
   const getGeometryFieldsCount = useMemo(
-    () =>
-      model?.schema?.fields?.filter(
-        field =>
-          field.type === SchemaFieldType.GeometryEditor ||
-          field.type === SchemaFieldType.GeometryObject,
-      ).length ?? 0,
+    () => SchemaFieldUtils.countGeometryFields(model?.schema?.fields ?? []),
     [model?.schema?.fields],
   );
 
@@ -234,7 +228,7 @@ const ContentListMolecule: React.FC<Props> = ({
     ],
   );
 
-  const DropdownMenu = useCallback(
+  const dropdownMenu = useMemo(
     () => (
       <Dropdown key="more" menu={{ items: dropdownItems }} placement="bottomRight">
         <Button type="text" icon={<Icon icon="more" size={AntdToken.FONT.SIZE_XL} />} />
@@ -264,7 +258,7 @@ const ContentListMolecule: React.FC<Props> = ({
                 subTitle={model?.key ? `#${model.key}` : null}
                 extra={
                   <>
-                    <DropdownMenu key="more" />
+                    {dropdownMenu}
                     <Button
                       type="primary"
                       onClick={onItemAdd}

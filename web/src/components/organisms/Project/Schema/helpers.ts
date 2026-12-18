@@ -1,8 +1,6 @@
 /* eslint-disable @typescript-eslint/no-extraneous-class */
 import type {
-  EditorSupportedType,
   SchemaFieldType,
-  ObjectSupportedType,
   TypeProperty,
   ImportFieldInput,
 } from "@reearth-cms/components/molecules/Schema/types";
@@ -50,107 +48,11 @@ export abstract class SchemaHelpers {
         return "GeometryObject";
       case "geometryEditor":
         return "GeometryEditor";
+      case "geometry":
+        return "Geometry";
       case "text":
       default:
         return "Text";
-    }
-  }
-
-  public static defaultTypePropertyGet(
-    type: string,
-  ): Record<
-    string,
-    TypeProperty & { supportedTypes?: ObjectSupportedType[] | EditorSupportedType[] }
-  > {
-    switch (type.toLowerCase()) {
-      case "textarea":
-        return {
-          textArea: { defaultValue: "", maxLength: undefined },
-        };
-      // case "richtext":
-      //   return {
-      //     richText: { defaultValue: "", maxLength: undefined },
-      //   };
-      case "markdowntext":
-        return {
-          markdownText: { defaultValue: "", maxLength: undefined },
-        };
-      case "asset":
-        return {
-          asset: { defaultValue: "" },
-        };
-      case "select": {
-        return {
-          select: { defaultValue: "", values: [] },
-        };
-      }
-      case "integer":
-        return {
-          integer: {
-            defaultValue: "",
-            min: undefined,
-            max: undefined,
-          },
-        };
-      case "number":
-        return {
-          number: {
-            defaultValue: "",
-            min: undefined,
-            max: undefined,
-          },
-        };
-      case "bool":
-        return {
-          bool: { defaultValue: null },
-        };
-      case "date":
-        return {
-          date: { defaultValue: "" },
-        };
-      case "reference":
-        return {
-          reference: { modelId: "", schema: undefined },
-        };
-      case "tag": {
-        return {
-          tag: {
-            defaultValue: "",
-            tags: [],
-          },
-        };
-      }
-      case "checkbox":
-        return {
-          checkbox: { defaultValue: null },
-        };
-      case "url":
-        return {
-          url: { defaultValue: null },
-        };
-      case "group":
-        return {
-          group: { groupId: undefined },
-        };
-      case "geometryobject":
-        return {
-          geometryObject: {
-            defaultValue: "",
-            supportedTypes: [],
-          },
-        };
-      case "geometryeditor":
-        return {
-          geometryEditor: {
-            defaultValue: "",
-            supportedTypes: [],
-          },
-        };
-      case "text":
-      default:
-        return {
-          text: { defaultValue: "", maxLength: undefined },
-        };
     }
   }
 
@@ -217,6 +119,10 @@ export abstract class SchemaHelpers {
               ? [field["x-geoSupportedType"]]
               : []) as GeometryEditorSupportedType[],
           },
+        };
+      case ExportSchemaFieldType.Geometry:
+        return {
+          geometry: { defaultValue: field["x-defaultValue"] },
         };
       default:
         return {

@@ -1,10 +1,14 @@
-FROM node:24.22.1-slim AS builder
+FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS builder
 WORKDIR /app
 
 ARG NODE_OPTIONS="--max-old-space-size=4096"
 ARG GITHUB_SHA
 ENV NODE_OPTIONS=$NODE_OPTIONS
 ENV GITHUB_SHA=$GITHUB_SHA
+
+# Node 26+ images no longer ship Yarn.
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install -g yarn@1.22.22
 
 RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=bind,source=yarn.lock,target=yarn.lock \
@@ -24,7 +28,7 @@ RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=cache,target=/app/node_modules/.cache,sharing=locked \
     yarn build
 
-FROM nginx:1.31-alpine
+FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
 WORKDIR /usr/share/nginx/html
 
 # Quiet the Nginx startup logs.
@@ -51,6 +55,7 @@ ENV REEARTH_CMS_MULTI_TENANT=null
 ENV REEARTH_CMS_DISABLE_WORKSPACE_UI=null
 ENV REEARTH_CMS_DASHBOARD_BASE_URL=null
 ENV REEARTH_CMS_VISUALIZER_BASE_URL=null
+ENV REEARTH_CMS_FLOW_BASE_URL=null
 ENV REEARTH_CMS_TILES_URL=null
 ENV REEARTH_CMS_TERRAIN_URL=null
 ENV REEARTH_CMS_TILES_TOKEN=null

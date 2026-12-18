@@ -8,10 +8,9 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountusecase"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -19,17 +18,17 @@ import (
 )
 
 func TestWorkspaceSettings_Delete(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
-	otherWid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
+	otherWid := id.NewWorkspaceID()
 	errProject := errors.New("project error")
 
-	owner := &usecase.Operator{AcOperator: &accountusecase.Operator{
-		ReadableWorkspaces: accountdomain.WorkspaceIDList{wid},
-		WritableWorkspaces: accountdomain.WorkspaceIDList{wid},
-		OwningWorkspaces:   accountdomain.WorkspaceIDList{wid},
+	owner := &usecase.Operator{AcOperator: &usecase.AccountOperator{
+		ReadableWorkspaces: id.WorkspaceIDList{wid},
+		WritableWorkspaces: id.WorkspaceIDList{wid},
+		OwningWorkspaces:   id.WorkspaceIDList{wid},
 	}}
-	reader := &usecase.Operator{AcOperator: &accountusecase.Operator{
-		ReadableWorkspaces: accountdomain.WorkspaceIDList{wid},
+	reader := &usecase.Operator{AcOperator: &usecase.AccountOperator{
+		ReadableWorkspaces: id.WorkspaceIDList{wid},
 	}}
 
 	tests := []struct {
@@ -94,7 +93,7 @@ func TestWorkspaceSettings_Delete(t *testing.T) {
 				memory.SetProjectError(db.Project, tc.projectErr)
 			}
 
-			uc := NewWorkspaceSettings(db, nil)
+			uc := NewWorkspaceSettings(db, withAccounts(nil))
 			err := uc.Delete(ctx, interfaces.DeleteWorkspaceSettingsParam{ID: wid}, tc.operator)
 
 			if tc.wantErr != nil {
@@ -114,41 +113,41 @@ func TestWorkspaceSettings_Delete(t *testing.T) {
 }
 
 func TestWorkspaceSettings_Fetch(t *testing.T) {
-	wid := accountdomain.NewWorkspaceID()
-	otherWid := accountdomain.NewWorkspaceID()
+	wid := id.NewWorkspaceID()
+	otherWid := id.NewWorkspaceID()
 
-	reader := &usecase.Operator{AcOperator: &accountusecase.Operator{
-		ReadableWorkspaces: accountdomain.WorkspaceIDList{wid},
+	reader := &usecase.Operator{AcOperator: &usecase.AccountOperator{
+		ReadableWorkspaces: id.WorkspaceIDList{wid},
 	}}
 
 	tests := []struct {
 		name     string
-		ids      accountdomain.WorkspaceIDList
+		ids      id.WorkspaceIDList
 		operator *usecase.Operator
-		wantIDs  accountdomain.WorkspaceIDList
+		wantIDs  id.WorkspaceIDList
 		wantErr  error
 	}{
 		{
 			name:     "readable workspace",
-			ids:      accountdomain.WorkspaceIDList{wid},
+			ids:      id.WorkspaceIDList{wid},
 			operator: reader,
-			wantIDs:  accountdomain.WorkspaceIDList{wid},
+			wantIDs:  id.WorkspaceIDList{wid},
 		},
 		{
 			name:     "unreadable workspace",
-			ids:      accountdomain.WorkspaceIDList{otherWid},
+			ids:      id.WorkspaceIDList{otherWid},
 			operator: reader,
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 		{
 			name:     "readable and unreadable workspaces",
-			ids:      accountdomain.WorkspaceIDList{wid, otherWid},
+			ids:      id.WorkspaceIDList{wid, otherWid},
 			operator: reader,
 			wantErr:  interfaces.ErrOperationDenied,
 		},
 		{
 			name:    "nil operator",
-			ids:     accountdomain.WorkspaceIDList{wid},
+			ids:     id.WorkspaceIDList{wid},
 			wantErr: interfaces.ErrOperationDenied,
 		},
 	}
@@ -159,11 +158,11 @@ func TestWorkspaceSettings_Fetch(t *testing.T) {
 
 			ctx := context.Background()
 			db := memory.New()
-			for _, id := range (accountdomain.WorkspaceIDList{wid, otherWid}) {
+			for _, id := range (id.WorkspaceIDList{wid, otherWid}) {
 				require.NoError(t, db.WorkspaceSettings.Save(ctx, workspacesettings.New().ID(id).MustBuild()))
 			}
 
-			got, err := NewWorkspaceSettings(db, nil).Fetch(ctx, tc.ids, tc.operator)
+			got, err := NewWorkspaceSettings(db, withAccounts(nil)).Fetch(ctx, tc.ids, tc.operator)
 
 			if tc.wantErr != nil {
 				assert.ErrorIs(t, err, tc.wantErr)
@@ -171,7 +170,7 @@ func TestWorkspaceSettings_Fetch(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, tc.wantIDs, accountdomain.WorkspaceIDList(lo.Map(got, func(s *workspacesettings.WorkspaceSettings, _ int) accountdomain.WorkspaceID {
+			assert.Equal(t, tc.wantIDs, id.WorkspaceIDList(lo.Map(got, func(s *workspacesettings.WorkspaceSettings, _ int) id.WorkspaceID {
 				return s.ID()
 			})))
 		})

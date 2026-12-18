@@ -4,6 +4,7 @@ import type Draw from "ol/interaction/Draw";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import Modal from "@reearth-cms/components/atoms/Modal";
+import Notification from "@reearth-cms/components/atoms/Notification";
 import Splitter from "@reearth-cms/components/atoms/Splitter";
 import Typography from "@reearth-cms/components/atoms/Typography";
 import { useT } from "@reearth-cms/i18n";
@@ -26,7 +27,6 @@ import { useEditorShortcuts } from "./editor/useEditorShortcuts";
 import { useReplaceGuard } from "./editor/useReplaceGuard";
 import { useSearchPin } from "./editor/useSearchPin";
 import { SplitLayout, useSplitterReset } from "./editor/useSplitterReset";
-import { useUndoNotice } from "./editor/useUndoNotice";
 import EditorMap from "./map/EditorMap";
 import { MapTool, TOOL_KIND } from "./map/mapTools";
 import CoordinatesPanel from "./panels/CoordinatesPanel";
@@ -123,9 +123,8 @@ const EditorBody: React.FC<BodyProps> = ({
   const hasValue = snapshot.collection.features.length > 0;
   const validateOptions = useMemo(() => ({ allowedKinds }), [allowedKinds]);
 
-  const showUndoNotice = useUndoNotice(store);
   const { confirm, isDialogOpen } = useEditorConfirm();
-  const { confirmReplace, notifyReplaced } = useReplaceGuard(store, multiple, hasValue, confirm);
+  const { confirmReplace, notifyReplaced } = useReplaceGuard(multiple, hasValue, confirm);
   const search = useSearchPin({ store, multiple, confirmReplace, notifyReplaced });
   const { requestClose, apply } = useDraft({
     store,
@@ -142,20 +141,20 @@ const EditorBody: React.FC<BodyProps> = ({
   const deleteShape = useCallback<(id: string) => void>(
     id => {
       store.removeFeature(id, EditOrigin.LIST);
-      showUndoNotice({ message: t("Geometry deleted"), duration: 4 });
+      Notification.info({ message: t("Geometry deleted"), duration: 4 });
     },
-    [showUndoNotice, store, t],
+    [store, t],
   );
 
-  // A split shape is a Multi*, which the map can't edit, so say so and offer a way back.
+  // A split shape is a Multi*, which the map can't edit, so say so.
   const notifySplit = useCallback<() => void>(
     () =>
-      showUndoNotice({
+      Notification.info({
         message: t("Split at the 180° meridian"),
         description: t("It can no longer be edited on the map. Change it in GeoJSON."),
         duration: 6,
       }),
-    [showUndoNotice, t],
+    [t],
   );
 
   const requestTool = useCallback<(next: MapTool) => void>(

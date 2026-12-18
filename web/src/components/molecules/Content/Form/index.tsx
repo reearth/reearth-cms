@@ -395,6 +395,7 @@ const ContentForm: React.FC<Props> = ({
       appliedMetaFormValues.current = metaFormValues;
     }
     if (!itemId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- validation must run against the antd form instance after setFieldsValue; setIsDisabled only fires after the awaited validateFields() resolves
       allFormsValidate();
     }
   }, [allFormsValidate, form, initialFormValues, initialMetaFormValues, itemId, metaForm]);
@@ -564,18 +565,19 @@ const ContentForm: React.FC<Props> = ({
     onItemCreate,
   ]);
 
+  const metaItemId = item?.metadata?.id;
   const handleMetaUpdate = useCallback(async () => {
     try {
       const metaFields = await metaFieldsGet();
       await onMetaItemUpdate({
-        metaItemId: item?.metadata?.id,
+        metaItemId,
         metaFields,
       });
       setIsDisabled(true);
     } catch (info) {
       console.error(info);
     }
-  }, [metaFieldsGet, onMetaItemUpdate, item?.metadata?.id]);
+  }, [metaFieldsGet, onMetaItemUpdate, metaItemId]);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 

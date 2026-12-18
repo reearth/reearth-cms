@@ -24,9 +24,11 @@ web/e2e/
 │   ├── content.page.ts           # Content management page interactions
 │   ├── field-editor.page.ts      # Field editor page interactions
 │   ├── integrations.page.ts      # Integrations page interactions
+│   ├── license.page.ts           # Project License page interactions
 │   ├── member.page.ts            # Member management page interactions
 │   ├── project.page.ts           # Project page interactions
 │   ├── project-settings.page.ts  # Project settings page interactions
+│   ├── readme.page.ts            # Project Readme page interactions
 │   ├── request.page.ts           # Request page interactions
 │   ├── schema.page.ts            # Schema management page interactions
 │   ├── settings.page.ts          # Settings page interactions
@@ -49,9 +51,11 @@ web/e2e/
     │   ├── items/
     │   │   ├── fields/           # Field type tests (13 specs)
     │   │   └── metadata/         # Metadata tests (7 specs)
+    │   ├── license.spec.ts
     │   ├── publicAPI.spec.ts
     │   ├── overview.spec.ts
     │   ├── project.spec.ts
+    │   ├── readme.spec.ts
     │   ├── request.spec.ts
     │   ├── schema.spec.ts
     │   └── settings.spec.ts

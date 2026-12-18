@@ -4,14 +4,13 @@ import (
 	"slices"
 
 	"github.com/reearth/reearth-cms/server/pkg/id"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
 
 type Thread struct {
 	id        ID
-	workspace accountdomain.WorkspaceID
+	workspace id.WorkspaceID
 	comments  []*Comment
 }
 
@@ -19,7 +18,7 @@ func (th *Thread) ID() ID {
 	return th.id
 }
 
-func (th *Thread) Workspace() accountdomain.WorkspaceID {
+func (th *Thread) Workspace() id.WorkspaceID {
 	return th.workspace
 }
 

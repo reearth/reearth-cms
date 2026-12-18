@@ -5,6 +5,7 @@ import type { FormInstance } from "@reearth-cms/components/atoms/Form";
 import type { AssetProps } from "@reearth-cms/components/molecules/Common/Form/AssetItem";
 import type { ReferenceProps } from "@reearth-cms/components/molecules/Content/Form/ReferenceFormItem";
 import type { Field as FieldType, Group } from "@reearth-cms/components/molecules/Schema/types";
+import { SchemaFieldUtils } from "@reearth-cms/utils/schemaField";
 
 import Field from "./Field";
 
@@ -31,11 +32,7 @@ const FieldWrapper: React.FC<Props> = ({
   groupProps,
 }) => {
   const isFullWidth = useMemo(
-    () =>
-      field.type === "Group" ||
-      field.type === "Geometry" ||
-      field.type === "GeometryObject" ||
-      field.type === "GeometryEditor",
+    () => field.type === "Group" || SchemaFieldUtils.isGeometryType(field.type),
     [field.type],
   );
 

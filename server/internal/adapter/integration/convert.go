@@ -10,9 +10,8 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
 	"github.com/reearth/reearth-cms/server/pkg/version"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/usecasex"
-	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
 )
 
@@ -161,6 +160,10 @@ func appendDefaultValues(s *schema.Schema, res item.FieldInputList, igID *id.Ite
 	return res
 }
 
+// tagNameToId replaces the tag names in a tag field value with their tag IDs.
+// It never fails: anything it can't map (a name not in the field's tag list,
+// a value that isn't a string, a value of the wrong shape) is left as it is,
+// so ParseValue rejects it with a field validation error instead of a panic.
 func tagNameToId(sf *schema.Field, field *integrationapi.Field) {
 	var tagList schema.TagList
 	sf.TypeProperty().Match(schema.TypePropertyMatch{
@@ -168,22 +171,24 @@ func tagNameToId(sf *schema.Field, field *integrationapi.Field) {
 			tagList = f.Tags()
 		},
 	})
-	if !sf.Multiple() {
-		name := field.Value.(string)
-		tag := tagList.FindByName(name)
-		if tag != nil {
-			var v any = tag.ID()
-			field.Value = v
+
+	toID := func(v any) any {
+		name, ok := v.(string)
+		if !ok {
+			return v
 		}
-	} else {
-		names := field.Value.([]string)
-		tagIDs := util.Map(names, func(n string) id.TagID {
-			t := lo.FromPtr(tagList.FindByName(n))
+		if t := tagList.FindByName(name); t != nil {
 			return t.ID()
-		})
-		var v any = tagIDs
-		field.Value = v
+		}
+		return v
 	}
+
+	// JSON arrays decode as []any, never []string.
+	if vs, ok := field.Value.([]any); ok {
+		field.Value = lo.Map(vs, func(v any, _ int) any { return toID(v) })
+		return
+	}
+	field.Value = toID(field.Value)
 }
 
 func fromSort(_ schema.Package, sort integrationapi.SortParam, dir *integrationapi.SortDirParam) *view.Sort {

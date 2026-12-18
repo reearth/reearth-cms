@@ -1,7 +1,7 @@
 import { test as base } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { config, getAccessToken } from "../config/config";
+import { config, getAccessToken, isCI } from "../config/config";
 import type { Config } from "../config/config";
 import { E2EApi } from "@reearth-cms/e2e/helpers/api.helper";
 import { trackGraphQLRequests } from "@reearth-cms/e2e/helpers/graphql.helper";
@@ -10,10 +10,12 @@ import { ContentPage } from "../pages/content.page";
 import { FieldEditorPage } from "../pages/field-editor.page";
 import { GeometryEditorPage } from "../pages/geometry-editor.page";
 import { IntegrationsPage } from "../pages/integrations.page";
+import { LicensePage } from "../pages/license.page";
 import { LoginPage } from "../pages/login.page";
 import { MemberPage } from "../pages/member.page";
 import { ProjectSettingsPage } from "../pages/project-settings.page";
 import { ProjectPage } from "../pages/project.page";
+import { ReadmePage } from "../pages/readme.page";
 import { RequestPage } from "../pages/request.page";
 import { SchemaPage } from "../pages/schema.page";
 import { SettingsPage } from "../pages/settings.page";
@@ -21,6 +23,7 @@ import { WorkspacePage } from "../pages/workspace.page";
 
 export type PageObjects = {
   assetsPage: AssetsPage;
+  licensePage: LicensePage;
   loginPage: LoginPage;
   contentPage: ContentPage;
   fieldEditorPage: FieldEditorPage;
@@ -28,6 +31,7 @@ export type PageObjects = {
   integrationsPage: IntegrationsPage;
   memberPage: MemberPage;
   projectPage: ProjectPage;
+  readmePage: ReadmePage;
   requestPage: RequestPage;
   schemaPage: SchemaPage;
   settingsPage: SettingsPage;
@@ -113,7 +117,7 @@ export const test = base.extend<Fixtures>({
   slowMarker: [
     // eslint-disable-next-line no-empty-pattern
     async ({}, use, testInfo) => {
-      if (process.env.CI) testInfo.slow();
+      if (isCI) testInfo.slow();
       await use(undefined);
     },
     { auto: true },
@@ -121,6 +125,10 @@ export const test = base.extend<Fixtures>({
 
   assetsPage: async ({ page }, use) => {
     await use(new AssetsPage(page));
+  },
+
+  licensePage: async ({ page }, use) => {
+    await use(new LicensePage(page));
   },
 
   loginPage: async ({ page }, use) => {
@@ -149,6 +157,10 @@ export const test = base.extend<Fixtures>({
 
   projectSettingsPage: async ({ page }, use) => {
     await use(new ProjectSettingsPage(page));
+  },
+
+  readmePage: async ({ page }, use) => {
+    await use(new ReadmePage(page));
   },
 
   requestPage: async ({ page }, use) => {

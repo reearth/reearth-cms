@@ -12,9 +12,7 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integration"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountusecase"
+	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -24,22 +22,22 @@ type testData struct {
 	Now        time.Time
 	Op         *usecase.Operator
 	Uri        *url.URL
-	UId        accountdomain.UserID
+	UId        id.UserID
 	IId1, IId2 id.IntegrationID
 	I1, I2, I3 *integration.Integration
 }
 
 func testSuite() testData {
 	now := time.Now().Truncate(time.Millisecond).UTC()
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 	op := &usecase.Operator{
-		AcOperator: &accountusecase.Operator{
+		AcOperator: &usecase.AccountOperator{
 			User:               new(u.ID()),
 			ReadableWorkspaces: nil,
 			WritableWorkspaces: nil,
-			OwningWorkspaces:   []accountdomain.WorkspaceID{wid},
+			OwningWorkspaces:   []id.WorkspaceID{wid},
 		},
 	}
 	uri := lo.Must(url.Parse("https://sub.hugo2.com/dir?p=1#test"))
@@ -47,7 +45,7 @@ func testSuite() testData {
 	iId2 := id.NewIntegrationID()
 	i1 := integration.New().ID(iId1).Name("i1").Developer(uId).Type(integration.TypePrivate).LogoUrl(uri).UpdatedAt(now).MustBuild()
 	i2 := integration.New().ID(iId2).Name("i2").Developer(uId).Type(integration.TypePrivate).LogoUrl(uri).UpdatedAt(now).MustBuild()
-	i3 := integration.New().ID(iId2).Name("i3").Developer(accountdomain.NewUserID()).Type(integration.TypePrivate).LogoUrl(uri).UpdatedAt(now).MustBuild()
+	i3 := integration.New().ID(iId2).Name("i3").Developer(id.NewUserID()).Type(integration.TypePrivate).LogoUrl(uri).UpdatedAt(now).MustBuild()
 	return testData{
 		Now:  now,
 		Op:   op,
@@ -175,8 +173,8 @@ func TestIntegration_Create(t *testing.T) {
 func TestIntegration_Update(t *testing.T) {
 	ts := testSuite()
 
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
 	type args struct {
@@ -229,7 +227,7 @@ func TestIntegration_Update(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds: []*integration.Integration{ts.I1},
 			args: args{
@@ -246,9 +244,9 @@ func TestIntegration_Update(t *testing.T) {
 		{
 			name: "operation denied",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               new(u.ID()),
-					ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
+					ReadableWorkspaces: []id.WorkspaceID{wid},
 				},
 			},
 			seeds: []*integration.Integration{ts.I1},
@@ -298,8 +296,8 @@ func TestIntegration_Update(t *testing.T) {
 func TestIntegration_RegenerateToken(t *testing.T) {
 	ts := testSuite()
 
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
 	type args struct {
@@ -328,7 +326,7 @@ func TestIntegration_RegenerateToken(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds: []*integration.Integration{ts.I1},
 			args: args{
@@ -340,9 +338,9 @@ func TestIntegration_RegenerateToken(t *testing.T) {
 		{
 			name: "operation denied",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               new(u.ID()),
-					ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
+					ReadableWorkspaces: []id.WorkspaceID{wid},
 				},
 			},
 			seeds: []*integration.Integration{ts.I1},
@@ -386,8 +384,8 @@ func TestIntegration_RegenerateToken(t *testing.T) {
 func TestIntegration_Delete(t *testing.T) {
 	ts := testSuite()
 
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
 	tests := []struct {
@@ -407,7 +405,7 @@ func TestIntegration_Delete(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds:   []*integration.Integration{ts.I1, ts.I2},
 			args:    ts.IId1,
@@ -416,9 +414,9 @@ func TestIntegration_Delete(t *testing.T) {
 		{
 			name: "operation denied",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               new(u.ID()),
-					ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
+					ReadableWorkspaces: []id.WorkspaceID{wid},
 				},
 			},
 			seeds:   []*integration.Integration{ts.I1, ts.I2},
@@ -438,7 +436,8 @@ func TestIntegration_Delete(t *testing.T) {
 			}
 
 			i := Integration{
-				repos: db,
+				repos:    db,
+				gateways: withAccounts(nil),
 			}
 			err := i.Delete(ctx, tt.args, tt.operator)
 			if tt.wantErr != nil {
@@ -457,8 +456,8 @@ func TestIntegration_Delete(t *testing.T) {
 func TestIntegration_DeleteMany(t *testing.T) {
 	ts := testSuite()
 
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
 	tests := []struct {
@@ -492,7 +491,7 @@ func TestIntegration_DeleteMany(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds:   []*integration.Integration{ts.I1, ts.I2},
 			args:    []id.IntegrationID{ts.IId1, ts.IId2},
@@ -501,9 +500,9 @@ func TestIntegration_DeleteMany(t *testing.T) {
 		{
 			name: "operation denied",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               new(u.ID()),
-					ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
+					ReadableWorkspaces: []id.WorkspaceID{wid},
 				},
 			},
 			seeds:   []*integration.Integration{ts.I1, ts.I2},
@@ -523,7 +522,8 @@ func TestIntegration_DeleteMany(t *testing.T) {
 			}
 
 			i := Integration{
-				repos: db,
+				repos:    db,
+				gateways: withAccounts(nil),
 			}
 			err := i.DeleteMany(ctx, tt.args, tt.operator)
 			if tt.wantErr != nil {
@@ -562,7 +562,7 @@ func TestIntegration_FindByIDs(t *testing.T) {
 		{
 			name: "test",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds:   []*integration.Integration{ts.I1},
 			args:    []integration.ID{ts.IId1},
@@ -620,7 +620,7 @@ func TestIntegration_FindByMe(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds:   []*integration.Integration{ts.I1, ts.I3},
 			want:    nil,
@@ -660,8 +660,8 @@ func TestIntegration_FindByMe(t *testing.T) {
 func TestIntegration_CreateWebhook(t *testing.T) {
 	ts := testSuite()
 
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
 	type args struct {
@@ -695,7 +695,7 @@ func TestIntegration_CreateWebhook(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds: []*integration.Integration{ts.I1},
 			args: args{
@@ -713,9 +713,9 @@ func TestIntegration_CreateWebhook(t *testing.T) {
 		{
 			name: "operation denied",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               new(u.ID()),
-					ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
+					ReadableWorkspaces: []id.WorkspaceID{wid},
 				},
 			},
 			seeds: []*integration.Integration{ts.I1},
@@ -789,8 +789,8 @@ func TestIntegration_CreateWebhook(t *testing.T) {
 func TestIntegration_UpdateWebhook(t *testing.T) {
 	ts := testSuite()
 
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
 	wId := id.NewWebhookID()
@@ -829,7 +829,7 @@ func TestIntegration_UpdateWebhook(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds: []*integration.Integration{ts.I2},
 			args: args{
@@ -849,9 +849,9 @@ func TestIntegration_UpdateWebhook(t *testing.T) {
 		{
 			name: "operation denied",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               new(u.ID()),
-					ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
+					ReadableWorkspaces: []id.WorkspaceID{wid},
 				},
 			},
 			seeds: []*integration.Integration{ts.I2},
@@ -943,8 +943,8 @@ func TestIntegration_UpdateWebhook(t *testing.T) {
 func TestIntegration_DeleteWebhook(t *testing.T) {
 	ts := testSuite()
 
-	wid := accountdomain.NewWorkspaceID()
-	uId := accountdomain.NewUserID()
+	wid := id.NewWorkspaceID()
+	uId := id.NewUserID()
 	u := user.New().Name("aaa").ID(uId).Email("aaa@bbb.com").Workspace(wid).MustBuild()
 
 	wId := id.NewWebhookID()
@@ -982,7 +982,7 @@ func TestIntegration_DeleteWebhook(t *testing.T) {
 		{
 			name: "invalid operator",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{},
+				AcOperator: &usecase.AccountOperator{},
 			},
 			seeds: []*integration.Integration{ts.I2},
 			args: args{
@@ -1001,9 +1001,9 @@ func TestIntegration_DeleteWebhook(t *testing.T) {
 		{
 			name: "operation denied",
 			operator: &usecase.Operator{
-				AcOperator: &accountusecase.Operator{
+				AcOperator: &usecase.AccountOperator{
 					User:               new(u.ID()),
-					ReadableWorkspaces: []accountdomain.WorkspaceID{wid},
+					ReadableWorkspaces: []id.WorkspaceID{wid},
 				},
 			},
 			seeds: []*integration.Integration{ts.I2},
