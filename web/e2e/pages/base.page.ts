@@ -3,6 +3,7 @@ import {
   clickAndExpectSuccess,
   closeNotification,
 } from "@reearth-cms/e2e/helpers/notification.helper";
+import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 type Role =
   | "alert"
@@ -93,6 +94,28 @@ export abstract class BasePage {
 
   constructor(page: Page) {
     this.page = page;
+  }
+
+  // Header navigation (the workspace-level sidebar was replaced by header menus)
+  get homeLogo(): Locator {
+    return this.page.getByTestId(DATA_TEST_ID.Header__Logo);
+  }
+  get workspaceMenuTrigger(): Locator {
+    return this.page.getByTestId(DATA_TEST_ID.Header__WorkspaceTrigger);
+  }
+  get accountMenuTrigger(): Locator {
+    return this.page.getByTestId(DATA_TEST_ID.Header__AccountTrigger);
+  }
+  get integrationMenuButton(): Locator {
+    return this.page.getByTestId(DATA_TEST_ID.Header__IntegrationButton);
+  }
+  get generalSettingsButton(): Locator {
+    return this.page.getByTestId(DATA_TEST_ID.Header__SettingsButton);
+  }
+
+  async openWorkspaceSettings(): Promise<void> {
+    await this.workspaceMenuTrigger.click();
+    await this.page.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__WorkspaceSettings).click();
   }
 
   async goto(url: string, options?: { waitUntil?: "domcontentloaded" | "load" | "networkidle" }) {

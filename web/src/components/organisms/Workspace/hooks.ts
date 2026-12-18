@@ -1,6 +1,6 @@
-import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { useCallback, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useMutation, useQuery } from "@apollo/client/react";
+import { useCallback, useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Notification from "@reearth-cms/components/atoms/Notification";
 import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
@@ -8,25 +8,18 @@ import type { FormValues as WorkspaceFormValues } from "@reearth-cms/components/
 import type { SortBy } from "@reearth-cms/components/molecules/Workspace/types";
 import { fromGraphQLProject } from "@reearth-cms/components/organisms/DataConverters/project";
 import { fromGraphQLWorkspace } from "@reearth-cms/components/organisms/DataConverters/setting";
+import { useProjectCreate } from "@reearth-cms/components/organisms/Project/hooks/useProjectCreate";
+import { ProjectListSearchParams } from "@reearth-cms/components/organisms/Workspace/utils";
+import type { ProjectListParams } from "@reearth-cms/components/organisms/Workspace/utils";
 import type {
   Workspace as GQLWorkspace,
   Project as GQLProject,
 } from "@reearth-cms/gql/__generated__/graphql.generated";
-import {
-  CheckProjectAliasDocument,
-  CheckProjectLimitsDocument,
-  CreateProjectDocument,
-  GetProjectsDocument,
-} from "@reearth-cms/gql/__generated__/project.generated";
+import { GetProjectsDocument } from "@reearth-cms/gql/__generated__/project.generated";
 import { GetMeDocument } from "@reearth-cms/gql/__generated__/user.generated";
 import { CreateWorkspaceDocument } from "@reearth-cms/gql/__generated__/workspace.generated";
 import { useT } from "@reearth-cms/i18n";
 import { useUserRights, useWorkspace } from "@reearth-cms/state";
-
-const INITIAL_PAGE = 1;
-const INITIAL_PAGE_SIZE = 10;
-const INITIAL_PAGE_SORT: SortBy = "updatedat";
-const INITIAL_SEARCH_TERM = "";
 
 export default () => {
   const t = useT();
@@ -35,23 +28,21 @@ export default () => {
 
   const [currentWorkspace, setCurrentWorkspace] = useWorkspace();
 
-  const location: {
-    state?: {
-      searchTerm?: string;
-      sort: SortBy;
-      page: number;
-      pageSize: number;
-    } | null;
-  } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [searchedProjectName, setSearchedProjectName] = useState<string>(
-    location?.state?.searchTerm ?? INITIAL_SEARCH_TERM,
+  const {
+    keyword: searchedProjectName,
+    sort: projectSort,
+    page,
+    pageSize,
+  } = useMemo<ProjectListParams>(() => ProjectListSearchParams.parse(searchParams), [searchParams]);
+
+  const updateListParams = useCallback(
+    (next: Partial<ProjectListParams>) => {
+      setSearchParams(prev => ProjectListSearchParams.merge(prev, next), { replace: true });
+    },
+    [setSearchParams],
   );
-  const [projectSort, setProjectSort] = useState<SortBy>(
-    location?.state?.sort ?? INITIAL_PAGE_SORT,
-  );
-  const [page, setPage] = useState(location.state?.page ?? INITIAL_PAGE);
-  const [pageSize, setPageSize] = useState(location.state?.pageSize ?? INITIAL_PAGE_SIZE);
 
   const [userRights] = useUserRights();
   const hasCreateRight = useMemo(() => !!userRights?.project.create, [userRights?.project.create]);
@@ -83,59 +74,49 @@ export default () => {
     [data?.projects.nodes],
   );
 
-  const [createNewProject] = useMutation(CreateProjectDocument, {
-    refetchQueries: ["GetProjects"],
-  });
+  const {
+    privateProjectsAllowed,
+    handleProjectCreate: createProject,
+    handleProjectAliasCheck,
+  } = useProjectCreate(workspaceId);
 
   const handleProjectSearch = useCallback(
     (value: string) => {
-      setPage(INITIAL_PAGE);
-      setProjectSort(INITIAL_PAGE_SORT);
-      setSearchedProjectName(value);
+      updateListParams({
+        keyword: value,
+        sort: ProjectListSearchParams.INITIAL_SORT,
+        page: ProjectListSearchParams.INITIAL_PAGE,
+      });
     },
-    [setSearchedProjectName],
+    [updateListParams],
   );
 
   const handleProjectSort = useCallback(
     (sort: SortBy) => {
-      setPage(INITIAL_PAGE);
-      setProjectSort(sort);
+      updateListParams({ sort, page: ProjectListSearchParams.INITIAL_PAGE });
     },
-    [setProjectSort],
+    [updateListParams],
   );
 
-  const handlePageChange = useCallback((page: number, pageSize: number) => {
-    setPage(page);
-    setPageSize(pageSize);
-  }, []);
+  const handlePageChange = useCallback<(page: number, pageSize: number) => void>(
+    (page, pageSize) => void updateListParams({ page, pageSize }),
+    [updateListParams],
+  );
 
-  const handleProjectCreate = useCallback(
-    async (data: ProjectFormValues) => {
-      if (!workspaceId) throw new Error();
-      const project = await createNewProject({
-        variables: {
-          workspaceId,
-          name: data.name,
-          alias: data.alias,
-          description: data.description,
-          visibility: data.visibility,
-          license: data.license,
-        },
+  const handleProjectCreate = useCallback<(data: ProjectFormValues) => Promise<void>>(
+    async data => {
+      await createProject(data);
+      updateListParams({
+        sort: ProjectListSearchParams.INITIAL_SORT,
+        page: ProjectListSearchParams.INITIAL_PAGE,
       });
-      if (project.error || !project.data?.createProject) {
-        Notification.error({ message: t("Failed to create project.") });
-        throw new Error();
-      }
-      Notification.success({ message: t("Successfully created project!") });
-      setPage(INITIAL_PAGE);
-      setProjectSort(INITIAL_PAGE_SORT);
       projectsRefetch();
     },
-    [createNewProject, workspaceId, projectsRefetch, t],
+    [createProject, updateListParams, projectsRefetch],
   );
 
-  const handleProjectNavigation = useCallback(
-    (projectId: string) => {
+  const handleProjectNavigation = useCallback<(projectId: string) => void>(
+    projectId => {
       if (!workspaceId || !projectId) return;
       navigate(`/workspace/${workspaceId}/project/${projectId}`);
     },
@@ -155,40 +136,13 @@ export default () => {
         setCurrentWorkspace(
           fromGraphQLWorkspace(results.data.createWorkspace.workspace as GQLWorkspace),
         );
+        // a new workspace URL starts without list params
         navigate(`/workspace/${results.data.createWorkspace.workspace.id}`);
       }
-      setPage(INITIAL_PAGE);
-      setProjectSort(INITIAL_PAGE_SORT);
       projectsRefetch();
     },
     [createWorkspaceMutation, setCurrentWorkspace, projectsRefetch, navigate, t],
   );
-
-  const [CheckProjectAlias] = useLazyQuery(CheckProjectAliasDocument, {
-    fetchPolicy: "no-cache",
-  });
-
-  const handleProjectAliasCheck = useCallback(
-    async (alias: string) => {
-      if (!alias) return false;
-
-      if (!workspaceId) {
-        throw new Error("Workspace ID is required to check project alias");
-      }
-      const response = await CheckProjectAlias({ variables: { workspaceId, alias } });
-      return response.data ? response.data.checkProjectAlias.available : false;
-    },
-    [CheckProjectAlias, workspaceId],
-  );
-
-  const { data: projectLimitsData } = useQuery(CheckProjectLimitsDocument, {
-    variables: { workspaceId: workspaceId ?? "" },
-    skip: !workspaceId,
-  });
-
-  const privateProjectsAllowed = useMemo(() => {
-    return projectLimitsData?.checkWorkspaceProjectLimits?.privateProjectsAllowed ?? false;
-  }, [projectLimitsData]);
 
   return {
     username,
@@ -200,6 +154,7 @@ export default () => {
     page,
     pageSize,
     projectSort,
+    searchedProjectName,
     totalCount: data?.projects.totalCount ?? 0,
     handleProjectSearch,
     handleProjectSort,

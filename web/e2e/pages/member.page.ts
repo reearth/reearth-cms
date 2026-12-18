@@ -1,12 +1,14 @@
 // e2e/pages/member.page.ts
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
 
 export class MemberPage extends BasePage {
   // Navigation
-  get memberMenuItem(): Locator {
-    return this.getByText("Member");
+  async openMembers(): Promise<void> {
+    await this.workspaceMenuTrigger.click();
+    await this.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__Members).click();
   }
 
   // Search functionality

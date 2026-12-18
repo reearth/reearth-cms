@@ -1,5 +1,6 @@
 // e2e/pages/project-settings.page.ts
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
 
@@ -27,7 +28,7 @@ export class ProjectSettingsPage extends BasePage {
 
   // actions
   public async goToProjectSettings(): Promise<void> {
-    await this.getByText("Settings", { exact: true }).click();
+    await this.getByTestId(DATA_TEST_ID.ProjectMenu__ProjectSettings).click();
   }
 
   public async saveSettings(): Promise<void> {

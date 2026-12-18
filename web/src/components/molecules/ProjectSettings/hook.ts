@@ -4,16 +4,23 @@ import { useT } from "@reearth-cms/i18n";
 import { Constant } from "@reearth-cms/utils/constant";
 import { RegexUtils } from "@reearth-cms/utils/regex";
 
-export default (
-  onProjectAliasCheck: (alias: string) => Promise<boolean>,
-  originalAlias?: string,
-) => {
+type AliasCheck = (alias: string) => Promise<boolean>;
+
+export default (onProjectAliasCheck: AliasCheck, originalAlias?: string) => {
   const t = useT();
 
-  const prevAliases = useRef<Map<string, boolean>>(new Map());
+  // availability is per workspace and the checker is recreated per workspace, so key the cache by it;
+  // the shell-owned creation modal stays mounted across workspace switches
+  const aliasCache = useRef<WeakMap<AliasCheck, Map<string, boolean>>>(new WeakMap());
 
   const aliasValidate = useCallback(
     async (value: string) => {
+      let prevAliases = aliasCache.current.get(onProjectAliasCheck);
+      if (!prevAliases) {
+        prevAliases = new Map();
+        aliasCache.current.set(onProjectAliasCheck, prevAliases);
+      }
+
       // empty value, throw error
       if (!value) return Promise.reject(t("{{field}} field is required!", { field: "alias" }));
 
@@ -21,8 +28,8 @@ export default (
       if (!!originalAlias && originalAlias === value) return Promise.resolve();
 
       // use previous validation
-      if (prevAliases.current.has(value)) {
-        return prevAliases.current.get(value)
+      if (prevAliases.has(value)) {
+        return prevAliases.get(value)
           ? Promise.resolve()
           : Promise.reject(t("Project alias is already taken"));
       }
@@ -52,11 +59,11 @@ export default (
       // duplicate alias
       const checkResult = await onProjectAliasCheck(value);
       if (!checkResult) {
-        prevAliases.current.set(value, false);
+        prevAliases.set(value, false);
         return Promise.reject(t("Project alias is already taken"));
       }
 
-      prevAliases.current.set(value, true);
+      prevAliases.set(value, true);
 
       return Promise.resolve();
     },

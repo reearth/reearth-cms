@@ -6,8 +6,9 @@ import { BasePage } from "./base.page";
 
 export class IntegrationsPage extends BasePage {
   // Navigation
-  get myIntegrationsMenuItem(): Locator {
-    return this.getByText("My Integrations");
+  async openMyIntegrations(): Promise<void> {
+    await this.integrationMenuButton.click();
+    await this.getByTestId(DATA_TEST_ID.Header__IntegrationMenu__MyIntegrations).click();
   }
 
   // Integration management
@@ -69,13 +70,13 @@ export class IntegrationsPage extends BasePage {
     return this.getByRole("button", { name: "arrow-left" });
   }
   get settingButton(): Locator {
-    return this.getByRole("button", { name: "setting" });
+    return this.getByTestId(DATA_TEST_ID.MyIntegrations__Webhook__Card__SettingsButton);
   }
   get webhookSwitch(): Locator {
     return this.getByRole("switch", { name: "OFF" });
   }
   get deleteWebhookButton(): Locator {
-    return this.getByRole("button", { name: "delete" });
+    return this.getByTestId(DATA_TEST_ID.MyIntegrations__Webhook__Card__DeleteButton);
   }
 
   // Content areas
@@ -112,8 +113,9 @@ export class IntegrationsPage extends BasePage {
   }
 
   // New locators for integration management
-  get integrationsMenuItem(): Locator {
-    return this.getByText("Integrations", { exact: true });
+  async openIntegrations(): Promise<void> {
+    await this.integrationMenuButton.click();
+    await this.getByTestId(DATA_TEST_ID.Header__IntegrationMenu__Integrations).click();
   }
 
   get connectIntegrationButton(): Locator {

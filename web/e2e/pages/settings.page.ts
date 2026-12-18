@@ -1,15 +1,13 @@
 // e2e/pages/settings.page.ts
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
+import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
 
 export class SettingsPage extends BasePage {
   // Navigation
   get settingsMenuItem(): Locator {
-    return this.getByText("Settings").first();
-  }
-  get homeMenuItem(): Locator {
-    return this.getByText("Home");
+    return this.generalSettingsButton;
   }
 
   // Tiles management
@@ -112,8 +110,9 @@ export class SettingsPage extends BasePage {
   }
 
   // Account and Language settings
-  get accountText(): Locator {
-    return this.getByText(/Account|アカウント/);
+  async openAccountSettings(): Promise<void> {
+    await this.accountMenuTrigger.click();
+    await this.getByTestId(DATA_TEST_ID.Header__AccountMenu__AccountSettings).click();
   }
   get currentLanguageText(): Locator {
     return this.getByText(/Auto|自動|English|日本語/);

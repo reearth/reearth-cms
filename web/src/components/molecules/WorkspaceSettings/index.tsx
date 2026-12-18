@@ -6,6 +6,7 @@ import { useT } from "@reearth-cms/i18n";
 
 type Props = {
   workspaceName?: string;
+  isPersonal?: boolean;
   updateWorkspaceLoading: boolean;
   hasUpdateRight: boolean;
   hasDeleteRight: boolean;
@@ -15,6 +16,7 @@ type Props = {
 
 const WorkspaceSettings: React.FC<Props> = ({
   workspaceName,
+  isPersonal,
   updateWorkspaceLoading,
   hasUpdateRight,
   hasDeleteRight,
@@ -29,11 +31,14 @@ const WorkspaceSettings: React.FC<Props> = ({
         <WorkspaceGeneralForm
           workspaceName={workspaceName}
           updateWorkspaceLoading={updateWorkspaceLoading}
-          hasUpdateRight={hasUpdateRight}
+          // as in Visualizer, a personal workspace can't be renamed or deleted
+          hasUpdateRight={hasUpdateRight && !isPersonal}
           onWorkspaceUpdate={onWorkspaceUpdate}
         />
       </ContentSection>
-      <DangerZone hasDeleteRight={hasDeleteRight} onWorkspaceDelete={onWorkspaceDelete} />
+      {!isPersonal && (
+        <DangerZone hasDeleteRight={hasDeleteRight} onWorkspaceDelete={onWorkspaceDelete} />
+      )}
     </InnerContent>
   );
 };
