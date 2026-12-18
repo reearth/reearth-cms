@@ -1548,6 +1548,7 @@ func TestIntegrationCreateItemAPI(t *testing.T) {
 	r.Value("modelId").IsEqual(mId1.String())
 	r.Value("refs").IsEqual([]string{"latest"})
 	r.Value("isMetadata").IsEqual(false)
+	r.Value("status").IsEqual("draft")
 
 	obj := iAPIItemCreate(e, wId0, pid, mId1).
 		WithHeader("authorization", "Bearer "+secret).
@@ -2165,6 +2166,7 @@ func TestIntegrationGetItemAPI(t *testing.T) {
 	refItem1 := r2.Value("referencedItems").Array().Value(0).Object()
 	refItem1.Value("id").String().IsEqual(itmId1.String())
 	refItem1.Value("modelId").String().IsEqual(mId1.String())
+	refItem1.Value("status").IsEqual("draft")
 	refItem1Field1 := refItem1.Value("fields").Array().Value(0).Object()
 	refItem1Field1.Value("id").String().IsEqual(fId2.String())
 	refItem1Field1.Value("type").IsEqual("asset")
@@ -2266,14 +2268,15 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 		Expect().
 		Status(http.StatusNotFound)
 
-	iAPIItemGet(e, wId0, pid, mId1, itmId1).
+	rDraft := iAPIItemGet(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		WithQuery("ref", "latest").
 		Expect().
 		Status(http.StatusOK).
 		JSON().
-		Object().
-		Value("fields").
+		Object()
+	rDraft.Value("status").IsEqual("draft")
+	rDraft.Value("fields").
 		IsEqual([]any{
 			map[string]string{
 				"id":    fId2.String(),
@@ -2284,16 +2287,16 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 		})
 
 	// Publish the current version, then diverge the draft from it.
-	iAPIItemPublish(e, wId0, pid, mId1, itmId1).
+	rPublished := iAPIItemPublish(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		Expect().
 		Status(http.StatusOK).
 		JSON().
-		Object().
-		Value("refs").
-		Array().
-		ContainsAny("public")
+		Object()
+	rPublished.Value("refs").Array().ContainsAny("public")
+	rPublished.Value("status").IsEqual("public")
 
+	// refs alone can't tell a published-then-edited item from a draft; status can.
 	iAPIItemUpdate(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		WithJSON(map[string]any{
@@ -2305,7 +2308,11 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 			},
 		}).
 		Expect().
-		Status(http.StatusOK)
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		Value("status").
+		IsEqual("publicDraft")
 
 	// ref=public must still return the published version, unaffected by the later draft edit.
 	rPublic := iAPIItemGet(e, wId0, pid, mId1, itmId1).
@@ -2316,6 +2323,8 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 		JSON().
 		Object()
 	rPublic.Value("refs").IsEqual([]string{"public"})
+	// status describes the item, not the requested version
+	rPublic.Value("status").IsEqual("publicDraft")
 	rPublic.Value("fields").IsEqual([]any{
 		map[string]string{
 			"id":    fId2.String(),
@@ -2338,6 +2347,7 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 			JSON().
 			Object()
 		rLatest.Value("refs").IsEqual([]string{"latest"})
+		rLatest.Value("status").IsEqual("publicDraft")
 		rLatest.Value("fields").IsEqual([]any{
 			map[string]string{
 				"id":    fId2.String(),
@@ -2494,16 +2504,15 @@ func TestIntegrationUnpublishItemAPI(t *testing.T) {
 		Array().
 		ContainsAny("public")
 
-	iAPIItemUnpublish(e, wId0, pid, mId1, itmId1).
+	rUnpublished := iAPIItemUnpublish(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		Expect().
 		Status(http.StatusOK).
 		JSON().
 		Object().
-		HasValue("id", itmId1.String()).
-		Value("refs").
-		Array().
-		NotContainsAny("public")
+		HasValue("id", itmId1.String())
+	rUnpublished.Value("refs").Array().NotContainsAny("public")
+	rUnpublished.Value("status").IsEqual("draft")
 
 	iAPIItemGet(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
@@ -2550,6 +2559,7 @@ func assertItem(v *httpexpect.Value, assetEmbeded bool) {
 	}
 	o.Value("parents").IsEqual([]any{})
 	o.Value("refs").IsEqual([]string{"latest"})
+	o.Value("status").IsEqual("draft")
 }
 
 func baseSeederWithTextItem(ctx context.Context, r *repo.Container, gr *gateway.Container) error {
