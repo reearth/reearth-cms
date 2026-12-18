@@ -30,7 +30,7 @@ const sharedStateSpecs = [
 const config: PlaywrightTestConfig = {
   globalSetup: path.resolve(__dirname, "./e2e/global-setup.ts"),
   workers: isCI ? 1 : "25%",
-  retries: isCI ? 2 : 0,
+  retries: isCI ? 2 : 1,
   maxFailures: isCI ? 4 : 10,
   forbidOnly: isCI,
   use: {
