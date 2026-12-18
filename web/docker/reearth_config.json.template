@@ -10,6 +10,7 @@
     "dashboardBaseUrl": $REEARTH_CMS_DASHBOARD_BASE_URL,
     "visualizerBaseUrl": $REEARTH_CMS_VISUALIZER_BASE_URL,
     "flowBaseUrl": $REEARTH_CMS_FLOW_BASE_URL,
+    "cookiePolicyUrl": $REEARTH_CMS_COOKIE_POLICY_URL,
     "tilesUrl": $REEARTH_CMS_TILES_URL,
     "terrainUrl": $REEARTH_CMS_TERRAIN_URL,
     "tilesToken": $REEARTH_CMS_TILES_TOKEN

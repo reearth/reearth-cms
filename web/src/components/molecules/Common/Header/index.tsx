@@ -77,6 +77,7 @@ const HeaderMolecule: React.FC<Props> = ({
 
   const disableWorkspaceUi = parseConfigBoolean(window.REEARTH_CONFIG?.disableWorkspaceUi);
   const dashboardBaseUrl = window.REEARTH_CONFIG?.dashboardBaseUrl;
+  const cookiePolicyUrl = window.REEARTH_CONFIG?.cookiePolicyUrl;
 
   const WorkspaceSwitchItems: MenuProps["items"] = useMemo(() => {
     const toItem = (workspace: Workspace, isPersonal: boolean) => ({
@@ -320,6 +321,17 @@ const HeaderMolecule: React.FC<Props> = ({
         onClick: () => window.open(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer"),
       },
       {
+        label: t("Cookie Policy"),
+        key: "cookie-policy",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__CookiePolicy,
+        icon: <Icon icon="fileText" />,
+        extra: <Icon icon="arrowUpRight" />,
+        disabled: !cookiePolicyUrl,
+        onClick: () => {
+          if (cookiePolicyUrl) window.open(cookiePolicyUrl, "_blank", "noopener,noreferrer");
+        },
+      },
+      {
         label: t("Logout"),
         key: "logout",
         "data-testid": DATA_TEST_ID.Header__AccountMenu__Logout,
@@ -328,7 +340,7 @@ const HeaderMolecule: React.FC<Props> = ({
         onClick: logout,
       },
     ],
-    [t, username, email, onNavigateToSettings, logout],
+    [t, username, email, cookiePolicyUrl, onNavigateToSettings, logout],
   );
 
   return (

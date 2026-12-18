@@ -160,6 +160,36 @@ describe("Header", () => {
       expect(open).toHaveBeenCalledWith(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer");
     });
 
+    test("opens Cookie Policy in a new tab when its URL is configured", async () => {
+      const url = "https://reearth.io/cookie-policy";
+      window.REEARTH_CONFIG = { api: "/api", cookiePolicyUrl: url } as Config;
+      const open = vi.spyOn(window, "open").mockImplementation(() => null);
+      const { user } = renderHeader();
+
+      await user.click(screen.getByTestId(DATA_TEST_ID.Header__AccountTrigger));
+      const item = await screen.findByTestId(DATA_TEST_ID.Header__AccountMenu__CookiePolicy);
+      expect(item).not.toHaveAttribute("aria-disabled", "true");
+      await user.click(within(item).getByText("Cookie Policy"));
+
+      expect(open).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
+    });
+
+    test.each([undefined, null, ""])(
+      "disables Cookie Policy when its URL is %j",
+      async cookiePolicyUrl => {
+        window.REEARTH_CONFIG = { api: "/api", cookiePolicyUrl } as Config;
+        const open = vi.spyOn(window, "open").mockImplementation(() => null);
+        const { user } = renderHeader();
+
+        await user.click(screen.getByTestId(DATA_TEST_ID.Header__AccountTrigger));
+        const item = await screen.findByTestId(DATA_TEST_ID.Header__AccountMenu__CookiePolicy);
+        expect(item).toHaveAttribute("aria-disabled", "true");
+        await user.click(within(item).getByText("Cookie Policy"));
+
+        expect(open).not.toHaveBeenCalled();
+      },
+    );
+
     test("navigates to integrations and my integrations", async () => {
       const { user, onIntegrationsNavigate, onMyIntegrationsNavigate } = renderHeader();
 

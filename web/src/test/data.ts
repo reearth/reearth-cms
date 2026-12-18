@@ -317,6 +317,7 @@ export enum DATA_TEST_ID {
   Header__AccountTrigger = "Header__AccountTrigger",
   Header__AccountMenu__AccountSettings = "Header__AccountMenu__AccountSettings",
   Header__AccountMenu__ShareFeedback = "Header__AccountMenu__ShareFeedback",
+  Header__AccountMenu__CookiePolicy = "Header__AccountMenu__CookiePolicy",
   Header__AccountMenu__Logout = "Header__AccountMenu__Logout",
 
   // WorkspaceCreationModal
