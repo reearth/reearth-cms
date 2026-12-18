@@ -32,6 +32,8 @@ func assertMockWorkspace(t *testing.T, w *workspace.Workspace) {
 	t.Helper()
 	require.NotNil(t, w)
 	assert.Equal(t, MockWorkspaceID, w.ID())
+	assert.Equal(t, "Mock WS", w.Name())
+	assert.Equal(t, "mock-ws", w.Alias())
 	assert.True(t, w.IsPersonal())
 	assert.Equal(t, map[workspace.UserID]workspace.UserMember{MockUserID: {Role: workspace.RoleOwner}}, w.Users())
 }
@@ -159,6 +161,11 @@ func TestMock_WorkspaceReads(t *testing.T) {
 	t.Run("FindWorkspaceByIDOrAlias", func(t *testing.T) {
 		t.Parallel()
 		got, err := NewMock(memory.NewIntegration()).FindWorkspaceByIDOrAlias(ctx, workspace.IDOrAlias(MockWorkspaceID.String()))
+		require.NoError(t, err)
+		assertMockWorkspace(t, got)
+		// The web builds Public API URLs with the alias, and the Public API
+		// resolves the workspace through this method.
+		got, err = NewMock(memory.NewIntegration()).FindWorkspaceByIDOrAlias(ctx, MockWorkspaceAlias)
 		require.NoError(t, err)
 		assertMockWorkspace(t, got)
 		_, err = NewMock(memory.NewIntegration()).FindWorkspaceByIDOrAlias(ctx, "some-alias")

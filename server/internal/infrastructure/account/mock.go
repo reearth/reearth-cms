@@ -132,7 +132,7 @@ func (a mockAccount) FindWorkspaceByID(ctx context.Context, id workspace.ID) (*w
 }
 
 func (a mockAccount) FindWorkspaceByIDOrAlias(ctx context.Context, idOrAlias workspace.IDOrAlias) (*workspace.Workspace, error) {
-	if string(idOrAlias) != MockWorkspaceID.String() {
+	if s := string(idOrAlias); s != MockWorkspaceID.String() && s != MockWorkspaceAlias {
 		return nil, rerror.ErrNotFound
 	}
 	return a.mockWorkspace(ctx)
