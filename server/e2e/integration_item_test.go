@@ -1688,6 +1688,52 @@ func TestIntegrationCreateItemAPIWithDefaultValues(t *testing.T) {
 	assert.True(t, slices.Contains(raw2, true))
 }
 
+// A field the adapter fills on create (a default, a group instance) must not
+// count as set twice when the client sets it too.
+func TestIntegrationCreateItemAPIWithFieldsTheAdapterFills(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+
+	fieldValue := func(r *httpexpect.Object, key string) any {
+		for _, f := range r.Path("$.fields").Array().Iter() {
+			if f.Object().Value("key").String().Raw() == key {
+				return f.Object().Value("value").Raw()
+			}
+		}
+		return nil
+	}
+
+	t.Run("defaulted field named by key only", func(t *testing.T) {
+		r := iAPIItemCreate(e, wId0, pid, dvmId).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"fields": []any{
+					map[string]string{"key": "dvsf2", "value": "custom"},
+				},
+			}).
+			Expect().
+			Status(http.StatusOK).
+			JSON().
+			Object()
+		assert.Equal(t, "custom", fieldValue(r, "dvsf2"))
+	})
+
+	t.Run("group field set by the client", func(t *testing.T) {
+		igID := id.NewItemGroupID()
+		r := iAPIItemCreate(e, wId0, pid, dvmId).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"fields": []any{
+					map[string]string{"key": "dvsf3", "type": "group", "value": igID.String()},
+				},
+			}).
+			Expect().
+			Status(http.StatusOK).
+			JSON().
+			Object()
+		assert.Equal(t, igID.String(), fieldValue(r, "dvsf3"))
+	})
+}
+
 // PATCH /items/{itemId}
 func TestIntegrationUpdateItemAPI(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeeder)

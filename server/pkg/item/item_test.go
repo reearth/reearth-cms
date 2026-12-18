@@ -1133,6 +1133,28 @@ func TestItem_ApplyInput(t *testing.T) {
 			},
 		},
 		{
+			name: "the same field sent twice, by id and by key, is rejected",
+			item: newItem(),
+			sp:   sp,
+			inputs: FieldInputList{
+				{Field: titleField.ID().Ref(), Value: "a"},
+				{Key: titleField.Key().Ref(), Value: "b"},
+			},
+			wantErr: ErrDuplicatedField,
+		},
+		{
+			name: "the same field sent twice for one group instance is rejected",
+			item: newItem(),
+			sp:   sp,
+			inputs: FieldInputList{
+				{Field: titleField.ID().Ref(), Value: "t"},
+				{Field: sectionField.ID().Ref(), Value: []any{ig1.String()}},
+				{Field: subtitleField.ID().Ref(), Value: "a", Group: &ig1},
+				{Key: subtitleField.Key().Ref(), Value: "b", Group: &ig1},
+			},
+			wantErr: ErrDuplicatedField,
+		},
+		{
 			name: "unknown top-level inputs are ignored",
 			item: newItem(),
 			sp:   sp,

@@ -137,6 +137,7 @@ reviewer should be owner or maintainer: レビュワーはオーナーもしく�
 schema is required for export: ""
 the first and last positions of a polygon ring must be equal: ポリゴンのリングの最初と最後の座標は同じである必要があります。
 the number of models in a project has exceeded the limit: プロジェクト内のモデル数が上限を超えています。
+the same field is sent more than once: 同じフィールドが複数回送信されています。
 thread is required: スレッドは必須です。
 title cannot be empty: タイトルは必須です。
 unauthorized: 未認証

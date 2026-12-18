@@ -55,7 +55,7 @@ func Page(p usecasex.OffsetPagination) int {
 	return int(p.Offset/int64(p.Limit)) + 1
 }
 
-func fromItemFieldInput(f integrationapi.Field, _ *schema.Field) item.FieldInput {
+func fromItemFieldInput(f integrationapi.Field, sf *schema.Field) item.FieldInput {
 	var v = f.Value
 	if f.Value != nil {
 		v = f.Value
@@ -67,7 +67,7 @@ func fromItemFieldInput(f integrationapi.Field, _ *schema.Field) item.FieldInput
 	}
 
 	return item.FieldInput{
-		Field: f.Id,
+		Field: sf.ID().Ref(),
 		Key:   k,
 		Value: v,
 		Group: f.Group,
@@ -110,6 +110,9 @@ func convertFields(fields *[]integrationapi.Field, sp *schema.Package, appendDef
 func appendGroupFieldsDefaultValue(sp *schema.Package, res item.FieldInputList) item.FieldInputList {
 	gsflist := sp.Schema().FieldsByType(value.TypeGroup)
 	for _, gsf := range gsflist {
+		if res.Has(gsf.ID(), nil) {
+			continue
+		}
 		var gID id.GroupID
 		gsf.TypeProperty().Match(schema.TypePropertyMatch{
 			Group: func(f *schema.FieldGroup) {
