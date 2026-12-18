@@ -187,6 +187,7 @@ func (i Item) importCSVWithProgress(ctx context.Context, j *job.Job, prj *projec
 // buildFieldMap creates a mapping from header column name to schema field, together with
 // a per-header report of which columns were matched to a schema field and which were skipped.
 // The reserved "id" column is left out of the report: it carries the item identifier, not field data.
+// Headers are matched against the model's top-level schema fields only.
 func buildFieldMap(headers []string, sp schema.Package) (map[string]*schema.Field, []interfaces.ImportColumnResult) {
 	fieldMap := make(map[string]*schema.Field)
 	columns := make([]interfaces.ImportColumnResult, 0, len(headers))
@@ -196,7 +197,10 @@ func buildFieldMap(headers []string, sp schema.Package) (map[string]*schema.Fiel
 		}
 		key := id.NewKey(h)
 		if key.IsValid() {
-			if f := sp.FieldByIDOrKey(nil, &key); f != nil {
+			// CSV values are imported as top-level fields (no group), so only the model's
+			// top-level schema is searched. Matching a group or meta schema field here would
+			// report the column as matched while its values are silently dropped on save.
+			if f := sp.Schema().FieldByIDOrKey(nil, &key); f != nil {
 				fieldMap[h] = f
 				columns = append(columns, matchedCSVColumn(h, f))
 				continue

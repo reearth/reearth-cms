@@ -856,7 +856,10 @@ func itemsParamsFrom(chunk []map[string]any, isGeoJson bool, geoField *string, s
 				return nil, rerror.ErrInvalidParams
 			}
 			geoFieldId := id.FieldIDFromRef(geoField)
-			f := sp.FieldByIDOrKey(geoFieldId, &geoFieldKey)
+			// Resolve against the model's top-level schema only: the geometry is written as a
+			// top-level field (Group: nil), so a field from a group or meta schema would be
+			// accepted here and then silently dropped when the item is saved.
+			f := sp.Schema().FieldByIDOrKey(geoFieldId, &geoFieldKey)
 			if f == nil || !f.IsGeometryField() {
 				return nil, rerror.ErrInvalidParams
 			}
