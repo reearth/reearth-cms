@@ -22,6 +22,9 @@ one. It has no default: the server refuses to start when it isn't set.
   - **Fixed data:** users, workspaces and members can't be created or changed.
     The IDs of the fixed user and workspace never change, so the data persists
     across restarts.
+  - **Language:** there is no language setting; the web follows the browser.
+    In a development build, open the web with `?lang=ja` or `?lang=en` to
+    force one for that page load; nothing is saved.
 - **Accounts mode** (`true`) reads users and workspaces from the Re:Earth
   accounts database: `REEARTH_CMS_DB_ACCOUNT`, `reearth_account` by default.
 
