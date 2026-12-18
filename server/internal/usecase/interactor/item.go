@@ -335,7 +335,11 @@ func (i Item) Create(ctx context.Context, param interfaces.CreateItemParam, oper
 			if err != nil {
 				return nil, err
 			}
-			if errs := slices.Concat(fieldErrs, uniqueErrs); !errs.Empty() {
+			refErrs, err := i.referenceFieldErrors(ctx, it.Fields(), param.Fields, sp, nil, fieldErrs.Keys())
+			if err != nil {
+				return nil, err
+			}
+			if errs := slices.Concat(fieldErrs, uniqueErrs, refErrs); !errs.Empty() {
 				return nil, errs
 			}
 
@@ -467,7 +471,11 @@ func (i Item) Update(ctx context.Context, param interfaces.UpdateItemParam, oper
 			if err != nil {
 				return nil, err
 			}
-			if errs := slices.Concat(fieldErrs, uniqueErrs); !errs.Empty() {
+			refErrs, err := i.referenceFieldErrors(ctx, changed, param.Fields, sp, oldItem, fieldErrs.Keys())
+			if err != nil {
+				return nil, err
+			}
+			if errs := slices.Concat(fieldErrs, uniqueErrs, refErrs); !errs.Empty() {
 				return nil, errs
 			}
 
@@ -825,6 +833,117 @@ func (i Item) uniqueFieldErrors(ctx context.Context, fields item.Fields, sp *sch
 		}
 	}
 	return errs, nil
+}
+
+// referenceFieldErrors reports every reference field in fields whose value is not an item of the field's target model,
+// including references to items that don't exist and to metadata items of the target model.
+// itm is the item being updated (nil on create): a referenced item that the same field (in the same group instance)
+// already stores is not reported, so a bad reference stored before this check existed doesn't block saving the item.
+// Fields in skip already have an error and are not checked.
+// inputs are the field inputs the fields were parsed from, used to report the index of a value as it was sent.
+func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, inputs item.FieldInputList, sp *schema.Package, itm *item.Item, skip schema.FieldKeySet) (schema.FieldValidationErrors, error) {
+	type reference struct {
+		field  *item.Field
+		sf     *schema.Field
+		target id.ModelID
+		item   id.ItemID
+		index  int
+	}
+
+	var refs []reference
+	for _, f := range fields {
+		if skip.Has(f.FieldID(), f.ItemGroup()) {
+			continue
+		}
+		sf := sp.Field(f.FieldID())
+		if sf == nil {
+			continue
+		}
+		fr, ok := schema.FieldReferenceFromTypeProperty(sf.TypeProperty())
+		if !ok {
+			continue
+		}
+		stored := storedReferences(itm, f)
+		inputIdx := inputIndexes(inputs, sf, f.ItemGroup())
+		for idx, v := range f.Value().Values() {
+			iid, ok := v.ValueReference()
+			if !ok || iid.IsEmpty() || stored.Has(iid) {
+				continue
+			}
+			if idx < len(inputIdx) {
+				idx = inputIdx[idx]
+			}
+			refs = append(refs, reference{field: f, sf: sf, target: fr.Model(), item: iid, index: idx})
+		}
+	}
+	if len(refs) == 0 {
+		return nil, nil
+	}
+
+	ids := lo.Uniq(lo.Map(refs, func(r reference, _ int) id.ItemID { return r.item }))
+	found, err := i.repos.Item.FindByIDs(ctx, ids, nil)
+	if err != nil {
+		return nil, err
+	}
+	models := make(map[id.ItemID]id.ModelID, len(found))
+	for _, v := range found {
+		// a metadata item has its model's ID but isn't a content item of it
+		if v.Value().IsMetadata() {
+			continue
+		}
+		models[v.Value().ID()] = v.Value().Model()
+	}
+
+	var errs schema.FieldValidationErrors
+	for _, r := range refs {
+		if m, ok := models[r.item]; ok && m == r.target {
+			continue
+		}
+		e := r.sf.ValidationError(interfaces.ErrInvalidReference, schema.FieldValidationCodeInvalidReference).WithGroup(r.field.ItemGroup())
+		if r.sf.Multiple() {
+			e = e.WithIndex(r.index)
+		}
+		errs = append(errs, e)
+	}
+	return errs, nil
+}
+
+// storedReferences returns the items that the field of itm matching f (in the same group instance) references.
+func storedReferences(itm *item.Item, f *item.Field) id.ItemIDList {
+	if itm == nil {
+		return nil
+	}
+	oldF := itm.Field(f.FieldID())
+	if f.ItemGroup() != nil {
+		oldF = itm.FieldByItemGroupAndID(f.FieldID(), *f.ItemGroup())
+	}
+	if oldF == nil {
+		return nil
+	}
+	return lo.FilterMap(oldF.Value().Values(), func(v *value.Value, _ int) (id.ItemID, bool) {
+		return v.ValueReference()
+	})
+}
+
+// inputIndexes returns, for each value parsed from the input sent for sf, that value's position in the input.
+// Parsing drops nulls and invalid values the same way schema.Field.ParseValue does, so the positions can differ.
+// It returns nil when no list was sent for sf, and the value indexes are then used as they are.
+func inputIndexes(inputs item.FieldInputList, sf *schema.Field, group *id.ItemGroupID) []int {
+	in, ok := lo.Find(inputs, func(in item.FieldInput) bool {
+		if lo.FromPtr(in.Group) != lo.FromPtr(group) {
+			return false
+		}
+		return in.Field != nil && *in.Field == sf.ID() || in.Key != nil && in.Key.IsValid() && *in.Key == sf.Key()
+	})
+	if !ok {
+		return nil
+	}
+	raw, ok := in.Value.([]any)
+	if !ok {
+		return nil
+	}
+	_, kept, _ := value.NewMultipleStrict(sf.Type(), raw)
+	return kept
 }
 
 func (i Item) handleReferenceFields(ctx context.Context, s schema.Schema, itm *item.Item, oldFields item.Fields) error {

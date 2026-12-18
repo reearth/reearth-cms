@@ -19,6 +19,7 @@ var commands = map[string]command{
 	"drop-event-collection": DropEventCollection,
 	"metadata-item-threads": MetadataItemThreads,
 	"project-alias":         ProjectAlias,
+	"reference-field-model": ReferenceFieldModel,
 }
 
 func main() {

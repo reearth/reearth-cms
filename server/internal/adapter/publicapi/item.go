@@ -136,7 +136,8 @@ func getReferencedItems(ctx context.Context, i *item.Item, sp *schema.Package, p
 		return nil
 	}
 	// A stored reference may point at an item outside the field's target model, so check the loaded item's model too.
-	// TODO: remove this filter once item writes validate that reference values belong to the field's target model.
+	// Writes validate references now, but values stored earlier stay until the reference-field-model migration removes them.
+	// TODO: remove this filter after reference-field-model has run with --wet-run in production.
 	// https://www.notion.so/42816e0fb16581b1980ec65c15186611
 	referencedItems = lo.Filter(referencedItems, func(ii item.Versioned, _ int) bool {
 		return publicModels.Has(ii.Value().Model())
