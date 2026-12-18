@@ -5,7 +5,7 @@ on:
       CODECOV_TOKEN:
         required: false
 jobs:
-  ci-server-lint:
+  ci-worker-lint:
     name: lint
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,17 +47,17 @@ jobs:
           go mod tidy
           git diff --exit-code -- go.mod go.sum
         working-directory: shared
-      - name: Check go fmt (shared)
-        working-directory: shared
+      - name: Check gofmt
+        # Check every package in worker and shared; `go fmt ./` only covered
+        # the root package of worker.
         run: |
-          go fmt ./...
-          git diff --exit-code ./
-      - name: Check go fmt
-        working-directory: worker
-        run: |
-          go fmt ./
-          git diff --exit-code ./
-  ci-server-test:
+          unformatted=$(gofmt -l worker shared)
+          if [ -n "$unformatted" ]; then
+            echo "::error::These files need gofmt (run: gofmt -w <file>):"
+            echo "$unformatted"
+            exit 1
+          fi
+  ci-worker-test:
     name: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
