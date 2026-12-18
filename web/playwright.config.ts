@@ -17,10 +17,20 @@ export const baseURL = process.env.REEARTH_CMS_E2E_BASEURL || "http://localhost:
 
 const allureResultsDir = path.resolve(__dirname, "allure-results");
 
+const sharedStateSpecs = [
+  "**/auth/auth.spec.ts",
+  "**/settings/account/*.spec.ts",
+  "**/settings/integrations.spec.ts",
+  "**/settings/myIntegrations.spec.ts",
+  "**/project/project.spec.ts",
+  "**/project/settings.spec.ts",
+  "**/workspace/workspace.spec.ts",
+];
+
 const config: PlaywrightTestConfig = {
   globalSetup: path.resolve(__dirname, "./e2e/global-setup.ts"),
   workers: isCI ? 1 : "25%",
-  retries: 10,
+  retries: isCI ? 2 : 1,
   maxFailures: isCI ? 4 : 10,
   forbidOnly: isCI,
   use: {
@@ -53,6 +63,20 @@ const config: PlaywrightTestConfig = {
     },
     {
       name: "chromium",
+      testIgnore: sharedStateSpecs,
+      use: {
+        ...devices["Desktop Chrome"],
+        storageState: authFile,
+        launchOptions: {
+          slowMo: isCI ? 300 : 0,
+        },
+      },
+      dependencies: ["setup"],
+    },
+    {
+      name: "chromium-shared-state",
+      testMatch: sharedStateSpecs,
+      workers: 1,
       use: {
         ...devices["Desktop Chrome"],
         storageState: authFile,
