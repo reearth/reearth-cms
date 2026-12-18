@@ -13,7 +13,7 @@ import (
 )
 
 // AddIntegrationToWorkspace is the resolver for the addIntegrationToWorkspace field.
-func (r *mutationResolver) AddIntegrationToWorkspace(ctx context.Context, input gqlmodel.AddIntegrationToWorkspaceInput) (*gqlmodel.AddUsersToWorkspacePayload, error) {
+func (r *mutationResolver) AddIntegrationToWorkspace(ctx context.Context, input gqlmodel.AddIntegrationToWorkspaceInput) (*gqlmodel.AddIntegrationToWorkspacePayload, error) {
 	wId, iId, err := gqlmodel.ToID2[id.Workspace, id.Integration](input.WorkspaceID, input.IntegrationID)
 	if err != nil {
 		return nil, err
@@ -24,7 +24,7 @@ func (r *mutationResolver) AddIntegrationToWorkspace(ctx context.Context, input 
 		return nil, err
 	}
 
-	return &gqlmodel.AddUsersToWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
+	return &gqlmodel.AddIntegrationToWorkspacePayload{Workspace: gqlmodel.ToWorkspace(res)}, nil
 }
 
 // RemoveIntegrationFromWorkspace is the resolver for the removeIntegrationFromWorkspace field.

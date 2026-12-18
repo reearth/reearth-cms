@@ -251,7 +251,7 @@ export type AddIntegrationToWorkspaceMutationVariables = Exact<{
 
 export type AddIntegrationToWorkspaceMutation = {
   addIntegrationToWorkspace: {
-    __typename: "AddUsersToWorkspacePayload";
+    __typename: "AddIntegrationToWorkspacePayload";
     workspace: {
       __typename: "Workspace";
       id: string;

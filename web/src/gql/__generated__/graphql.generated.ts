@@ -33,8 +33,8 @@ export type AddIntegrationToWorkspaceInput = {
   workspaceId: Scalars["ID"]["input"];
 };
 
-export type AddUsersToWorkspacePayload = {
-  __typename?: "AddUsersToWorkspacePayload";
+export type AddIntegrationToWorkspacePayload = {
+  __typename?: "AddIntegrationToWorkspacePayload";
   workspace: Workspace;
 };
 
@@ -947,7 +947,7 @@ export enum MultipleOperator {
 export type Mutation = {
   __typename?: "Mutation";
   addComment?: Maybe<CommentPayload>;
-  addIntegrationToWorkspace?: Maybe<AddUsersToWorkspacePayload>;
+  addIntegrationToWorkspace?: Maybe<AddIntegrationToWorkspacePayload>;
   approveRequest?: Maybe<RequestPayload>;
   cancelJob?: Maybe<Job>;
   createAPIKey?: Maybe<ApiKeyPayload>;

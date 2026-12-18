@@ -56,7 +56,7 @@ type AddIntegrationToWorkspaceInput struct {
 	Role          Role `json:"role"`
 }
 
-type AddUsersToWorkspacePayload struct {
+type AddIntegrationToWorkspacePayload struct {
 	Workspace *Workspace `json:"workspace"`
 }
 

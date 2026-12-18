@@ -63,7 +63,7 @@ type ComplexityRoot struct {
 		Public func(childComplexity int) int
 	}
 
-	AddUsersToWorkspacePayload struct {
+	AddIntegrationToWorkspacePayload struct {
 		Workspace func(childComplexity int) int
 	}
 
@@ -1103,7 +1103,7 @@ type MutationResolver interface {
 	AddComment(ctx context.Context, input gqlmodel.AddCommentInput) (*gqlmodel.CommentPayload, error)
 	UpdateComment(ctx context.Context, input gqlmodel.UpdateCommentInput) (*gqlmodel.CommentPayload, error)
 	DeleteComment(ctx context.Context, input gqlmodel.DeleteCommentInput) (*gqlmodel.DeleteCommentPayload, error)
-	AddIntegrationToWorkspace(ctx context.Context, input gqlmodel.AddIntegrationToWorkspaceInput) (*gqlmodel.AddUsersToWorkspacePayload, error)
+	AddIntegrationToWorkspace(ctx context.Context, input gqlmodel.AddIntegrationToWorkspaceInput) (*gqlmodel.AddIntegrationToWorkspacePayload, error)
 	RemoveIntegrationFromWorkspace(ctx context.Context, input gqlmodel.RemoveIntegrationFromWorkspaceInput) (*gqlmodel.RemoveIntegrationFromWorkspacePayload, error)
 	UpdateIntegrationOfWorkspace(ctx context.Context, input gqlmodel.UpdateIntegrationOfWorkspaceInput) (*gqlmodel.UpdateMemberOfWorkspacePayload, error)
 	UpdateWorkspaceSettings(ctx context.Context, input gqlmodel.UpdateWorkspaceSettingsInput) (*gqlmodel.UpdateWorkspaceSettingsPayload, error)
@@ -1201,12 +1201,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.APIKeyPayload.Public(childComplexity), true
 
-	case "AddUsersToWorkspacePayload.workspace":
-		if e.ComplexityRoot.AddUsersToWorkspacePayload.Workspace == nil {
+	case "AddIntegrationToWorkspacePayload.workspace":
+		if e.ComplexityRoot.AddIntegrationToWorkspacePayload.Workspace == nil {
 			break
 		}
 
-		return e.ComplexityRoot.AddUsersToWorkspacePayload.Workspace(childComplexity), true
+		return e.ComplexityRoot.AddIntegrationToWorkspacePayload.Workspace(childComplexity), true
 
 	case "AndCondition.conditions":
 		if e.ComplexityRoot.AndCondition.Conditions == nil {
@@ -7153,7 +7153,7 @@ input UpdateIntegrationOfWorkspaceInput {
 
 # extend type Query { }
 
-type AddUsersToWorkspacePayload {
+type AddIntegrationToWorkspacePayload {
     workspace: Workspace!
 }
 
@@ -7166,7 +7166,7 @@ type UpdateMemberOfWorkspacePayload {
 }
 
 extend type Mutation {
-    addIntegrationToWorkspace(input: AddIntegrationToWorkspaceInput!): AddUsersToWorkspacePayload
+    addIntegrationToWorkspace(input: AddIntegrationToWorkspaceInput!): AddIntegrationToWorkspacePayload
     removeIntegrationFromWorkspace(input: RemoveIntegrationFromWorkspaceInput!): RemoveIntegrationFromWorkspacePayload
     updateIntegrationOfWorkspace(input: UpdateIntegrationOfWorkspaceInput!): UpdateMemberOfWorkspacePayload
 }
@@ -7297,12 +7297,12 @@ func (ec *executionContext) childFields_APIKeyPayload(ctx context.Context, field
 	return nil, fmt.Errorf("no field named %q was found under type APIKeyPayload", field.Name)
 }
 
-func (ec *executionContext) childFields_AddUsersToWorkspacePayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+func (ec *executionContext) childFields_AddIntegrationToWorkspacePayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "workspace":
-		return ec.fieldContext_AddUsersToWorkspacePayload_workspace(ctx, field)
+		return ec.fieldContext_AddIntegrationToWorkspacePayload_workspace(ctx, field)
 	}
-	return nil, fmt.Errorf("no field named %q was found under type AddUsersToWorkspacePayload", field.Name)
+	return nil, fmt.Errorf("no field named %q was found under type AddIntegrationToWorkspacePayload", field.Name)
 }
 
 func (ec *executionContext) childFields_Asset(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -10231,13 +10231,13 @@ func (ec *executionContext) fieldContext_APIKeyPayload_public(_ context.Context,
 	return fc, nil
 }
 
-func (ec *executionContext) _AddUsersToWorkspacePayload_workspace(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AddUsersToWorkspacePayload) (ret graphql.Marshaler) {
+func (ec *executionContext) _AddIntegrationToWorkspacePayload_workspace(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AddIntegrationToWorkspacePayload) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_AddUsersToWorkspacePayload_workspace(ctx, field)
+			return ec.fieldContext_AddIntegrationToWorkspacePayload_workspace(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Workspace, nil
@@ -10250,9 +10250,9 @@ func (ec *executionContext) _AddUsersToWorkspacePayload_workspace(ctx context.Co
 		true,
 	)
 }
-func (ec *executionContext) fieldContext_AddUsersToWorkspacePayload_workspace(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_AddIntegrationToWorkspacePayload_workspace(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
-		Object:     "AddUsersToWorkspacePayload",
+		Object:     "AddIntegrationToWorkspacePayload",
 		Field:      field,
 		IsMethod:   false,
 		IsResolver: false,
@@ -18687,8 +18687,8 @@ func (ec *executionContext) _Mutation_addIntegrationToWorkspace(ctx context.Cont
 			return ec.Resolvers.Mutation().AddIntegrationToWorkspace(ctx, fc.Args["input"].(gqlmodel.AddIntegrationToWorkspaceInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.AddUsersToWorkspacePayload) graphql.Marshaler {
-			return ec.marshalOAddUsersToWorkspacePayload2ᚖgithubᚗcomᚋreearthᚋreearthᚑcmsᚋserverᚋinternalᚋadapterᚋgqlᚋgqlmodelᚐAddUsersToWorkspacePayload(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.AddIntegrationToWorkspacePayload) graphql.Marshaler {
+			return ec.marshalOAddIntegrationToWorkspacePayload2ᚖgithubᚗcomᚋreearthᚋreearthᚑcmsᚋserverᚋinternalᚋadapterᚋgqlᚋgqlmodelᚐAddIntegrationToWorkspacePayload(ctx, selections, v)
 		},
 		true,
 		false,
@@ -18701,7 +18701,7 @@ func (ec *executionContext) fieldContext_Mutation_addIntegrationToWorkspace(ctx 
 		IsMethod:   true,
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_AddUsersToWorkspacePayload(ctx, field)
+			return ec.childFields_AddIntegrationToWorkspacePayload(ctx, field)
 		},
 	}
 	defer func() {
@@ -33388,19 +33388,19 @@ func (ec *executionContext) _APIKeyPayload(ctx context.Context, sel ast.Selectio
 	return out
 }
 
-var addUsersToWorkspacePayloadImplementors = []string{"AddUsersToWorkspacePayload"}
+var addIntegrationToWorkspacePayloadImplementors = []string{"AddIntegrationToWorkspacePayload"}
 
-func (ec *executionContext) _AddUsersToWorkspacePayload(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.AddUsersToWorkspacePayload) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, addUsersToWorkspacePayloadImplementors)
+func (ec *executionContext) _AddIntegrationToWorkspacePayload(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.AddIntegrationToWorkspacePayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, addIntegrationToWorkspacePayloadImplementors)
 
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		switch field.Name {
 		case "__typename":
-			out.Values[i] = graphql.MarshalString("AddUsersToWorkspacePayload")
+			out.Values[i] = graphql.MarshalString("AddIntegrationToWorkspacePayload")
 		case "workspace":
-			out.Values[i] = ec._AddUsersToWorkspacePayload_workspace(ctx, field, obj)
+			out.Values[i] = ec._AddIntegrationToWorkspacePayload_workspace(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -42479,11 +42479,11 @@ func (ec *executionContext) marshalOAPIKeyPayload2ᚖgithubᚗcomᚋreearthᚋre
 	return ec._APIKeyPayload(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOAddUsersToWorkspacePayload2ᚖgithubᚗcomᚋreearthᚋreearthᚑcmsᚋserverᚋinternalᚋadapterᚋgqlᚋgqlmodelᚐAddUsersToWorkspacePayload(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.AddUsersToWorkspacePayload) graphql.Marshaler {
+func (ec *executionContext) marshalOAddIntegrationToWorkspacePayload2ᚖgithubᚗcomᚋreearthᚋreearthᚑcmsᚋserverᚋinternalᚋadapterᚋgqlᚋgqlmodelᚐAddIntegrationToWorkspacePayload(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.AddIntegrationToWorkspacePayload) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
-	return ec._AddUsersToWorkspacePayload(ctx, sel, v)
+	return ec._AddIntegrationToWorkspacePayload(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOAndConditionInput2ᚖgithubᚗcomᚋreearthᚋreearthᚑcmsᚋserverᚋinternalᚋadapterᚋgqlᚋgqlmodelᚐAndConditionInput(ctx context.Context, v any) (*gqlmodel.AndConditionInput, error) {
