@@ -5,6 +5,8 @@ import { devices } from "@playwright/test";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import * as dotenv from "dotenv";
 
+import { isCI } from "./e2e/config/config";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, ".env") });
@@ -17,14 +19,14 @@ const allureResultsDir = path.resolve(__dirname, "allure-results");
 
 const config: PlaywrightTestConfig = {
   globalSetup: path.resolve(__dirname, "./e2e/global-setup.ts"),
-  workers: process.env.CI ? 1 : "25%",
+  workers: isCI ? 1 : "25%",
   retries: 10,
-  maxFailures: process.env.CI ? 4 : 10,
-  forbidOnly: !!process.env.CI,
+  maxFailures: isCI ? 4 : 10,
+  forbidOnly: isCI,
   use: {
     baseURL,
     screenshot: "only-on-failure",
-    video: process.env.CI ? "on-first-retry" : "retain-on-failure",
+    video: isCI ? "on-first-retry" : "retain-on-failure",
     locale: "en-US",
     actionTimeout: 60 * 1000,
     navigationTimeout: 60 * 1000,
@@ -32,7 +34,7 @@ const config: PlaywrightTestConfig = {
   testDir: "./e2e/tests",
   testMatch: "**/*.spec.ts",
   testIgnore: ["**/node_modules/**", "**/dist/**", "**/build/**"],
-  reporter: process.env.CI
+  reporter: isCI
     ? [["blob"], ["github"], ["list"], ["allure-playwright", { resultsDir: allureResultsDir }]]
     : [
         ["list"],
@@ -55,7 +57,7 @@ const config: PlaywrightTestConfig = {
         ...devices["Desktop Chrome"],
         storageState: authFile,
         launchOptions: {
-          slowMo: process.env.CI ? 300 : 0,
+          slowMo: isCI ? 300 : 0,
         },
       },
       dependencies: ["setup"],

@@ -328,6 +328,33 @@ func (e FieldSelectorType) Valid() bool {
 	}
 }
 
+// Defines values for ItemStatus.
+const (
+	ItemStatusDraft        ItemStatus = "draft"
+	ItemStatusPublic       ItemStatus = "public"
+	ItemStatusPublicDraft  ItemStatus = "publicDraft"
+	ItemStatusPublicReview ItemStatus = "publicReview"
+	ItemStatusReview       ItemStatus = "review"
+)
+
+// Valid indicates whether the value is a known member of the ItemStatus enum.
+func (e ItemStatus) Valid() bool {
+	switch e {
+	case ItemStatusDraft:
+		return true
+	case ItemStatusPublic:
+		return true
+	case ItemStatusPublicDraft:
+		return true
+	case ItemStatusPublicReview:
+		return true
+	case ItemStatusReview:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectRequestRole.
 const (
 	MAINTAINER ProjectRequestRole = "MAINTAINER"
@@ -954,6 +981,9 @@ type Item struct {
 	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
 }
 
+// ItemStatus Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.
+type ItemStatus string
+
 // Model defines model for model.
 type Model struct {
 	CreatedAt        *time.Time `json:"createdAt,omitempty"`
@@ -1050,11 +1080,17 @@ type VersionedItem struct {
 	ModelId         *ModelID              `json:"modelId,omitempty"`
 	OriginalItemId  *ItemID               `json:"originalItemId,omitempty"`
 	Parents         *[]openapi_types.UUID `json:"parents,omitempty"`
-	ReferencedItems *[]VersionedItem      `json:"referencedItems,omitempty"`
+	ReferencedItems *VersionedItems       `json:"referencedItems,omitempty"`
 	Refs            *[]string             `json:"refs,omitempty"`
-	UpdatedAt       *time.Time            `json:"updatedAt,omitempty"`
-	Version         *openapi_types.UUID   `json:"version,omitempty"`
+
+	// Status Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.
+	Status    *ItemStatus         `json:"status,omitempty"`
+	UpdatedAt *time.Time          `json:"updatedAt,omitempty"`
+	Version   *openapi_types.UUID `json:"version,omitempty"`
 }
+
+// VersionedItems defines model for versionedItems.
+type VersionedItems = []VersionedItem
 
 // AssetIdParam defines model for assetIdParam.
 type AssetIdParam = AssetID
@@ -1103,6 +1139,12 @@ type SortParam string
 
 // WorkspaceIdOrAliasParam defines model for workspaceIdOrAliasParam.
 type WorkspaceIdOrAliasParam = WorkspaceIDOrAlias
+
+// ConflictError defines model for ConflictError.
+type ConflictError struct {
+	// Error The error message
+	Error string `json:"error"`
+}
 
 // FieldValidationError defines model for FieldValidationError.
 type FieldValidationError struct {
@@ -1490,6 +1532,15 @@ type ItemUpdateJSONBody struct {
 	Asset          *AssetEmbedding `json:"asset,omitempty"`
 	Fields         *[]Field        `json:"fields,omitempty"`
 	MetadataFields *[]Field        `json:"metadataFields,omitempty"`
+
+	// Version The version the item is expected to be at: the `version` of the item as the client last read it.
+	// If it is given and differs from the latest version of the item when the request is received, the request fails with 409 and neither `fields` nor `metadataFields` is applied.
+	// If it is omitted, the item is updated without this check.
+	//
+	// It is the version of the item itself. Updating `metadataFields` alone does not change it, so it does not detect concurrent changes to the metadata.
+	// The version is checked before anything is written, and again when `fields` is updated, in the same database transaction as that update if the database of the server supports transactions.
+	// `metadataFields` is written between these two checks, and in a request with only `metadataFields` only the first check is made. So a request that races with another change to the same item can fail after `metadataFields` has been written.
+	Version *openapi_types.UUID `json:"version,omitempty"`
 }
 
 // ItemCommentCreateJSONBody defines body for ItemCommentCreate for application/json ContentType.
@@ -1524,10 +1575,9 @@ type FieldCreateJSONBody struct {
 
 // FieldUpdateJSONBody defines body for FieldUpdate for application/json ContentType.
 type FieldUpdateJSONBody struct {
-	Key      *string    `json:"key,omitempty"`
-	Multiple *bool      `json:"multiple,omitempty"`
-	Required *bool      `json:"required,omitempty"`
-	Type     *ValueType `json:"type,omitempty"`
+	Key      *string `json:"key,omitempty"`
+	Multiple *bool   `json:"multiple,omitempty"`
+	Required *bool   `json:"required,omitempty"`
 }
 
 // ProjectCreateJSONRequestBody defines body for ProjectCreate for application/json ContentType.

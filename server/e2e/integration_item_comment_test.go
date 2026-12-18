@@ -1,14 +1,29 @@
 package e2e
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
+	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
+	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integrationapi"
+	"github.com/reearth/reearth-cms/server/pkg/item"
 )
+
+var itmNoThread = id.NewItemID()
+
+// baseSeederWithNoThreadItem adds an item of mId1 that has no thread.
+func baseSeederWithNoThreadItem(ctx context.Context, r *repo.Container, g *gateway.Container) error {
+	if err := baseSeeder(ctx, r, g); err != nil {
+		return err
+	}
+	itm := item.New().ID(itmNoThread).Schema(sid1).Model(mId1).Project(pid).User(uId).MustBuild()
+	return r.Item.Save(ctx, itm)
+}
 
 func iAPIItemCommentList(e *httpexpect.Expect, workspaceIdOrAlias any, projectIdOrAlias any, modelIdOrKey any, itemId any) *httpexpect.Request {
 	endpoint := "/api/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/{itemId}/comments"
@@ -73,7 +88,7 @@ func TestIntegrationItemCommentListAPI(t *testing.T) {
 
 // Post|/items/{itemId}/comments
 func TestIntegrationCreateItemCommentAPI(t *testing.T) {
-	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	e := StartServer(t, &app.Config{}, true, baseSeederWithNoThreadItem)
 
 	iAPIItemCommentCreate(e, wId0, pid, mId1, id.NewItemID()).
 		Expect().
@@ -110,7 +125,7 @@ func TestIntegrationCreateItemCommentAPI(t *testing.T) {
 	c.Value("content").IsEqual("test")
 
 	// item with no thread
-	iAPIItemCommentCreate(e, wId0, pid, mId1, itmId7).
+	iAPIItemCommentCreate(e, wId0, pid, mId1, itmNoThread).
 		WithHeader("authorization", "Bearer "+secret).
 		WithJSON(map[string]any{
 			"content": "test2",
@@ -123,7 +138,7 @@ func TestIntegrationCreateItemCommentAPI(t *testing.T) {
 
 // Patch|/items/{itemId}/comments/{commentId}
 func TestIntegrationUpdateItemCommentAPI(t *testing.T) {
-	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	e := StartServer(t, &app.Config{}, true, baseSeederWithNoThreadItem)
 
 	iAPIItemCommentUpdate(e, wId0, pid, mId1, id.NewItemID(), id.NewCommentID()).
 		Expect().
@@ -161,7 +176,7 @@ func TestIntegrationUpdateItemCommentAPI(t *testing.T) {
 	r.Value("content").IsEqual("updated content")
 
 	// item with no thread: there is no comment to update
-	iAPIItemCommentUpdate(e, wId0, pid, mId1, itmId7, id.NewCommentID()).
+	iAPIItemCommentUpdate(e, wId0, pid, mId1, itmNoThread, id.NewCommentID()).
 		WithHeader("authorization", "Bearer "+secret).
 		WithJSON(map[string]any{"content": "updated content"}).
 		Expect().
@@ -172,7 +187,7 @@ func TestIntegrationUpdateItemCommentAPI(t *testing.T) {
 
 // Delete|/items/{itemId}/comments/{commentId}
 func TestIntegrationDeleteItemCommentAPI(t *testing.T) {
-	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	e := StartServer(t, &app.Config{}, true, baseSeederWithNoThreadItem)
 
 	iAPIItemCommentDelete(e, wId0, pid, mId1, id.NewItemID(), id.NewCommentID()).
 		WithHeader("authorization", "Bearer secret_abc").
@@ -194,10 +209,44 @@ func TestIntegrationDeleteItemCommentAPI(t *testing.T) {
 		JSON().Object().Value("comments").Array().IsEmpty()
 
 	// item with no thread: there is no comment to delete
-	iAPIItemCommentDelete(e, wId0, pid, mId1, itmId7, id.NewCommentID()).
+	iAPIItemCommentDelete(e, wId0, pid, mId1, itmNoThread, id.NewCommentID()).
 		WithHeader("authorization", "Bearer "+secret).
 		Expect().
 		Status(http.StatusBadRequest).
 		JSON().
 		IsEqual(map[string]any{"error": "invalid params"})
+}
+
+// Item comments are only served or changed under the item's own model. itmId1 belongs to mId1.
+func TestIntegrationItemCommentAPIURLScope(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	auth := func(r *httpexpect.Request) *httpexpect.Request {
+		return r.WithHeader("authorization", "Bearer "+secret)
+	}
+
+	auth(iAPIItemCommentList(e, wId0, pid, mId2, itmId1)).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIItemCommentCreate(e, wId0, pid, mId2, itmId1)).
+		WithJSON(map[string]any{"content": "test"}).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIItemCommentUpdate(e, wId0, pid, mId2, itmId1, id.NewCommentID())).
+		WithJSON(map[string]any{"content": "test"}).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIItemCommentDelete(e, wId0, pid, mId2, itmId1, id.NewCommentID())).
+		Expect().
+		Status(http.StatusNotFound)
+
+	// the comment was not added under the wrong path: itmId1 still has only its seeded comment
+	auth(iAPIItemCommentList(e, wId0, pid, mId1, itmId1)).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		Value("comments").Array().Length().IsEqual(1)
 }

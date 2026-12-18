@@ -11,7 +11,7 @@ import type { Property } from "@reearth-cms/components/molecules/Asset/Viewers/M
 import type { WorkspaceSettings } from "@reearth-cms/components/molecules/Workspace/types";
 import { useT } from "@reearth-cms/i18n";
 
-import { imageryGet, terrainGet } from "./provider";
+import { imageryGet, syncIonLogoCredit, terrainGet } from "./provider";
 import { sortProperties } from "./sortProperty";
 
 type Props = {
@@ -146,6 +146,12 @@ const ResiumViewer: React.FC<Props> = ({
       : [];
   }, [workspaceSettings.terrains]);
 
+  useEffect(() => {
+    syncIonLogoCredit(
+      workspaceSettings.terrains?.enabled ? workspaceSettings.terrains.resources : [],
+    );
+  }, [workspaceSettings.terrains]);
+
   return (
     <Container>
       {isLoading && <LoadingOverlay>{t("Loading")}</LoadingOverlay>}
@@ -192,6 +198,12 @@ const Container = styled.div`
 
 const StyledViewer = styled(Viewer)<{ hidden?: boolean }>`
   visibility: ${({ hidden }) => (hidden ? "hidden" : "visible")};
+  /* No ancestor has a definite height, so Cesium's height: 100% chain never resolves */
+  aspect-ratio: 2 / 1;
+  .cesium-widget canvas {
+    /* An inline canvas leaves baseline space below it */
+    display: block;
+  }
   .cesium-baseLayerPicker-dropDown {
     box-sizing: content-box;
   }
