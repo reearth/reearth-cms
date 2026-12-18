@@ -192,6 +192,13 @@ export class E2EApi {
     return id;
   }
 
+  /** A workspace to create projects in through the UI, chosen as `setupProject` chooses one. */
+  async setupWorkspace(): Promise<string> {
+    return parseConfigBoolean(config.disableWorkspaceUi)
+      ? this.personalWorkspaceId()
+      : this.createWorkspace();
+  }
+
   async createProject(workspaceId: string, name = getId()): Promise<string> {
     // The UI fills the alias with the name; a longer one avoids clashes with leftovers.
     // The name part is shortened, never the random suffix, so long names stay unique too.
