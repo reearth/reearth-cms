@@ -2,12 +2,15 @@ package account
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter"
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/integration"
 	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/appx"
@@ -81,7 +84,7 @@ func TestMock_FindMe(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := NewMock().FindMe(tt.ctx())
+			got, err := NewMock(memory.NewIntegration()).FindMe(tt.ctx())
 
 			if tt.wantErr != nil {
 				assert.ErrorIs(t, err, tt.wantErr)
@@ -102,38 +105,38 @@ func TestMock_UserReads(t *testing.T) {
 	t.Run("FindUserBySub returns the fixed user for any sub", func(t *testing.T) {
 		t.Parallel()
 		for _, sub := range []string{"auth0|a", "oidc|b", "dex|c"} {
-			got, err := NewMock().FindUserBySub(ctx, sub)
+			got, err := NewMock(memory.NewIntegration()).FindUserBySub(ctx, sub)
 			require.NoError(t, err)
 			assertMockUser(t, got)
 		}
-		_, err := NewMock().FindUserBySub(ctx, "")
+		_, err := NewMock(memory.NewIntegration()).FindUserBySub(ctx, "")
 		assert.ErrorIs(t, err, rerror.ErrNotFound)
 	})
 
 	t.Run("FindUserByID", func(t *testing.T) {
 		t.Parallel()
-		got, err := NewMock().FindUserByID(ctx, MockUserID)
+		got, err := NewMock(memory.NewIntegration()).FindUserByID(ctx, MockUserID)
 		require.NoError(t, err)
 		assertMockUser(t, got)
-		_, err = NewMock().FindUserByID(ctx, other)
+		_, err = NewMock(memory.NewIntegration()).FindUserByID(ctx, other)
 		assert.ErrorIs(t, err, rerror.ErrNotFound)
 	})
 
 	t.Run("FindUsersByIDs", func(t *testing.T) {
 		t.Parallel()
-		got, err := NewMock().FindUsersByIDs(ctx, user.IDList{other, MockUserID})
+		got, err := NewMock(memory.NewIntegration()).FindUsersByIDs(ctx, user.IDList{other, MockUserID})
 		require.NoError(t, err)
 		require.Len(t, got, 1)
 		assertMockUser(t, got[0])
-		got, err = NewMock().FindUsersByIDs(ctx, user.IDList{other})
+		got, err = NewMock(memory.NewIntegration()).FindUsersByIDs(ctx, user.IDList{other})
 		require.NoError(t, err)
 		assert.Empty(t, got)
 	})
 
 	t.Run("callers cannot change the fixed user", func(t *testing.T) {
 		t.Parallel()
-		a, _ := NewMock().FindUserByID(ctx, MockUserID)
-		b, _ := NewMock().FindUserByID(ctx, MockUserID)
+		a, _ := NewMock(memory.NewIntegration()).FindUserByID(ctx, MockUserID)
+		b, _ := NewMock(memory.NewIntegration()).FindUserByID(ctx, MockUserID)
 		assert.NotSame(t, a, b)
 	})
 }
@@ -145,69 +148,141 @@ func TestMock_WorkspaceReads(t *testing.T) {
 
 	t.Run("FindWorkspaceByID", func(t *testing.T) {
 		t.Parallel()
-		got, err := NewMock().FindWorkspaceByID(ctx, MockWorkspaceID)
+		got, err := NewMock(memory.NewIntegration()).FindWorkspaceByID(ctx, MockWorkspaceID)
 		require.NoError(t, err)
 		assertMockWorkspace(t, got)
 		assert.Empty(t, got.Integrations())
-		_, err = NewMock().FindWorkspaceByID(ctx, other)
+		_, err = NewMock(memory.NewIntegration()).FindWorkspaceByID(ctx, other)
 		assert.ErrorIs(t, err, rerror.ErrNotFound)
 	})
 
 	t.Run("FindWorkspaceByIDOrAlias", func(t *testing.T) {
 		t.Parallel()
-		got, err := NewMock().FindWorkspaceByIDOrAlias(ctx, workspace.IDOrAlias(MockWorkspaceID.String()))
+		got, err := NewMock(memory.NewIntegration()).FindWorkspaceByIDOrAlias(ctx, workspace.IDOrAlias(MockWorkspaceID.String()))
 		require.NoError(t, err)
 		assertMockWorkspace(t, got)
-		_, err = NewMock().FindWorkspaceByIDOrAlias(ctx, "some-alias")
+		_, err = NewMock(memory.NewIntegration()).FindWorkspaceByIDOrAlias(ctx, "some-alias")
 		assert.ErrorIs(t, err, rerror.ErrNotFound)
 	})
 
 	t.Run("FindWorkspacesByIDs", func(t *testing.T) {
 		t.Parallel()
-		got, err := NewMock().FindWorkspacesByIDs(ctx, workspace.IDList{other, MockWorkspaceID})
+		got, err := NewMock(memory.NewIntegration()).FindWorkspacesByIDs(ctx, workspace.IDList{other, MockWorkspaceID})
 		require.NoError(t, err)
 		require.Len(t, got, 1)
 		assertMockWorkspace(t, got[0])
-		got, err = NewMock().FindWorkspacesByIDs(ctx, workspace.IDList{other})
+		got, err = NewMock(memory.NewIntegration()).FindWorkspacesByIDs(ctx, workspace.IDList{other})
 		require.NoError(t, err)
 		assert.Empty(t, got)
 	})
 
 	t.Run("FindWorkspacesByUser", func(t *testing.T) {
 		t.Parallel()
-		got, err := NewMock().FindWorkspacesByUser(ctx, MockUserID)
+		got, err := NewMock(memory.NewIntegration()).FindWorkspacesByUser(ctx, MockUserID)
 		require.NoError(t, err)
 		require.Len(t, got, 1)
 		assertMockWorkspace(t, got[0])
-		got, err = NewMock().FindWorkspacesByUser(ctx, user.NewID())
+		got, err = NewMock(memory.NewIntegration()).FindWorkspacesByUser(ctx, user.NewID())
 		require.NoError(t, err)
 		assert.Empty(t, got)
 	})
 
-	t.Run("every integration is an owner of the workspace", func(t *testing.T) {
-		t.Parallel()
-		iid := id.NewIntegrationID()
-		got, err := NewMock().FindWorkspacesByIntegration(ctx, iid)
-		require.NoError(t, err)
-		require.Len(t, got, 1)
-		assertMockWorkspace(t, got[0])
-		assert.Equal(t, map[workspace.IntegrationID]workspace.IntegrationMember{
-			iid: {Role: workspace.RoleOwner, Active: true, InvitedBy: MockUserID},
-		}, got[0].Integrations())
-		assert.Equal(t, workspace.IDList{MockWorkspaceID}, got.FilterByIntegrationRole(iid, workspace.RoleOwner).IDs())
-	})
-
 	t.Run("RemoveIntegrationsFromAllWorkspaces does nothing", func(t *testing.T) {
 		t.Parallel()
-		assert.NoError(t, NewMock().RemoveIntegrationsFromAllWorkspaces(ctx, workspace.IntegrationIDList{id.NewIntegrationID()}))
+		assert.NoError(t, NewMock(memory.NewIntegration()).RemoveIntegrationsFromAllWorkspaces(ctx, workspace.IntegrationIDList{id.NewIntegrationID()}))
 	})
+}
+
+func TestMock_IntegrationsOfTheFixedUserAreOwners(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// Arrange: two integrations of the fixed user, with no membership setup, and
+	// one of another developer.
+	integrations := memory.NewIntegration()
+	i1 := integration.New().NewID().Developer(MockUserID).Token("t1").MustBuild()
+	i2 := integration.New().NewID().Developer(MockUserID).Token("t2").MustBuild()
+	other := integration.New().NewID().Developer(user.NewID()).Token("t3").MustBuild()
+	for _, i := range []*integration.Integration{i1, i2, other} {
+		require.NoError(t, integrations.Save(ctx, i))
+	}
+	a := NewMock(integrations)
+	member := workspace.IntegrationMember{Role: MockIntegrationRole, Active: true, InvitedBy: MockUserID}
+	want := map[workspace.IntegrationID]workspace.IntegrationMember{i1.ID(): member, i2.ID(): member}
+
+	one := func(l workspace.List, err error) (*workspace.Workspace, error) {
+		if err != nil || len(l) != 1 {
+			return nil, err
+		}
+		return l[0], nil
+	}
+
+	// Every read of the workspace lists them, so webhooks and the integration
+	// settings see the same members as the integration operators.
+	tests := []struct {
+		name string
+		read func() (*workspace.Workspace, error)
+	}{
+		{"FindWorkspaceByID", func() (*workspace.Workspace, error) {
+			return a.FindWorkspaceByID(ctx, MockWorkspaceID)
+		}},
+		{"FindWorkspaceByIDOrAlias", func() (*workspace.Workspace, error) {
+			return a.FindWorkspaceByIDOrAlias(ctx, workspace.IDOrAlias(MockWorkspaceID.String()))
+		}},
+		{"FindWorkspacesByIDs", func() (*workspace.Workspace, error) {
+			return one(a.FindWorkspacesByIDs(ctx, workspace.IDList{MockWorkspaceID}))
+		}},
+		{"FindWorkspacesByUser", func() (*workspace.Workspace, error) {
+			return one(a.FindWorkspacesByUser(ctx, MockUserID))
+		}},
+		{"FindWorkspacesByIntegration", func() (*workspace.Workspace, error) {
+			return one(a.FindWorkspacesByIntegration(ctx, i2.ID()))
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Act
+			got, err := tt.read()
+
+			// Assert
+			require.NoError(t, err)
+			assertMockWorkspace(t, got)
+			assert.Equal(t, want, got.Integrations())
+		})
+	}
+
+	t.Run("an integration of another developer is in no workspace", func(t *testing.T) {
+		t.Parallel()
+		for _, iid := range []workspace.IntegrationID{other.ID(), id.NewIntegrationID()} {
+			got, err := a.FindWorkspacesByIntegration(ctx, iid)
+			require.NoError(t, err)
+			assert.Empty(t, got)
+		}
+	})
+}
+
+func TestMock_IntegrationRepoError(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	wantErr := errors.New("repo error")
+	integrations := memory.NewIntegration()
+	memory.SetIntegrationError(integrations, wantErr)
+	a := NewMock(integrations)
+
+	_, err := a.FindWorkspaceByID(ctx, MockWorkspaceID)
+	assert.Same(t, wantErr, err)
+	_, err = a.FindWorkspacesByIntegration(ctx, id.NewIntegrationID())
+	assert.Same(t, wantErr, err)
 }
 
 func TestMock_UnsupportedOperations(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	a := NewMock()
+	a := NewMock(memory.NewIntegration())
 	op := &usecase.Operator{}
 	wid, iid := MockWorkspaceID, id.NewIntegrationID()
 	err1 := func(_ any, err error) error { return err }

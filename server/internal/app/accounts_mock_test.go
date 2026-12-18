@@ -21,9 +21,9 @@ import (
 func TestInitAccounts_MockMode(t *testing.T) {
 	t.Parallel()
 
-	// Mock mode is the default and must not touch the accounts database: a nil
-	// Mongo client would panic if it did.
-	accounts := initAccounts(context.Background(), nil, false, &Config{})
+	// Mock mode must not touch the accounts database: a nil Mongo client would
+	// panic if it did.
+	accounts := initAccounts(context.Background(), nil, false, &Config{}, memory.NewIntegration())
 
 	u, err := accounts.FindUserBySub(context.Background(), "auth0|anyone")
 	require.NoError(t, err)
@@ -39,7 +39,7 @@ func mockAppCtx(t *testing.T) (*ApplicationContext, id.ProjectID) {
 	require.NoError(t, repos.Project.Save(context.Background(), p))
 	return &ApplicationContext{
 		Repos:    repos,
-		Gateways: &gateway.Container{Accounts: account.NewMock()},
+		Gateways: &gateway.Container{Accounts: account.NewMock(repos.Integration)},
 	}, p.ID()
 }
 
@@ -74,9 +74,9 @@ func TestAttachUserOperator_MockMode(t *testing.T) {
 func TestAttachIntegrationOperator_MockMode(t *testing.T) {
 	t.Parallel()
 
-	// Arrange: a new integration with no membership setup.
+	// Arrange: a new integration of the fixed user, with no membership setup.
 	appCtx, pid := mockAppCtx(t)
-	i := integration.New().NewID().Name("i").Type(integration.TypePrivate).Token("secret_mock").Developer(id.NewUserID()).MustBuild()
+	i := integration.New().NewID().Name("i").Type(integration.TypePrivate).Token("secret_mock").Developer(account.MockUserID).MustBuild()
 	require.NoError(t, appCtx.Repos.Integration.Save(context.Background(), i))
 	req := httptest.NewRequest(http.MethodGet, "/api/projects", nil)
 	req.Header.Set("Authorization", "Bearer secret_mock")
@@ -92,4 +92,27 @@ func TestAttachIntegrationOperator_MockMode(t *testing.T) {
 	assert.Equal(t, i.ID(), *op.Integration)
 	assert.True(t, op.AcOperator.IsOwningWorkspace(account.MockWorkspaceID))
 	assert.Equal(t, id.ProjectIDList{pid}, op.OwningProjects)
+}
+
+func TestAttachIntegrationOperator_MockMode_OtherDeveloper(t *testing.T) {
+	t.Parallel()
+
+	// Arrange: an integration of another developer, e.g. from a CMS that used
+	// the accounts database before.
+	appCtx, _ := mockAppCtx(t)
+	i := integration.New().NewID().Name("i").Type(integration.TypePrivate).Token("secret_other").Developer(id.NewUserID()).MustBuild()
+	require.NoError(t, appCtx.Repos.Integration.Save(context.Background(), i))
+	req := httptest.NewRequest(http.MethodGet, "/api/projects", nil)
+	req.Header.Set("Authorization", "Bearer secret_other")
+
+	// Act
+	ctx, err := attachIntegrationOperator(context.Background(), req, appCtx)
+
+	// Assert: it is no member of the workspace, so it has no access to it.
+	require.NoError(t, err)
+	op := adapter.Operator(ctx)
+	require.NotNil(t, op)
+	assert.False(t, op.AcOperator.IsReadableWorkspace(account.MockWorkspaceID))
+	assert.Empty(t, op.OwningProjects)
+	assert.Empty(t, op.ReadableProjects)
 }
