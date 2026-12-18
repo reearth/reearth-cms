@@ -465,6 +465,31 @@ func TestIntegrationFieldCreateAPI(t *testing.T) {
 	// endregion
 }
 
+func TestIntegrationFieldCreateTypes(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+
+	// a date field is returned as "date", not "datetime"
+	iAPIFieldCreate(e, wId0, pid, sid1).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"key": "date-field", "type": "date", "multiple": false, "required": false}).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		HasValue("type", "date")
+
+	// types outside the fieldCreateType enum are rejected with 400
+	for _, tp := range []string{"richText", "reference", "group"} {
+		iAPIFieldCreate(e, wId0, pid, sid1).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{"key": tp + "-field", "type": tp, "multiple": false, "required": false}).
+			Expect().
+			Status(http.StatusBadRequest).
+			JSON().
+			IsEqual(map[string]any{"error": "invalid type property"})
+	}
+}
+
 // PATCH /api/models/{modelId}/fields/{FieldIdOrKey}
 func TestIntegrationFieldUpdateAPI(t *testing.T) {
 	e, r, _ := StartServerWithRepos(t, &app.Config{}, true, baseSeeder)

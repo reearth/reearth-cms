@@ -292,6 +292,63 @@ func (e ConditionTimeOperator) Valid() bool {
 	}
 }
 
+// Defines values for FieldCreateType.
+const (
+	FieldCreateTypeAsset          FieldCreateType = "asset"
+	FieldCreateTypeBool           FieldCreateType = "bool"
+	FieldCreateTypeCheckbox       FieldCreateType = "checkbox"
+	FieldCreateTypeDate           FieldCreateType = "date"
+	FieldCreateTypeGeometry       FieldCreateType = "geometry"
+	FieldCreateTypeGeometryEditor FieldCreateType = "geometryEditor"
+	FieldCreateTypeGeometryObject FieldCreateType = "geometryObject"
+	FieldCreateTypeInteger        FieldCreateType = "integer"
+	FieldCreateTypeMarkdown       FieldCreateType = "markdown"
+	FieldCreateTypeNumber         FieldCreateType = "number"
+	FieldCreateTypeSelect         FieldCreateType = "select"
+	FieldCreateTypeTag            FieldCreateType = "tag"
+	FieldCreateTypeText           FieldCreateType = "text"
+	FieldCreateTypeTextArea       FieldCreateType = "textArea"
+	FieldCreateTypeUrl            FieldCreateType = "url"
+)
+
+// Valid indicates whether the value is a known member of the FieldCreateType enum.
+func (e FieldCreateType) Valid() bool {
+	switch e {
+	case FieldCreateTypeAsset:
+		return true
+	case FieldCreateTypeBool:
+		return true
+	case FieldCreateTypeCheckbox:
+		return true
+	case FieldCreateTypeDate:
+		return true
+	case FieldCreateTypeGeometry:
+		return true
+	case FieldCreateTypeGeometryEditor:
+		return true
+	case FieldCreateTypeGeometryObject:
+		return true
+	case FieldCreateTypeInteger:
+		return true
+	case FieldCreateTypeMarkdown:
+		return true
+	case FieldCreateTypeNumber:
+		return true
+	case FieldCreateTypeSelect:
+		return true
+	case FieldCreateTypeTag:
+		return true
+	case FieldCreateTypeText:
+		return true
+	case FieldCreateTypeTextArea:
+		return true
+	case FieldCreateTypeUrl:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FieldSelectorType.
 const (
 	FieldSelectorTypeCreationDate     FieldSelectorType = "creationDate"
@@ -322,6 +379,33 @@ func (e FieldSelectorType) Valid() bool {
 	case FieldSelectorTypeModificationUser:
 		return true
 	case FieldSelectorTypeStatus:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ItemStatus.
+const (
+	ItemStatusDraft        ItemStatus = "draft"
+	ItemStatusPublic       ItemStatus = "public"
+	ItemStatusPublicDraft  ItemStatus = "publicDraft"
+	ItemStatusPublicReview ItemStatus = "publicReview"
+	ItemStatusReview       ItemStatus = "review"
+)
+
+// Valid indicates whether the value is a known member of the ItemStatus enum.
+func (e ItemStatus) Valid() bool {
+	switch e {
+	case ItemStatusDraft:
+		return true
+	case ItemStatusPublic:
+		return true
+	case ItemStatusPublicDraft:
+		return true
+	case ItemStatusPublicReview:
+		return true
+	case ItemStatusReview:
 		return true
 	default:
 		return false
@@ -898,6 +982,9 @@ type Field struct {
 	Value any          `json:"value,omitempty"`
 }
 
+// FieldCreateType Field types that can be created through the API. `richText`, `reference` and `group` can't be created through the API.
+type FieldCreateType string
+
 // FieldSelector defines model for fieldSelector.
 type FieldSelector struct {
 	FieldId *FieldID           `json:"fieldId,omitempty"`
@@ -953,6 +1040,9 @@ type Item struct {
 	ReferencedItems *[]Item    `json:"referencedItems,omitempty"`
 	UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
 }
+
+// ItemStatus Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.
+type ItemStatus string
 
 // Model defines model for model.
 type Model struct {
@@ -1050,11 +1140,17 @@ type VersionedItem struct {
 	ModelId         *ModelID              `json:"modelId,omitempty"`
 	OriginalItemId  *ItemID               `json:"originalItemId,omitempty"`
 	Parents         *[]openapi_types.UUID `json:"parents,omitempty"`
-	ReferencedItems *[]VersionedItem      `json:"referencedItems,omitempty"`
+	ReferencedItems *VersionedItems       `json:"referencedItems,omitempty"`
 	Refs            *[]string             `json:"refs,omitempty"`
-	UpdatedAt       *time.Time            `json:"updatedAt,omitempty"`
-	Version         *openapi_types.UUID   `json:"version,omitempty"`
+
+	// Status Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.
+	Status    *ItemStatus         `json:"status,omitempty"`
+	UpdatedAt *time.Time          `json:"updatedAt,omitempty"`
+	Version   *openapi_types.UUID `json:"version,omitempty"`
 }
+
+// VersionedItems defines model for versionedItems.
+type VersionedItems = []VersionedItem
 
 // AssetIdParam defines model for assetIdParam.
 type AssetIdParam = AssetID
@@ -1531,10 +1627,12 @@ type ItemUnpublishParams struct {
 
 // FieldCreateJSONBody defines body for FieldCreate for application/json ContentType.
 type FieldCreateJSONBody struct {
-	Key      *string    `json:"key,omitempty"`
-	Multiple *bool      `json:"multiple,omitempty"`
-	Required *bool      `json:"required,omitempty"`
-	Type     *ValueType `json:"type,omitempty"`
+	Key      *string `json:"key,omitempty"`
+	Multiple *bool   `json:"multiple,omitempty"`
+	Required *bool   `json:"required,omitempty"`
+
+	// Type Field types that can be created through the API. `richText`, `reference` and `group` can't be created through the API.
+	Type *FieldCreateType `json:"type,omitempty"`
 }
 
 // FieldUpdateJSONBody defines body for FieldUpdate for application/json ContentType.
