@@ -55,6 +55,8 @@ The dry run logs the number of projects with an empty alias.
 
 Removes reference field values that point at an item of another model than the field's target model. Every version of every item is checked, and a field left without values is removed. Each field's target model is read from the item's own schema, since a copied model's schema keeps the original's field ids. Values in fields that the item's schema doesn't define as a reference field are not touched. A value that points at a metadata item counts as wrong-model, even when the metadata item belongs to the target model.
 
+Each field's target model is read once, when the run starts. Don't change the target model of a reference field during a wet run: the run would still clean that field against the old target, and remove values that are valid for the new one.
+
 Values that point at an item that no longer exists (dangling) are counted but kept. Set `referenceFieldModelClearDangling` in `reference_field_model.go` to remove them too.
 
 The dry run prints, per project and in total, the number of wrong-model values, dangling values, item versions to update and items to update.
