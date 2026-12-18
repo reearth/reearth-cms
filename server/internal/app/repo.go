@@ -46,12 +46,8 @@ func initAccountDB(ctx context.Context, client *mongo.Client, txAvailable bool, 
 	return accounts
 }
 
-// initAccounts returns the account port that REEARTH_CMS_ACCOUNT_API_ENABLED
-// selects: the reearthx implementation on the accounts database when true, and
-// the mock (one fixed user and one fixed workspace, no database) when false.
-// ReadConfig refuses to start when the setting is missing.
 func initAccounts(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config, integrations repo.Integration) gateway.Account {
-	if !conf.Account_Api.Enabled {
+	if conf.Accounts_Mock {
 		log.Infof("accounts: mock mode")
 		return account.NewMock(integrations)
 	}
@@ -125,6 +121,7 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 		conf.Task.GCSHost = conf.Host
 		conf.Task.GCSBucket = conf.GCS.BucketName
 		conf.Task.GCSPublic = conf.Asset_Public
+		conf.Task.AccountsMock = conf.Accounts_Mock
 		taskRunner, err := gcp.NewTaskRunner(ctx, &conf.Task)
 		if err != nil {
 			log.Fatalf("task runner: gcp init error: %+v", err)

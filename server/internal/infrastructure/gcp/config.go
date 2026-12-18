@@ -7,6 +7,7 @@ type TaskConfig struct {
 	GCSHost                 string `pp:",omitempty"`
 	GCSBucket               string `pp:",omitempty"`
 	GCSPublic               bool   `pp:",omitempty"`
+	AccountsMock            bool   `pp:",omitempty"`
 	DecompressorImage       string `default:"reearth/reearth-cms-decompressor"`
 	DecompressorTopic       string `default:"decompress"`
 	DecompressorMachineType string `default:"E2_HIGHCPU_8"`

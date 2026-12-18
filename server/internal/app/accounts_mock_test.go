@@ -23,7 +23,7 @@ func TestInitAccounts_MockMode(t *testing.T) {
 
 	// Mock mode must not touch the accounts database: a nil Mongo client would
 	// panic if it did.
-	accounts := initAccounts(context.Background(), nil, false, &Config{}, memory.NewIntegration())
+	accounts := initAccounts(context.Background(), nil, false, &Config{Accounts_Mock: true}, memory.NewIntegration())
 
 	u, err := accounts.FindUserBySub(context.Background(), "auth0|anyone")
 	require.NoError(t, err)

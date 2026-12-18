@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -79,6 +80,8 @@ type Config struct {
 	// Account API Configuration
 	Account_Api AccountAPIConfig `pp:",omitempty"`
 
+	Accounts_Mock bool `pp:",omitempty"`
+
 	// Policy Checker Configuration
 	Policy_Checker PolicyCheckerConfig `pp:",omitempty"`
 }
@@ -111,11 +114,7 @@ type HealthCheckConfig struct {
 }
 
 type AccountAPIConfig struct {
-	// Enabled selects the accounts mode, and must be set: true reads users and
-	// workspaces from the accounts database, false runs the mock (one fixed user
-	// and one fixed workspace). It has no default, so that a deployment that uses
-	// the accounts database can't fall into mock mode by leaving it unset.
-	Enabled          bool   `required:"true"`
+	Enabled          bool   `pp:",omitempty"`
 	Host             string `pp:",omitempty"`
 	Timeout          int    `pp:",omitempty"`
 	Check_Permission bool   `pp:",omitempty"`
@@ -400,8 +399,14 @@ func ReadConfig(debug bool) (*Config, error) {
 		c.Task.AccountDBName = c.DB_Account
 	}
 
+	if err == nil && c.Accounts_Mock && c.Account_Api.Enabled {
+		err = ErrAccountsMockWithAccountAPI
+	}
+
 	return &c, err
 }
+
+var ErrAccountsMockWithAccountAPI = errors.New("REEARTH_CMS_ACCOUNTS_MOCK and REEARTH_CMS_ACCOUNT_API_ENABLED can't both be true")
 
 func (c *Config) Print() string {
 	s := pp.Sprint(c)

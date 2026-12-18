@@ -8,12 +8,13 @@ Before contributing, please make sure you look over the Re:Earth front-end style
 
 ## Accounts
 
-The CMS server has two accounts modes. `REEARTH_CMS_ACCOUNT_API_ENABLED` selects
-one. It has no default: the server refuses to start when it isn't set.
+The CMS server has two accounts modes. `REEARTH_CMS_ACCOUNTS_MOCK` selects one.
 
-- **Mock mode** (`false`) is for self-hosted CMS. There is one
-  fixed user and one fixed workspace, and the server never connects to an
-  accounts database.
+- **Mock mode** (`REEARTH_CMS_ACCOUNTS_MOCK=true`) is for self-hosted CMS. The
+  docker compose files turn it on. There is one fixed user and one fixed
+  workspace, and the server never connects to an accounts database. It can't
+  be combined with `REEARTH_CMS_ACCOUNT_API_ENABLED=true`: the server refuses to
+  start.
   - **One user:** every signed-in user is the same user, `admin`
     (`admin@cms.reearth.io`), whatever the login token says.
   - **One workspace:** that user owns the only workspace, also named `admin`.
@@ -27,8 +28,9 @@ one. It has no default: the server refuses to start when it isn't set.
   - **Language:** there is no language setting; the web follows the browser.
     In a development build, open the web with `?lang=ja` or `?lang=en` to
     force one for that page load; nothing is saved.
-- **Accounts mode** (`true`) reads users and workspaces from the Re:Earth
-  accounts database: `REEARTH_CMS_DB_ACCOUNT`, `reearth_account` by default.
+- **Accounts mode** (the default, when `REEARTH_CMS_ACCOUNTS_MOCK` is unset or
+  `false`) reads users and workspaces from the Re:Earth accounts database:
+  `REEARTH_CMS_DB_ACCOUNT`, `reearth_account` by default.
 
 Mock mode serves only its fixed workspace. Data an older CMS created in other
 workspaces is not shown.

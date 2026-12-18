@@ -4,7 +4,7 @@ services:
     image: reearth/reearth-cms:nightly
     environment:
       REEARTH_DB: mongodb://reearth-cms-mongo
-      REEARTH_CMS_ACCOUNT_API_ENABLED: "false"
+      REEARTH_CMS_ACCOUNTS_MOCK: "true"
     ports:
       - '8080:8080'
     links:
