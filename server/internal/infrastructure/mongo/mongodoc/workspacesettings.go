@@ -3,7 +3,6 @@ package mongodoc
 import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/workspacesettings"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/mongox"
 	"github.com/samber/lo"
@@ -69,7 +68,7 @@ func NewWorkspaceSettings(ws *workspacesettings.WorkspaceSettings) (*WorkspaceSe
 }
 
 func (wsd *WorkspaceSettingsDocument) Model() (*workspacesettings.WorkspaceSettings, error) {
-	wid, err := accountdomain.WorkspaceIDFrom(wsd.ID)
+	wid, err := id.WorkspaceIDFrom(wsd.ID)
 	if err != nil {
 		return nil, err
 	}

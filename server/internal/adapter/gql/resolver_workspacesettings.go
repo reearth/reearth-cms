@@ -10,12 +10,12 @@ import (
 
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
-	"github.com/reearth/reearthx/account/accountdomain"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 )
 
 // UpdateWorkspaceSettings is the resolver for the updateWorkspaceSettings field.
 func (r *mutationResolver) UpdateWorkspaceSettings(ctx context.Context, input gqlmodel.UpdateWorkspaceSettingsInput) (*gqlmodel.UpdateWorkspaceSettingsPayload, error) {
-	wid, err := gqlmodel.ToID[accountdomain.Workspace](input.ID)
+	wid, err := gqlmodel.ToID[id.Workspace](input.ID)
 	if err != nil {
 		return nil, err
 	}

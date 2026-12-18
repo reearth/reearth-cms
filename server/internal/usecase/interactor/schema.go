@@ -15,7 +15,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/types"
 	"github.com/reearth/reearth-cms/server/pkg/value"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/samber/lo"
 )
 
@@ -34,7 +33,7 @@ func NewSchema(r *repo.Container, g *gateway.Container) interfaces.Schema {
 // checkPermissions enforces a Cerbos check on the schema resource for the given
 // workspaces. When no workspace is supplied there is nothing to authorize
 // (e.g. an empty result set), so the check is skipped.
-func (i Schema) checkPermissions(ctx context.Context, action rbac.Action, workspaceIDs ...accountdomain.WorkspaceID) error {
+func (i Schema) checkPermissions(ctx context.Context, action rbac.Action, workspaceIDs ...id.WorkspaceID) error {
 	if len(workspaceIDs) == 0 {
 		return nil
 	}
@@ -176,6 +175,10 @@ func (i Schema) CreateField(ctx context.Context, param interfaces.CreateFieldPar
 			return nil, schema.ErrInvalidKey
 		}
 
+		if param.Type == value.TypeReference && param.Multiple {
+			return nil, interfaces.ErrMultipleReference
+		}
+
 		f, err := schema.NewField(param.TypeProperty).
 			NewID().
 			Unique(param.Unique).
@@ -278,21 +281,28 @@ func (i Schema) UpdateField(ctx context.Context, param interfaces.UpdateFieldPar
 			return nil, interfaces.ErrFieldNotFound
 		}
 
-		// check if type is reference
-		if f.Type() == value.TypeReference {
+		if param.Key != nil && *param.Key != f.Key().String() && s.HasFieldByKey(*param.Key) {
+			return nil, id.ErrDuplicatedKey
+		}
+
+		// the reference and group checks only apply when the type property is being changed
+		if f.Type() == value.TypeReference && param.TypeProperty != nil {
 			err := i.updateCorrespondingField(ctx, s, f, param)
 			if err != nil {
 				return nil, err
 			}
 		}
 
-		if f.Type() == value.TypeGroup {
+		if f.Type() == value.TypeGroup && param.TypeProperty != nil {
 			var g *schema.FieldGroup
 			param.TypeProperty.Match(schema.TypePropertyMatch{
 				Group: func(f *schema.FieldGroup) {
 					g = f
 				},
 			})
+			if g == nil {
+				return nil, interfaces.ErrInvalidTypeProperty
+			}
 			_, err = i.repos.Group.FindByID(ctx, g.Group())
 			if err != nil {
 				return nil, err
@@ -337,7 +347,10 @@ func setTitleField(isTitle *bool, s *schema.Schema, fid *id.FieldID) error {
 
 func (i Schema) updateCorrespondingField(ctx context.Context, s *schema.Schema, f *schema.Field, param interfaces.UpdateFieldParam) error {
 	oldFr, _ := schema.FieldReferenceFromTypeProperty(f.TypeProperty())
-	newFr, _ := schema.FieldReferenceFromTypeProperty(param.TypeProperty)
+	newFr, ok := schema.FieldReferenceFromTypeProperty(param.TypeProperty)
+	if !ok || oldFr == nil {
+		return interfaces.ErrInvalidTypeProperty
+	}
 
 	// check if reference direction is changed
 	if (oldFr.CorrespondingFieldID() == nil) != (newFr.CorrespondingField() == nil) {
@@ -472,6 +485,10 @@ func (i Schema) UpdateFields(ctx context.Context, sid id.SchemaID, params []inte
 }
 
 func updateField(param interfaces.UpdateFieldParam, f *schema.Field) error {
+	if f.Type() == value.TypeReference && lo.FromPtr(param.Multiple) {
+		return interfaces.ErrMultipleReference
+	}
+
 	if param.Multiple != nil {
 		f.SetMultiple(*param.Multiple)
 	}
@@ -589,6 +606,10 @@ func (i Schema) CreateFields(ctx context.Context, sId id.SchemaID, createFieldsP
 			for _, createFieldParam := range createFieldsParams {
 				if s.HasFieldByKey(createFieldParam.Key) {
 					return nil, id.ErrDuplicatedKey
+				}
+
+				if createFieldParam.Type == value.TypeReference && createFieldParam.Multiple {
+					return nil, interfaces.ErrMultipleReference
 				}
 
 				newField, err := schema.NewField(createFieldParam.TypeProperty).

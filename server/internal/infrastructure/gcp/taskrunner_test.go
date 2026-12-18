@@ -30,9 +30,9 @@ func TestTaskRunner(t *testing.T) {
 
 	ctx := context.Background()
 	tr, err := NewTaskRunner(ctx, &TaskConfig{
-		GCPProject:          gcpProject,
-		GCPRegion:           gcpRegion,
-		GCSBucket:           gcsBucket,
+		GCPProject:        gcpProject,
+		GCPRegion:         gcpRegion,
+		GCSBucket:         gcsBucket,
 		DecompressorImage: decompressorImage,
 		DecompressorTopic: "decompress",
 		CopierImage:       copierImage,

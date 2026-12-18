@@ -10,7 +10,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/reearth/reearthx/util"
@@ -118,7 +117,7 @@ func (r *Project) FindByID(_ context.Context, pid id.ProjectID) (*project.Projec
 	return nil, rerror.ErrNotFound
 }
 
-func (r *Project) FindByIDOrAlias(_ context.Context, wId accountdomain.WorkspaceID, q project.IDOrAlias) (*project.Project, error) {
+func (r *Project) FindByIDOrAlias(_ context.Context, wId id.WorkspaceID, q project.IDOrAlias) (*project.Project, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -149,7 +148,7 @@ func (r *Project) FindByIDOrAlias(_ context.Context, wId accountdomain.Workspace
 	return nil, rerror.ErrNotFound
 }
 
-func (r *Project) IsAliasAvailable(_ context.Context, wId accountdomain.WorkspaceID, name string) (bool, error) {
+func (r *Project) IsAliasAvailable(_ context.Context, wId id.WorkspaceID, name string) (bool, error) {
 	if r.err != nil {
 		return false, r.err
 	}
@@ -186,7 +185,7 @@ func (r *Project) FindByPublicAPIKey(_ context.Context, key string) (*project.Pr
 	return nil, rerror.ErrNotFound
 }
 
-func (r *Project) CountByWorkspace(_ context.Context, workspace accountdomain.WorkspaceID) (c int, err error) {
+func (r *Project) CountByWorkspace(_ context.Context, workspace id.WorkspaceID) (c int, err error) {
 	if r.err != nil {
 		return 0, r.err
 	}
@@ -209,7 +208,7 @@ func (r *Project) Save(_ context.Context, p *project.Project) error {
 	return nil
 }
 
-func (r *Project) Star(_ context.Context, projectID id.ProjectID, userID accountdomain.UserID) (*project.Project, error) {
+func (r *Project) Star(_ context.Context, projectID id.ProjectID, userID id.UserID) (*project.Project, error) {
 	if r.err != nil {
 		return nil, r.err
 	}

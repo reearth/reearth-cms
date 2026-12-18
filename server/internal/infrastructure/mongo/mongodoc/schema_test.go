@@ -6,13 +6,12 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/project"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
-	"github.com/reearth/reearthx/account/accountdomain/user"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestNewSchema(t *testing.T) {
-	sId, wId, PId := schema.NewID(), user.NewWorkspaceID(), project.NewID()
+	sId, wId, PId := schema.NewID(), id.NewWorkspaceID(), project.NewID()
 	tests := []struct {
 		name   string
 		s      *schema.Schema
@@ -44,7 +43,7 @@ func TestNewSchema(t *testing.T) {
 func TestNewSchemas(t *testing.T) {
 	t.Parallel()
 
-	wId, pId := user.NewWorkspaceID(), project.NewID()
+	wId, pId := id.NewWorkspaceID(), project.NewID()
 	s1 := schema.New().NewID().Workspace(wId).Project(pId).MustBuild()
 	s2 := schema.New().NewID().Workspace(wId).Project(pId).MustBuild()
 
@@ -78,7 +77,7 @@ func TestNewSchemaConsumer(t *testing.T) {
 }
 
 func TestSchemaDocument_Model(t *testing.T) {
-	sId, wId, PId := schema.NewID(), user.NewWorkspaceID(), project.NewID()
+	sId, wId, PId := schema.NewID(), id.NewWorkspaceID(), project.NewID()
 	fid := schema.NewFieldID()
 	key := id.NewKey("test")
 	max := new(10)

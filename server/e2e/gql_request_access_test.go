@@ -7,20 +7,18 @@ import (
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
-	"github.com/reearth/reearthx/account/accountdomain"
-	"github.com/reearth/reearthx/account/accountdomain/user"
-	"github.com/reearth/reearthx/account/accountdomain/workspace"
-	"github.com/reearth/reearthx/idx"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/reearth/reearth-cms/server/pkg/user"
+	"github.com/reearth/reearth-cms/server/pkg/workspace"
 )
 
 var (
-	uWriter  = accountdomain.NewUserID()
-	uReader  = accountdomain.NewUserID()
-	uOutside = accountdomain.NewUserID()
-	wOutside = accountdomain.NewWorkspaceID()
+	uWriter  = id.NewUserID()
+	uReader  = id.NewUserID()
+	uOutside = id.NewUserID()
+	wOutside = id.NewWorkspaceID()
 )
 
 func requestAccessSeeder(ctx context.Context, r *repo.Container, g *gateway.Container) error {
@@ -32,45 +30,37 @@ func requestAccessSeeder(ctx context.Context, r *repo.Container, g *gateway.Cont
 	reader := user.New().ID(uReader).Name("reader").Email("reader@e2e.com").Workspace(wId).MustBuild()
 	outside := user.New().ID(uOutside).Name("outside").Email("outside@e2e.com").Workspace(wOutside).MustBuild()
 	for _, u := range (user.List{writer, reader, outside}) {
-		if err := r.User.Save(ctx, u); err != nil {
+		if err := accounts(g).SaveUsers(ctx, u); err != nil {
 			return err
 		}
 	}
-	users, err := r.User.FindByIDs(ctx, accountdomain.UserIDList{uId1, uId2, uId3, uId4, uWriter, uReader, uOutside})
-	if err != nil {
-		return err
-	}
-	g.Accounts = account.NewInMemory2(users)
-
 	w := workspace.New().ID(wId).
 		Name("e2e").
 		Alias("test-workspace").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uId1:    {Role: workspace.RoleOwner, InvitedBy: uId1},
-			uId4:    {Role: workspace.RoleMaintainer, InvitedBy: uId1},
-			uWriter: {Role: workspace.RoleWriter, InvitedBy: uId1},
-			uReader: {Role: workspace.RoleReader, InvitedBy: uId1},
+		Users(map[id.UserID]workspace.UserMember{
+			uId1:    {Role: workspace.RoleOwner},
+			uId4:    {Role: workspace.RoleMaintainer},
+			uWriter: {Role: workspace.RoleWriter},
+			uReader: {Role: workspace.RoleReader},
 		}).
-		Integrations(map[idx.ID[accountdomain.Integration]]workspace.Member{
-			iId1: {Role: workspace.RoleOwner, InvitedBy: uId1},
+		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
+			iId1: {Role: workspace.RoleOwner, InvitedBy: uId1, Active: true},
 		}).
-		Metadata(workspace.NewMetadata()).
 		MustBuild()
-	if err := r.Workspace.Save(ctx, w); err != nil {
+	if err := accounts(g).SaveWorkspaces(ctx, w); err != nil {
 		return err
 	}
 
 	wo := workspace.New().ID(wOutside).
 		Name("outside").
-		Members(map[idx.ID[accountdomain.User]]workspace.Member{
-			uOutside: {Role: workspace.RoleOwner, InvitedBy: uOutside},
+		Users(map[id.UserID]workspace.UserMember{
+			uOutside: {Role: workspace.RoleOwner},
 		}).
-		Metadata(workspace.NewMetadata()).
 		MustBuild()
-	return r.Workspace.Save(ctx, wo)
+	return accounts(g).SaveWorkspaces(ctx, wo)
 }
 
-func gqlAs(e *httpexpect.Expect, userID accountdomain.UserID, query string, variables map[string]any) *httpexpect.Object {
+func gqlAs(e *httpexpect.Expect, userID id.UserID, query string, variables map[string]any) *httpexpect.Object {
 	return e.POST("/api/graphql").
 		WithHeader("Origin", "https://example.com").
 		WithHeader("X-Reearth-Debug-User", userID.String()).
@@ -99,11 +89,11 @@ const (
 	requestsCountQuery = `query($projectId: ID!) { requests(projectId: $projectId, pagination: {first: 100}) { totalCount } }`
 )
 
-func createRequestWithItem(e *httpexpect.Expect, userID accountdomain.UserID, pID, key string) string {
+func createRequestWithItem(e *httpexpect.Expect, userID id.UserID, pID, key string) string {
 	return createRequestAs(e, userID, pID, key).Path("$.data.createRequest.request.id").String().Raw()
 }
 
-func createRequestAs(e *httpexpect.Expect, userID accountdomain.UserID, pID, key string) *httpexpect.Object {
+func createRequestAs(e *httpexpect.Expect, userID id.UserID, pID, key string) *httpexpect.Object {
 	mID, _ := createModel(e, pID, key, key, key)
 	fID, _ := createField(e, mID, "text", "text", "text",
 		false, false, false, false, "Text",
@@ -122,7 +112,7 @@ func createRequestAs(e *httpexpect.Expect, userID accountdomain.UserID, pID, key
 	})
 }
 
-func requestNode(e *httpexpect.Expect, userID accountdomain.UserID, rID string) *httpexpect.Value {
+func requestNode(e *httpexpect.Expect, userID id.UserID, rID string) *httpexpect.Value {
 	return gqlAs(e, userID, requestNodeQuery, map[string]any{"id": rID}).Path("$.data.node")
 }
 
@@ -148,7 +138,7 @@ func TestRequestAccessByOperator(t *testing.T) {
 	gqlAs(e, uReader, requestsCountQuery, map[string]any{"projectId": pA}).
 		Path("$.data.requests.totalCount").IsEqual(2)
 
-	for _, u := range []accountdomain.UserID{uOutside, uWriter, uReader} {
+	for _, u := range []id.UserID{uOutside, uWriter, uReader} {
 		gqlAs(e, u, updateRequestTitleQuery, map[string]any{"requestId": rA, "title": "changed"}).
 			Value("errors").Array().NotEmpty()
 	}
@@ -159,7 +149,7 @@ func TestRequestAccessByOperator(t *testing.T) {
 	gqlAs(e, uId4, updateRequestTitleQuery, map[string]any{"requestId": rW, "title": "changed by maintainer"}).
 		Path("$.data.updateRequest.request.title").IsEqual("changed by maintainer")
 
-	for _, u := range []accountdomain.UserID{uOutside, uReader} {
+	for _, u := range []id.UserID{uOutside, uReader} {
 		gqlAs(e, u, deleteRequestQuery, map[string]any{"projectId": pA, "requestsId": []string{rA}}).
 			Value("errors").Array().NotEmpty()
 	}
