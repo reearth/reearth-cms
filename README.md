@@ -17,8 +17,10 @@ one. It has no default: the server refuses to start when it isn't set.
   - **One user:** every signed-in user is the same user, `admin`
     (`admin@cms.reearth.io`), whatever the login token says.
   - **One workspace:** that user owns the only workspace, also named `admin`.
-  - **Integrations:** every integration is an Owner of that workspace.
-    Integrations can't be added to, changed in or removed from it.
+  - **Integrations:** every integration `admin` creates is an Owner of that
+    workspace. Integrations can't be added to, changed in or removed from it.
+    Integrations created by other users, for example while the CMS used the
+    accounts database, have no access.
   - **Fixed data:** users, workspaces and members can't be created or changed.
     The IDs of the fixed user and workspace never change, so the data persists
     across restarts.

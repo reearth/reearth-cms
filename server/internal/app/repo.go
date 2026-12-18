@@ -50,10 +50,10 @@ func initAccountDB(ctx context.Context, client *mongo.Client, txAvailable bool, 
 // selects: the reearthx implementation on the accounts database when true, and
 // the mock (one fixed user and one fixed workspace, no database) when false.
 // ReadConfig refuses to start when the setting is missing.
-func initAccounts(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config) gateway.Account {
+func initAccounts(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config, integrations repo.Integration) gateway.Account {
 	if !conf.Account_Api.Enabled {
 		log.Infof("accounts: mock mode")
-		return account.NewMock()
+		return account.NewMock(integrations)
 	}
 	log.Infof("accounts: remote mode")
 	return initAccountDB(ctx, client, txAvailable, conf)
@@ -90,8 +90,8 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 
 	txAvailable := mongox.IsTransactionAvailable(conf.DB)
 
-	gateways.Accounts = initAccounts(ctx, client, txAvailable, conf)
 	cmsRepos := initCMSDB(ctx, client, txAvailable, conf)
+	gateways.Accounts = initAccounts(ctx, client, txAvailable, conf, cmsRepos.Integration)
 
 	// File
 	var fileRepo gateway.File

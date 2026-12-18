@@ -6,6 +6,7 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/adapter"
 	"github.com/reearth/reearth-cms/server/internal/usecase"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
+	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearth-cms/server/pkg/user"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/rerror"
@@ -24,17 +25,22 @@ const (
 	MockIntegrationRole = workspace.RoleOwner
 )
 
-type mockAccount struct{}
+type mockAccount struct {
+	integrations repo.Integration
+}
 
 // NewMock returns the account port of mock mode, for CMS OSS: one fixed user
-// and one fixed workspace, without any database.
+// and one fixed workspace, without the accounts database.
 //
 // Every signed-in user is the fixed user, whatever the token says, and owns the
-// workspace. Every integration is a member of the workspace with
-// MockIntegrationRole. Operations that would change users, workspaces or
-// memberships return gateway.ErrNotSupportedInMockMode.
-func NewMock() gateway.Account {
-	return mockAccount{}
+// workspace. Every integration the fixed user develops (the ones its
+// integration settings list) is a member of the workspace with
+// MockIntegrationRole. Integrations of other developers, e.g. from a CMS that
+// used the accounts database before, are not members and have no access.
+// Operations that would change users, workspaces or memberships return
+// gateway.ErrNotSupportedInMockMode.
+func NewMock(integrations repo.Integration) gateway.Account {
+	return mockAccount{integrations: integrations}
 }
 
 // The user and workspace are built on every call so that callers can never
@@ -49,18 +55,34 @@ func mockUser() *user.User {
 		MustBuild()
 }
 
-func mockWorkspace() *workspace.Workspace {
-	return mockWorkspaceWith(nil)
-}
+// mockWorkspace returns the workspace with every integration of the fixed user
+// as a member.
+func (a mockAccount) mockWorkspace(ctx context.Context) (*workspace.Workspace, error) {
+	list, err := a.integrations.FindByUser(ctx, MockUserID)
+	if err != nil {
+		return nil, err
+	}
 
-func mockWorkspaceWith(integrations map[workspace.IntegrationID]workspace.IntegrationMember) *workspace.Workspace {
+	integrations := make(map[workspace.IntegrationID]workspace.IntegrationMember, len(list))
+	for _, i := range list {
+		integrations[i.ID()] = workspace.IntegrationMember{Role: MockIntegrationRole, Active: true, InvitedBy: MockUserID}
+	}
+
 	return workspace.New().
 		ID(MockWorkspaceID).
 		Name(MockUserName).
 		Personal(true).
 		Users(map[workspace.UserID]workspace.UserMember{MockUserID: {Role: workspace.RoleOwner}}).
 		Integrations(integrations).
-		MustBuild()
+		MustBuild(), nil
+}
+
+func (a mockAccount) mockWorkspaceList(ctx context.Context) (workspace.List, error) {
+	w, err := a.mockWorkspace(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return workspace.List{w}, nil
 }
 
 // --- users
@@ -99,40 +121,45 @@ func (mockAccount) FindUsersByIDs(_ context.Context, ids user.IDList) (user.List
 
 // --- workspaces
 
-func (mockAccount) FindWorkspacesByIDs(_ context.Context, ids workspace.IDList) (workspace.List, error) {
+func (a mockAccount) FindWorkspacesByIDs(ctx context.Context, ids workspace.IDList) (workspace.List, error) {
 	if !ids.Has(MockWorkspaceID) {
 		return workspace.List{}, nil
 	}
-	return workspace.List{mockWorkspace()}, nil
+	return a.mockWorkspaceList(ctx)
 }
 
-func (mockAccount) FindWorkspaceByID(_ context.Context, id workspace.ID) (*workspace.Workspace, error) {
+func (a mockAccount) FindWorkspaceByID(ctx context.Context, id workspace.ID) (*workspace.Workspace, error) {
 	if id != MockWorkspaceID {
 		return nil, rerror.ErrNotFound
 	}
-	return mockWorkspace(), nil
+	return a.mockWorkspace(ctx)
 }
 
-func (mockAccount) FindWorkspaceByIDOrAlias(_ context.Context, idOrAlias workspace.IDOrAlias) (*workspace.Workspace, error) {
+func (a mockAccount) FindWorkspaceByIDOrAlias(ctx context.Context, idOrAlias workspace.IDOrAlias) (*workspace.Workspace, error) {
 	if string(idOrAlias) != MockWorkspaceID.String() {
 		return nil, rerror.ErrNotFound
 	}
-	return mockWorkspace(), nil
+	return a.mockWorkspace(ctx)
 }
 
-func (mockAccount) FindWorkspacesByUser(_ context.Context, uid user.ID) (workspace.List, error) {
+func (a mockAccount) FindWorkspacesByUser(ctx context.Context, uid user.ID) (workspace.List, error) {
 	if uid != MockUserID {
 		return workspace.List{}, nil
 	}
-	return workspace.List{mockWorkspace()}, nil
+	return a.mockWorkspaceList(ctx)
 }
 
-// FindWorkspacesByIntegration returns the workspace with the integration as a
-// member: every integration of this CMS is one, so it needs no membership setup.
-func (mockAccount) FindWorkspacesByIntegration(_ context.Context, iid workspace.IntegrationID) (workspace.List, error) {
-	return workspace.List{mockWorkspaceWith(map[workspace.IntegrationID]workspace.IntegrationMember{
-		iid: {Role: MockIntegrationRole, Active: true, InvitedBy: MockUserID},
-	})}, nil
+// FindWorkspacesByIntegration returns the workspace when the integration is a
+// member, that is when the fixed user develops it: it needs no membership setup.
+func (a mockAccount) FindWorkspacesByIntegration(ctx context.Context, iid workspace.IntegrationID) (workspace.List, error) {
+	w, err := a.mockWorkspace(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !w.HasIntegration(iid) {
+		return workspace.List{}, nil
+	}
+	return workspace.List{w}, nil
 }
 
 func (mockAccount) AddIntegrationMember(context.Context, workspace.ID, workspace.IntegrationID, workspace.Role, *usecase.Operator) (*workspace.Workspace, error) {
