@@ -18,6 +18,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integrationapi"
 	"github.com/reearth/reearth-cms/server/pkg/item"
+	"github.com/reearth/reearth-cms/server/pkg/version"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -279,6 +280,17 @@ func (s *Server) ItemUpdate(ctx context.Context, request ItemUpdateRequestObject
 		return ItemUpdate404Response{}, rerror.ErrNotFound
 	}
 
+	// Optimistic concurrency control: the version is checked here, before the
+	// metadata item is written, so that a stale request changes nothing. It is
+	// checked again inside the transaction that updates the item itself.
+	var expectedVersion *version.Version
+	if v := request.Body.Version; v != nil {
+		expectedVersion = version.Version(*v).Ref()
+		if i.Version() != *expectedVersion {
+			return itemUpdateConflict(), nil
+		}
+	}
+
 	sp, err := uc.Schema.FindByModel(ctx, i.Value().Model(), op)
 	if err != nil {
 		return nil, err
@@ -326,11 +338,18 @@ func (s *Server) ItemUpdate(ctx context.Context, request ItemUpdateRequestObject
 			ItemID:     request.ItemId,
 			Fields:     convertFields(request.Body.Fields, sp, false, false),
 			MetadataID: metaItemID,
+			// Creating or updating the metadata item above saves only the
+			// metadata item, so the item is still at the version the client
+			// read unless someone else has changed it in the meantime.
+			Version: expectedVersion,
 		}
 		i, err = uc.Item.Update(ctx, input, op)
 		if err != nil {
 			if errors.Is(err, rerror.ErrNotFound) {
 				return ItemUpdate404Response{}, err
+			}
+			if errors.Is(err, interfaces.ErrItemConflicted) {
+				return itemUpdateConflict(), nil
 			}
 			return nil, err
 		}
@@ -343,6 +362,14 @@ func (s *Server) ItemUpdate(ctx context.Context, request ItemUpdateRequestObject
 	ac := assetContext(ctx, assets, request.Body.Asset)
 
 	return ItemUpdate200JSONResponse(integrationapi.NewVersionedItem(i, sp.Schema(), ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), sp.MetaSchema(), metaItem, sp.GroupSchemas())), nil
+}
+
+// itemUpdateConflict is the 409 response of ItemUpdate. Its body has the same
+// shape as the errors written by the HTTP error handler: {"error": message}.
+func itemUpdateConflict() ItemUpdate409JSONResponse {
+	return ItemUpdate409JSONResponse{ConflictErrorJSONResponse{
+		Error: interfaces.ErrItemConflicted.Error(),
+	}}
 }
 
 func (s *Server) ItemDelete(ctx context.Context, request ItemDeleteRequestObject) (ItemDeleteResponseObject, error) {

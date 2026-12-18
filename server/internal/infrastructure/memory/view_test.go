@@ -9,7 +9,6 @@ import (
 	repotest "github.com/reearth/reearth-cms/server/internal/usecase/repo/test"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/item/view"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -23,7 +22,7 @@ func TestView_MemorySpecific_Errors(t *testing.T) {
 	ctx := context.Background()
 	wantErr := errors.New("test")
 	v := view.New().NewID().Project(id.NewProjectID()).Model(id.NewModelID()).Schema(id.NewSchemaID()).
-		User(accountdomain.NewUserID()).MustBuild()
+		User(id.NewUserID()).MustBuild()
 
 	r := NewView()
 	assert.NoError(t, r.Save(ctx, v))

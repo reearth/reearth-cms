@@ -2,6 +2,14 @@
 
 This directory contains database migration scripts for Re:Earth CMS.
 
+## Running on the test environment
+
+The **Run Migration CMS test** workflow (Actions → Run Migration CMS test → Run workflow) runs a command with the `reearth-cms-db-migration` Cloud Run job of the test environment, on the server image deployed there. It works the same way as the dev and production workflows in the `reearth-cloud` repository:
+
+- `cmd`: the command, picked from a list. Add a new command to the list in the workflow.
+- `dry_run`: checked by default; uncheck it to apply the changes (`--wet-run`)
+- `timeout`: the maximum duration of the job, `60m` by default
+
 ## Available Migrations
 
 ### text-normalization
@@ -38,4 +46,15 @@ The dry run logs, per metadata item, each thread with its workspace and comment 
 ```bash
 ./db-migrations --cmd=metadata-item-threads           # dry run
 ./db-migrations --cmd=metadata-item-threads --wet-run # apply
+```
+
+### project-alias
+
+Sets the alias of every project that has none (empty, `null`, or missing) to `p-{projectId}`, the same alias the server generates when a project is created without one. An empty alias is still covered by the unique `re_alias` index, so a workspace could hold only one project without an alias.
+
+The dry run logs the number of projects with an empty alias.
+
+```bash
+./db-migrations --cmd=project-alias           # dry run
+./db-migrations --cmd=project-alias --wet-run # apply
 ```

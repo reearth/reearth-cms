@@ -2,7 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 import type { FeatureCollection, GeoJSON } from "geojson";
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import type {
   EditorSupportedType,
@@ -131,18 +131,9 @@ describe("Content import test", () => {
           typeProperty: {},
         },
         {
-          type: SchemaFieldType.GeometryObject,
-          key: "geo-object-key",
-          typeProperty: {
-            objectSupportedTypes: ["POINT"] as ObjectSupportedType[],
-          },
-        },
-        {
-          type: SchemaFieldType.GeometryEditor,
-          key: "geo-editor-key",
-          typeProperty: {
-            editorSupportedTypes: ["POINT"] as EditorSupportedType[],
-          },
+          type: SchemaFieldType.Geometry,
+          key: "geometry-key",
+          typeProperty: {},
         },
       ].map(({ type, key, typeProperty }) => ({
         ...DEFAULT_COMMON_FIELD,
@@ -183,15 +174,8 @@ describe("Content import test", () => {
         fields,
         format,
       );
-      expect(contentValidation.isValid).toBe(true);
-
-      if (!contentValidation.isValid) {
-        const { exceedLimit, typeMismatchFieldKeys, outOfRangeFieldKeys } = contentValidation.error;
-
-        expect(exceedLimit).toBe(false);
-        expect(typeMismatchFieldKeys.size).toEqual(0);
-        expect(outOfRangeFieldKeys.size).toEqual(0);
-      }
+      // On failure, the diff shows the validation error details
+      expect(contentValidation).toMatchObject({ isValid: true });
     });
   });
 
@@ -862,6 +846,122 @@ describe("Content import test", () => {
             Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
           );
           expect(contentValidation.isValid).toBe(true);
+        });
+
+        test("Geometry field accepts a point at the edge of the valid range", async () => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple: false,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": { type: "Point", coordinates: [180, 90] } }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+          expect(contentValidation.isValid).toBe(true);
+        });
+      });
+
+      describe("[Fail case] Geometry field value breaks a server rule", () => {
+        test.each<{ name: string; value: unknown; message: string }>([
+          {
+            name: "swapped coordinates",
+            value: { type: "Point", coordinates: [35.6895, 139.6917] },
+            message: "Coordinates must be [longitude, latitude]",
+          },
+          {
+            name: "a nested geometry collection",
+            value: {
+              type: "GeometryCollection",
+              geometries: [{ type: "GeometryCollection", geometries: [Test.GEO_JSON_POINT] }],
+            },
+            message: "A GeometryCollection can't contain another GeometryCollection",
+          },
+          {
+            name: "an empty geometry",
+            value: { type: "MultiPoint", coordinates: [] },
+            message: "A geometry can't be empty",
+          },
+          {
+            name: "a value over the size limit",
+            value: {
+              type: "LineString",
+              coordinates: Array.from({ length: 1_000 }, (_, i) => [139.123456 + i / 1e6, 35.1]),
+            },
+            message: "This geometry is too large",
+          },
+        ])("Geometry field rejects $name", async ({ value, message }) => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple: false,
+            },
+          ];
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": value }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+
+          expect(contentValidation).toMatchObject({
+            isValid: false,
+            error: {
+              zodIssues: expect.arrayContaining([
+                expect.objectContaining({ message: expect.stringContaining(message) }),
+              ]),
+            },
+          });
+        });
+
+        test("Geometry field reports a shape error once, without the server-rule check", async () => {
+          const fields = [
+            {
+              ...DEFAULT_COMMON_FIELD,
+              type: SchemaFieldType.Geometry,
+              key: "field-key",
+              required: true,
+              multiple: false,
+            },
+          ];
+          const unclosedRing = {
+            type: "Polygon",
+            coordinates: [
+              [
+                [139.69, 35.68],
+                [139.7, 35.68],
+                [139.7, 35.69],
+                [139.69, 35.69],
+              ],
+            ],
+          };
+
+          const contentValidation = await ImportContentUtils.validateContent(
+            await parseAsImportedJSON([{ "field-key": unclosedRing }]),
+            fields,
+            "JSON",
+            Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          );
+
+          expect(contentValidation).toMatchObject({
+            isValid: false,
+            error: {
+              zodIssues: [
+                expect.objectContaining({ message: expect.stringContaining("Invalid polygon") }),
+              ],
+            },
+          });
         });
       });
 
@@ -3820,8 +3920,8 @@ describe("Content import test", () => {
             );
             expect(contentValidation.isValid).toBe(expectedResult);
 
-            if (contentValidation.isValid)
-              expect(contentValidation.data).toEqual(expectContentList);
+            assert(contentValidation.isValid);
+            expect(contentValidation.data).toEqual(expectContentList);
           },
         );
       });
@@ -3966,8 +4066,8 @@ describe("Content import test", () => {
             );
             expect(contentValidation.isValid).toBe(expectedResult);
 
-            if (contentValidation.isValid)
-              expect(contentValidation.data).toEqual(expectContentList);
+            assert(contentValidation.isValid);
+            expect(contentValidation.data).toEqual(expectContentList);
           },
         );
       });
@@ -4035,9 +4135,8 @@ describe("Content import test", () => {
             );
             expect(contentValidation.isValid).toBe(expectedResult);
 
-            if (contentValidation.isValid) {
-              expect(contentValidation.data).toEqual(expectContentList);
-            }
+            assert(contentValidation.isValid);
+            expect(contentValidation.data).toEqual(expectContentList);
           },
         );
       });
@@ -4103,9 +4202,8 @@ describe("Content import test", () => {
             );
             expect(contentValidation.isValid).toBe(expectedResult);
 
-            if (contentValidation.isValid) {
-              expect(contentValidation.data).toEqual(expectContentList);
-            }
+            assert(contentValidation.isValid);
+            expect(contentValidation.data).toEqual(expectContentList);
           },
         );
       });
@@ -4141,9 +4239,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.typeMismatchFieldKeys.size).toBeGreaterThanOrEqual(1);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.typeMismatchFieldKeys.size).toBeGreaterThanOrEqual(1);
       });
 
       test("[Fail case] supported type out of range causes outOfRange", async () => {
@@ -4175,9 +4272,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.outOfRangeFieldKeys.has("geo-key")).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.outOfRangeFieldKeys.has("geo-key")).toBe(true);
       });
     });
 
@@ -4211,9 +4307,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.typeMismatchFieldKeys.size).toBeGreaterThanOrEqual(1);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.typeMismatchFieldKeys.size).toBeGreaterThanOrEqual(1);
       });
 
       test("[Fail case] editor supported type out of range causes outOfRange", async () => {
@@ -4245,9 +4340,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.outOfRangeFieldKeys.has("geo-editor-key")).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.outOfRangeFieldKeys.has("geo-editor-key")).toBe(true);
       });
     });
 
@@ -4275,9 +4369,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.exceedLimit).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.exceedLimit).toBe(true);
       });
 
       test("invalid_union for select out of range", async () => {
@@ -4305,9 +4398,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.outOfRangeFieldKeys.has("select-key")).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.outOfRangeFieldKeys.has("select-key")).toBe(true);
       });
 
       test("URL format error is categorized as typeMismatch", async () => {
@@ -4333,9 +4425,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.typeMismatchFieldKeys.has("url-key")).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.typeMismatchFieldKeys.has("url-key")).toBe(true);
       });
 
       test("multiple fields with different error types", async () => {
@@ -4369,10 +4460,9 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.outOfRangeFieldKeys.has("text-key")).toBe(true);
-          expect(contentValidation.error.typeMismatchFieldKeys.has("bool-key")).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.outOfRangeFieldKeys.has("text-key")).toBe(true);
+        expect(contentValidation.error.typeMismatchFieldKeys.has("bool-key")).toBe(true);
       });
 
       test("too_small number is categorized as outOfRange", async () => {
@@ -4398,9 +4488,8 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.outOfRangeFieldKeys.has("int-key")).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.outOfRangeFieldKeys.has("int-key")).toBe(true);
       });
 
       test("invalid_union missing key categorized as typeMismatch for Select", async () => {
@@ -4427,10 +4516,9 @@ describe("Content import test", () => {
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.typeMismatchFieldKeys.has("select-key")).toBe(true);
-          expect(contentValidation.error.outOfRangeFieldKeys.has("select-key")).toBe(false);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.typeMismatchFieldKeys.has("select-key")).toBe(true);
+        expect(contentValidation.error.outOfRangeFieldKeys.has("select-key")).toBe(false);
       });
 
       test("multiple errors on same field across rows", async () => {
@@ -4447,18 +4535,18 @@ describe("Content import test", () => {
 
         const contentList = [{ "int-key": -5 }, { "int-key": 200 }];
 
+        // zod >=4.6 skips element validation once the array max check fails
         const contentValidation = await ImportContentUtils.validateContent(
           await parseAsImportedJSON(contentList),
           fields,
           "JSON",
-          Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
+          contentList.length,
         );
 
         expect(contentValidation.isValid).toBe(false);
 
-        if (!contentValidation.isValid) {
-          expect(contentValidation.error.outOfRangeFieldKeys.has("int-key")).toBe(true);
-        }
+        assert(!contentValidation.isValid);
+        expect(contentValidation.error.outOfRangeFieldKeys.has("int-key")).toBe(true);
       });
 
       test("unknown field type (no classifier) is silently ignored", async () => {
@@ -4598,12 +4686,11 @@ describe("Content import test", () => {
 
       expect(result.isValid).toBe(true);
 
-      if (result.isValid) {
-        expect(result.data).toEqual([
-          { name: "Alice", age: 30 },
-          { name: "Bob", age: 25 },
-        ]);
-      }
+      assert(result.isValid);
+      expect(result.data).toEqual([
+        { name: "Alice", age: 30 },
+        { name: "Bob", age: 25 },
+      ]);
     });
 
     test("[Pass case] empty CSV with header only", async () => {
@@ -4613,9 +4700,8 @@ describe("Content import test", () => {
 
       expect(result.isValid).toBe(true);
 
-      if (result.isValid) {
-        expect(result.data).toEqual([]);
-      }
+      assert(result.isValid);
+      expect(result.data).toEqual([]);
     });
   });
 
@@ -4636,9 +4722,8 @@ describe("Content import test", () => {
 
       expect(result.isValid).toBe(true);
 
-      if (result.isValid) {
-        expect(result.data).toEqual([{ name: "Test" }]);
-      }
+      assert(result.isValid);
+      expect(result.data).toEqual([{ name: "Test" }]);
     });
 
     test("[Fail case] non-FeatureCollection returns error", async () => {
@@ -4651,9 +4736,8 @@ describe("Content import test", () => {
 
       expect(result.isValid).toBe(false);
 
-      if (!result.isValid) {
-        expect(result.error).toBe("Not feature collection");
-      }
+      assert(!result.isValid);
+      expect(result.error).toBe("Not feature collection");
     });
 
     test("[Fail case] GeometryCollection is not a FeatureCollection", async () => {
@@ -4666,9 +4750,8 @@ describe("Content import test", () => {
 
       expect(result.isValid).toBe(false);
 
-      if (!result.isValid) {
-        expect(result.error).toBe("Not feature collection");
-      }
+      assert(!result.isValid);
+      expect(result.error).toBe("Not feature collection");
     });
 
     test("[Pass case] features with null properties are excluded", async () => {
@@ -4692,9 +4775,8 @@ describe("Content import test", () => {
 
       expect(result.isValid).toBe(true);
 
-      if (result.isValid) {
-        expect(result.data).toEqual([{ name: "Keep" }]);
-      }
+      assert(result.isValid);
+      expect(result.data).toEqual([{ name: "Keep" }]);
     });
   });
 
@@ -4765,9 +4847,8 @@ describe("Content import test", () => {
         Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
       );
       expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.error.zodIssues.length).toBeGreaterThan(0);
-      }
+      assert(!result.isValid);
+      expect(result.error.zodIssues.length).toBeGreaterThan(0);
     });
 
     test("C2: Number field with max <= min produces validation error", async () => {
@@ -4791,17 +4872,15 @@ describe("Content import test", () => {
         Test.IMPORT.TEST_MAX_CONTENT_RECORDS,
       );
       expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.error.zodIssues.length).toBeGreaterThan(0);
-      }
+      assert(!result.isValid);
+      expect(result.error.zodIssues.length).toBeGreaterThan(0);
     });
 
     test("C3: convertCSVToJSON with empty CSV string returns empty data", async () => {
       const result = await ImportContentUtils.convertCSVToJSON("");
       expect(result.isValid).toBe(true);
-      if (result.isValid) {
-        expect(result.data).toEqual([]);
-      }
+      assert(result.isValid);
+      expect(result.data).toEqual([]);
     });
   });
 });

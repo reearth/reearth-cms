@@ -9,7 +9,6 @@ import (
 	repotest "github.com/reearth/reearth-cms/server/internal/usecase/repo/test"
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
-	"github.com/reearth/reearthx/account/accountdomain"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -22,7 +21,7 @@ func TestSchemaRepo(t *testing.T) {
 func TestSchema_MemorySpecific_Errors(t *testing.T) {
 	ctx := context.Background()
 	wantErr := errors.New("test")
-	s := schema.New().NewID().Workspace(accountdomain.NewWorkspaceID()).Project(id.NewProjectID()).MustBuild()
+	s := schema.New().NewID().Workspace(id.NewWorkspaceID()).Project(id.NewProjectID()).MustBuild()
 
 	r := NewSchema()
 	assert.NoError(t, r.Save(ctx, s))
