@@ -12,8 +12,6 @@ import (
 	"github.com/reearth/reearthx/rerror"
 )
 
-// The fixed user and workspace of mock mode. CMS data (projects, items,
-// comments, requests) refers to these IDs, so they must never change.
 var (
 	MockUserID      = user.MustID("01kcmsadm00000000000000000")
 	MockWorkspaceID = workspace.MustID("01kcmswk500000000000000000")
@@ -22,6 +20,8 @@ var (
 const (
 	MockUserName        = "admin"
 	MockUserEmail       = "admin@cms.reearth.io"
+	MockWorkspaceName   = "Mock WS"
+	MockWorkspaceAlias  = "mock-ws"
 	MockIntegrationRole = workspace.RoleOwner
 )
 
@@ -30,21 +30,18 @@ type mockAccount struct {
 }
 
 // NewMock returns the account port of mock mode, for CMS OSS: one fixed user
-// and one fixed workspace, without the accounts database.
+// and one fixed workspace.
 //
 // Every signed-in user is the fixed user, whatever the token says, and owns the
 // workspace. Every integration the fixed user develops (the ones its
 // integration settings list) is a member of the workspace with
-// MockIntegrationRole. Integrations of other developers, e.g. from a CMS that
-// used the accounts database before, are not members and have no access.
+// MockIntegrationRole.
+//
 // Operations that would change users, workspaces or memberships return
 // gateway.ErrNotSupportedInMockMode.
 func NewMock(integrations repo.Integration) gateway.Account {
 	return mockAccount{integrations: integrations}
 }
-
-// The user and workspace are built on every call so that callers can never
-// change what the next caller gets.
 
 func mockUser() *user.User {
 	return user.New().
@@ -55,8 +52,6 @@ func mockUser() *user.User {
 		MustBuild()
 }
 
-// mockWorkspace returns the workspace with every integration of the fixed user
-// as a member.
 func (a mockAccount) mockWorkspace(ctx context.Context) (*workspace.Workspace, error) {
 	list, err := a.integrations.FindByUser(ctx, MockUserID)
 	if err != nil {
@@ -70,7 +65,8 @@ func (a mockAccount) mockWorkspace(ctx context.Context) (*workspace.Workspace, e
 
 	return workspace.New().
 		ID(MockWorkspaceID).
-		Name(MockUserName).
+		Name(MockWorkspaceName).
+		Alias(MockWorkspaceAlias).
 		Personal(true).
 		Users(map[workspace.UserID]workspace.UserMember{MockUserID: {Role: workspace.RoleOwner}}).
 		Integrations(integrations).
@@ -149,8 +145,6 @@ func (a mockAccount) FindWorkspacesByUser(ctx context.Context, uid user.ID) (wor
 	return a.mockWorkspaceList(ctx)
 }
 
-// FindWorkspacesByIntegration returns the workspace when the integration is a
-// member, that is when the fixed user develops it: it needs no membership setup.
 func (a mockAccount) FindWorkspacesByIntegration(ctx context.Context, iid workspace.IntegrationID) (workspace.List, error) {
 	w, err := a.mockWorkspace(ctx)
 	if err != nil {

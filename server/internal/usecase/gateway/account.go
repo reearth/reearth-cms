@@ -10,17 +10,8 @@ import (
 	"github.com/reearth/reearthx/rerror"
 )
 
-// Account is CMS's port to the account system: users and workspaces.
-//
-// The implementations live in internal/infrastructure/account: NewReearthx uses
-// the reearthx account usecases and repositories on the accounts database, and
-// NewMock serves one fixed user and one fixed workspace without any database.
-//
-// The port uses CMS types (pkg/user, pkg/workspace, pkg/id); each implementation
-// converts to and from its own model.
-//
-// Reads are not filtered by any operator. Callers that show results to a user
-// filter them with the CMS operator.
+var ErrNotSupportedInMockMode error = rerror.NewE(i18n.T("not supported in mock mode"))
+
 type Account interface {
 	AccountUsers
 	AccountWorkspaces
@@ -46,8 +37,3 @@ type AccountWorkspaces interface {
 
 	RemoveIntegrationsFromAllWorkspaces(ctx context.Context, iids workspace.IntegrationIDList) error
 }
-
-// ErrNotSupportedInMockMode is returned by the mock Account for operations that
-// change users, workspaces or memberships: in mock mode CMS has one fixed user
-// and one fixed workspace.
-var ErrNotSupportedInMockMode error = rerror.NewE(i18n.T("not supported in mock mode"))
