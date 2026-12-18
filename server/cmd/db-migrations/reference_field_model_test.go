@@ -154,6 +154,39 @@ func TestReferenceFieldModel(t *testing.T) {
 	}
 }
 
+// a metadata item has the target model's ID but isn't a content item of it
+func TestReferenceFieldModel_MetadataItem(t *testing.T) {
+	ctx := context.Background()
+	db := mongotest.Connect(t)(t)
+
+	_, err := db.Collection("schema").InsertOne(ctx, bson.M{"id": "s-src", "fields": bson.A{
+		bson.M{"id": "ref", "typeproperty": bson.M{"type": "reference", "reference": bson.M{"model": "m-target", "schema": "s-target"}}},
+	}})
+	require.NoError(t, err)
+	_, err = db.Collection("item").InsertMany(ctx, []any{
+		bson.M{"id": "t1", "project": "p1", "modelid": "m-target", "schema": "s-target", "fields": bson.A{}, "__r": bson.A{"latest"}},
+		bson.M{"id": "t1m", "project": "p1", "modelid": "m-target", "schema": "s-meta", "ismetadata": true, "fields": bson.A{}, "__r": bson.A{"latest"}},
+		bson.M{"id": "s1", "project": "p1", "modelid": "m-src", "schema": "s-src", "__r": bson.A{"latest"},
+			"fields": bson.A{bson.M{"f": "ref", "v": bson.M{"t": "reference", "v": bson.A{"t1", "t1m"}}}}},
+	})
+	require.NoError(t, err)
+
+	got, err := referenceFieldModel(ctx, db, true, false)
+	require.NoError(t, err)
+	assert.Equal(t, referenceFieldModelResult{WrongModel: 1, Versions: 1, Items: 1}, got)
+
+	var doc struct {
+		Fields []struct {
+			V struct {
+				V []any `bson:"v"`
+			} `bson:"v"`
+		} `bson:"fields"`
+	}
+	require.NoError(t, db.Collection("item").FindOne(ctx, bson.M{"id": "s1"}).Decode(&doc))
+	require.Len(t, doc.Fields, 1)
+	assert.Equal(t, []any{"t1"}, doc.Fields[0].V.V)
+}
+
 func TestReferenceFieldModel_KeepsOtherFields(t *testing.T) {
 	ctx := context.Background()
 	db := mongotest.Connect(t)(t)

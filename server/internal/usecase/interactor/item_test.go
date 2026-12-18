@@ -1427,6 +1427,8 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 
 	targetItem := item.New().NewID().Schema(targetSchemaID).Model(targetModelID).Project(prj.ID()).User(uid).MustBuild()
 	otherItem := item.New().NewID().Schema(otherSchemaID).Model(otherModelID).Project(prj.ID()).User(uid).MustBuild()
+	// the metadata item of a target model's item: it has the target model's ID but the metadata schema
+	targetMetaItem := item.New().NewID().Schema(id.NewSchemaID()).Model(targetModelID).IsMetadata(true).Project(prj.ID()).User(uid).MustBuild()
 	missingItemID := id.NewItemID()
 	// stored before validation existed: points at an item of another model
 	legacyItem := item.New().NewID().Schema(srcSchemaID).Model(srcModelID).Project(prj.ID()).User(uid).Fields([]*item.Field{
@@ -1446,7 +1448,7 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 	for _, m := range []*model.Model{targetModel, otherModel, srcModel} {
 		require.NoError(t, db.Model.Save(ctx, m))
 	}
-	for _, i := range []*item.Item{targetItem, otherItem, legacyItem, legacyMultiItem} {
+	for _, i := range []*item.Item{targetItem, otherItem, targetMetaItem, legacyItem, legacyMultiItem} {
 		require.NoError(t, db.Item.Save(ctx, i))
 	}
 	itemUC := NewItem(db, nil)
@@ -1475,6 +1477,7 @@ func TestItem_ReferenceTargetModelValidation(t *testing.T) {
 		{name: "one-way reference to an item of the target model", field: oneWayField, refID: targetItem.ID()},
 		{name: "one-way reference to an item of another model", field: oneWayField, refID: otherItem.ID(), wantErr: invalidRef(oneWayField)},
 		{name: "one-way reference to a missing item", field: oneWayField, refID: missingItemID, wantErr: invalidRef(oneWayField)},
+		{name: "one-way reference to a metadata item of the target model", field: oneWayField, refID: targetMetaItem.ID(), wantErr: invalidRef(oneWayField)},
 		{name: "two-way reference to an item of another model", field: twoWayField, refID: otherItem.ID(), wantErr: invalidRef(twoWayField)},
 		{name: "two-way reference to a missing item", field: twoWayField, refID: missingItemID, wantErr: invalidRef(twoWayField)},
 	}

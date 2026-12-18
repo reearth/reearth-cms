@@ -258,14 +258,15 @@ func loadItemModels(ctx context.Context, itemCol *mongo.Collection, batch []refe
 	cur, err := itemCol.Aggregate(ctx, mongo.Pipeline{
 		// archive markers share the item id but have no modelid
 		{{Key: "$match", Value: bson.M{"id": bson.M{"$in": ids}, "modelid": bson.M{"$type": "string"}}}},
-		{{Key: "$group", Value: bson.M{"_id": "$id", "model": bson.M{"$first": "$modelid"}}}},
+		{{Key: "$group", Value: bson.M{"_id": "$id", "model": bson.M{"$first": "$modelid"}, "metadata": bson.M{"$first": "$ismetadata"}}}},
 	})
 	if err != nil {
 		return fmt.Errorf("failed to find referenced items: %w", err)
 	}
 	var found []struct {
-		ID    string `bson:"_id"`
-		Model string `bson:"model"`
+		ID       string `bson:"_id"`
+		Model    string `bson:"model"`
+		Metadata bool   `bson:"metadata"`
 	}
 	if err := cur.All(ctx, &found); err != nil {
 		return fmt.Errorf("failed to decode referenced items: %w", err)
@@ -275,6 +276,11 @@ func loadItemModels(ctx context.Context, itemCol *mongo.Collection, batch []refe
 		itemModelMap[id] = ""
 	}
 	for _, f := range found {
+		// a metadata item has its model's ID but isn't a content item of it, so it never matches a target
+		if f.Metadata {
+			itemModelMap[f.ID] = "metadata:" + f.Model
+			continue
+		}
 		itemModelMap[f.ID] = f.Model
 	}
 	return nil

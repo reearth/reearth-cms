@@ -53,7 +53,7 @@ The dry run logs the number of projects with an empty alias.
 
 ### reference-field-model
 
-Removes reference field values that point at an item of another model than the field's target model. Every version of every item is checked, and a field left without values is removed. Each field's target model is read from the item's own schema, since a copied model's schema keeps the original's field ids. Values in fields that the item's schema doesn't define as a reference field are not touched.
+Removes reference field values that point at an item of another model than the field's target model. Every version of every item is checked, and a field left without values is removed. Each field's target model is read from the item's own schema, since a copied model's schema keeps the original's field ids. Values in fields that the item's schema doesn't define as a reference field are not touched. A value that points at a metadata item counts as wrong-model, even when the metadata item belongs to the target model.
 
 Values that point at an item that no longer exists (dangling) are counted but kept. Set `referenceFieldModelClearDangling` in `reference_field_model.go` to remove them too.
 
@@ -67,6 +67,8 @@ Both runs also print one line for every value they remove (the dry run for every
 remove project=<project> item=<item> version=<_id> field=<field> value=<item> reason=wrong-model model=<item's model> target=<field's model>
 remove project=<project> item=<item> version=<_id> field=<field> value=<item> reason=dangling target=<field's model>
 ```
+
+For a metadata item, `model` is `metadata:<item's model>`.
 
 ```bash
 ./db-migrations --cmd=reference-field-model           # dry run

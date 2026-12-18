@@ -836,7 +836,7 @@ func (i Item) uniqueFieldErrors(ctx context.Context, fields item.Fields, sp *sch
 }
 
 // referenceFieldErrors reports every reference field in fields whose value is not an item of the field's target model,
-// including references to items that don't exist.
+// including references to items that don't exist and to metadata items of the target model.
 // itm is the item being updated (nil on create): a referenced item that the same field (in the same group instance)
 // already stores is not reported, so a bad reference stored before this check existed doesn't block saving the item.
 // Fields in skip already have an error and are not checked.
@@ -887,6 +887,10 @@ func (i Item) referenceFieldErrors(ctx context.Context, fields item.Fields, inpu
 	}
 	models := make(map[id.ItemID]id.ModelID, len(found))
 	for _, v := range found {
+		// a metadata item has its model's ID but isn't a content item of it
+		if v.Value().IsMetadata() {
+			continue
+		}
 		models[v.Value().ID()] = v.Value().Model()
 	}
 
