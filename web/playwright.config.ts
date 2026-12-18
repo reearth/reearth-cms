@@ -84,7 +84,7 @@ const config: PlaywrightTestConfig = {
           slowMo: isCI ? 300 : 0,
         },
       },
-      dependencies: ["chromium"],
+      dependencies: ["setup"],
     },
   ],
   expect: {
