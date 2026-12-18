@@ -28,6 +28,7 @@ export default () => {
 
   const workspaceId = currentWorkspace?.id;
   const workspaceName = currentWorkspace?.name;
+  const isPersonal = !!currentWorkspace?.personal;
 
   const [updateWorkspaceMutation, { loading: updateWorkspaceLoading }] =
     useMutation(UpdateWorkspaceDocument);
@@ -70,6 +71,7 @@ export default () => {
 
   return {
     workspaceName,
+    isPersonal,
     updateWorkspaceLoading,
     hasUpdateRight,
     hasDeleteRight,

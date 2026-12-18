@@ -30,3 +30,20 @@ test("Workspace settings wrapper works successfully", async () => {
   expect(screen.getByText("General")).toBeVisible();
   expect(screen.getByText("Danger Zone")).toBeVisible();
 });
+
+test("Personal workspace has a read-only name and no danger zone", () => {
+  render(
+    <WorkspaceSettingsWrapper
+      workspaceName={workspaceName}
+      isPersonal
+      updateWorkspaceLoading={updateWorkspaceLoading}
+      hasUpdateRight={hasUpdateRight}
+      hasDeleteRight={hasDeleteRight}
+      onWorkspaceUpdate={onWorkspaceUpdate}
+      onWorkspaceDelete={onWorkspaceDelete}
+    />,
+  );
+
+  expect(screen.getByRole("textbox")).toBeDisabled();
+  expect(screen.queryByText("Danger Zone")).not.toBeInTheDocument();
+});

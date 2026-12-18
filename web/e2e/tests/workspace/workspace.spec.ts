@@ -17,9 +17,9 @@ test("@smoke Workspace CRUD has succeeded", async ({ workspacePage }) => {
   await workspacePage.createWorkspaceButton.click();
   await workspacePage.workspaceNameInput.click();
   await workspacePage.workspaceNameInput.fill(workspaceName);
-  await workspacePage.clickAndExpectSuccess(workspacePage.okButton);
+  await workspacePage.clickAndExpectSuccess(workspacePage.createWorkspaceSubmitButton);
 
-  await workspacePage.workspaceSettingsButton.click();
+  await workspacePage.openWorkspaceSettings();
   await workspacePage.workspaceNameSettingsInput.click();
   await workspacePage.workspaceNameSettingsInput.fill(newWorkspaceName);
   await workspacePage.clickAndExpectSuccess(workspacePage.saveChangesButton);
@@ -28,21 +28,24 @@ test("@smoke Workspace CRUD has succeeded", async ({ workspacePage }) => {
   await workspacePage.removeWorkspaceButton.click();
   await workspacePage.clickAndExpectSuccess(workspacePage.okButton);
 
-  await workspacePage.firstWorkspaceLink.click();
+  await workspacePage.workspaceMenuTrigger.click();
+  await workspacePage.currentWorkspaceMenuItem.click();
+  await expect(workspacePage.newWorkspaceMenuItem).toBeVisible();
   await expect(workspacePage.workspaceTextByName(newWorkspaceName)).toBeHidden();
 });
 
-test("Workspace Creating from tab has succeeded", async ({ workspacePage }) => {
+test("Workspace Creating from the workspace dropdown has succeeded", async ({ workspacePage }) => {
   const workspaceName = getId();
 
-  await workspacePage.firstWorkspaceLink.click();
-  await workspacePage.createWorkspaceTabButton.click();
+  await workspacePage.workspaceMenuTrigger.click();
+  await workspacePage.currentWorkspaceMenuItem.click();
+  await workspacePage.newWorkspaceMenuItem.click();
   await workspacePage.workspaceNameInput.click();
   await workspacePage.workspaceNameInput.fill(workspaceName);
-  await workspacePage.clickAndExpectSuccess(workspacePage.okButton);
+  await workspacePage.clickAndExpectSuccess(workspacePage.createWorkspaceSubmitButton);
   await expect(workspacePage.header).toContainText(workspaceName);
 
-  await workspacePage.workspaceSettingsButton.click();
+  await workspacePage.openWorkspaceSettings();
   await workspacePage.removeWorkspaceButton.click();
   await workspacePage.clickAndExpectSuccess(workspacePage.okButton);
 });

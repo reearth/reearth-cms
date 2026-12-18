@@ -4,18 +4,18 @@ import { expect, test } from "@reearth-cms/e2e/fixtures/test";
 test("@smoke Language updating has succeeded", async ({ reearth, settingsPage }) => {
   test.skip(!isCI, "This test runs only in CI environment");
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  await settingsPage.accountText.click();
+  await settingsPage.openAccountSettings();
   let originalLanguage = await settingsPage.currentLanguageText.innerText();
   await settingsPage.currentLanguageText.click();
   if (originalLanguage === "Auto" || originalLanguage === "English") {
     await settingsPage.languageOptionJapanese.click();
     await settingsPage.clickAndExpectSuccess(settingsPage.formSaveButton);
-    await expect(settingsPage.rootElement).toContainText("ホーム");
+    await expect(settingsPage.rootElement).toContainText("利用言語");
     await settingsPage.japaneseFirstText.click();
   } else {
     await settingsPage.languageOptionEnglish.click();
     await settingsPage.clickAndExpectSuccess(settingsPage.formSaveButton);
-    await expect(settingsPage.rootElement).toContainText("Home");
+    await expect(settingsPage.rootElement).toContainText("Service Language");
     await settingsPage.englishFirstText.click();
   }
   if (originalLanguage === "Auto") {

@@ -30,6 +30,45 @@ code {
   }
 }
 
+.workspaceSwitchPopup .ant-dropdown-menu {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+/* must outrank antd's 3-class `.ant-dropdown-menu-item { position: relative }` */
+.workspaceSwitchPopup
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item.workspaceSwitchPopup__newWorkspace {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background-color: #fff;
+}
+
+/* replaces a divider, which would scroll away under the sticky item;
+   a pseudo-element stays straight where a box-shadow would follow the item's border-radius */
+.workspaceSwitchPopup
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item.workspaceSwitchPopup__newWorkspace::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: rgba(5, 5, 5, 0.06);
+}
+
+/* opaque equivalent of antd's translucent hover fill, so scrolled items don't show through */
+.workspaceSwitchPopup
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item.workspaceSwitchPopup__newWorkspace:is(
+    :hover,
+    .ant-dropdown-menu-item-active
+  ) {
+  background-color: #f5f5f5;
+}
+
 .ant-layout-sider-children {
   background-color: #fff;
 }
