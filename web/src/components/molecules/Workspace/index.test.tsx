@@ -29,7 +29,6 @@ test("Workspace wrapper works successfully", () => {
       onProjectSort={vi.fn()}
       onProjectNavigation={vi.fn()}
       onProjectCreate={vi.fn()}
-      onWorkspaceCreate={vi.fn()}
       onProjectAliasCheck={vi.fn()}
       onPageChange={vi.fn()}
     />,

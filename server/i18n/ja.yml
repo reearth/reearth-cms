@@ -24,13 +24,10 @@ already locked: 既にロック済みです。
 already published: 既に公開済みです。
 archived: アーカイブ済み
 asset upload size limit exceeded: アセットのアップロードサイズ制限を超えています。
-auth0 is not set up: Auth0が設定されていません。
-"auth0: domain is not set": Auth0のドメインが設定されていません。
 bucket name is empty: ストレージバケット名が空白です。
 can't delete a group as it's used by some models: いくつかのモデルで使用されているため、グループを削除できません。
 can't delete a project as it still has groups: まだグループが存在するため、プロジェクトを削除できません。
 can't delete a project as it still has models: まだモデルが存在するため、プロジェクトを削除できません。
-can't delete a workspace as it still has projects: まだプロジェクトが存在するため、ワークスペースを削除できません。
 can't update by approve: このメソッドで承認することはできません
 comment already exist in this thread: コメントは既にこのスレッドに存在します。
 comment does not exist in this thread: コメントはこのスレッドに存在しません。
@@ -43,11 +40,9 @@ duplicated key: キーが重複しています。
 duplicated value: 値が重複しています。
 either model or group should be provided: モデルまたはグループのどちらかを指定してください。
 empty ids list: IDリストが空です。
-failed to auth: 認証に失敗しました。
 failed to create asset: アセットの作成に失敗しました。
 failed to delete file: ファイルの削除に失敗しました。
 failed to lock: ロックに失敗しました。
-failed to update user: ユーザー情報の更新に失敗しました。
 failed to upload file: ファイルのアップロードに失敗しました。
 field not found: フィールドが見つかりませんでした。
 field not found for the given schema: 指定されたスキーマにフィールドが見つかりません。
@@ -118,7 +113,7 @@ not found: 見つかりませんでした。
 not implemented: 未実装です。
 not implemented yet: 未実装です。
 not locked: ロックされていません。
-nothing is updated: アップデートされた項目はありません。
+not supported in mock mode: モックモードではサポートされていません。
 one or more items not found: 対象のアイテムが見つかりませんでした。
 only requests with status waiting can be approved: レビュー待ちのリクエストのみ承認可能です。
 only reviewers can approve: レビュワーのみ承認可能です。

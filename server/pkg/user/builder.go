@@ -1,8 +1,6 @@
 package user
 
 import (
-	"slices"
-
 	"golang.org/x/text/language"
 )
 
@@ -49,11 +47,6 @@ func (b *Builder) Email(email string) *Builder {
 	return b
 }
 
-func (b *Builder) Host(host string) *Builder {
-	b.u.host = host
-	return b
-}
-
 func (b *Builder) Workspace(w WorkspaceID) *Builder {
 	b.u.workspace = w
 	return b
@@ -71,10 +64,5 @@ func (b *Builder) Theme(t Theme) *Builder {
 
 func (b *Builder) PhotoURL(url string) *Builder {
 	b.u.photoURL = url
-	return b
-}
-
-func (b *Builder) Auths(providers []string) *Builder {
-	b.u.auths = slices.Clone(providers)
 	return b
 }

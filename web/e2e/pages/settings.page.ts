@@ -111,52 +111,7 @@ export class SettingsPage extends BasePage {
     return this.getByLabel("URL", { exact: true });
   }
 
-  // Account and Language settings
-  get accountText(): Locator {
-    return this.getByText(/Account|アカウント/);
-  }
-  get currentLanguageText(): Locator {
-    return this.getByText(/Auto|自動|English|日本語/);
-  }
-  get languageOptionJapanese(): Locator {
-    return this.getByTitle("日本語").last();
-  }
-  get languageOptionEnglish(): Locator {
-    return this.getByTitle("English").last();
-  }
-  languageOptionByTitle(title: string): Locator {
-    return this.getByTitle(title).last();
-  }
-  get formSaveButton(): Locator {
-    return this.locator("form").getByRole("button").nth(1);
-  }
   get rootElement(): Locator {
     return this.locator("#root");
-  }
-  get japaneseFirstText(): Locator {
-    return this.getByText("日本語").first();
-  }
-  get englishFirstText(): Locator {
-    return this.getByText("English").first();
-  }
-
-  // Account management
-  get accountNameInput(): Locator {
-    return this.getByLabel(/Account Name|アカウント名/);
-  }
-  get yourEmailInput(): Locator {
-    return this.getByLabel(/Your Email|メールアドレス/);
-  }
-  get accountNameInputExact(): Locator {
-    return this.getByLabel("Account Name");
-  }
-  get yourEmailInputExact(): Locator {
-    return this.getByLabel("Your Email");
-  }
-  get formSubmitButton(): Locator {
-    return this.locator("form").getByRole("button").first();
-  }
-  get headerElement(): Locator {
-    return this.locator("header");
   }
 }

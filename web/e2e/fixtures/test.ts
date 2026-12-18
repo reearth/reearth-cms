@@ -12,7 +12,6 @@ import { GeometryEditorPage } from "../pages/geometry-editor.page";
 import { IntegrationsPage } from "../pages/integrations.page";
 import { LicensePage } from "../pages/license.page";
 import { LoginPage } from "../pages/login.page";
-import { MemberPage } from "../pages/member.page";
 import { ProjectSettingsPage } from "../pages/project-settings.page";
 import { ProjectPage } from "../pages/project.page";
 import { ReadmePage } from "../pages/readme.page";
@@ -29,7 +28,6 @@ export type PageObjects = {
   fieldEditorPage: FieldEditorPage;
   geometryEditorPage: GeometryEditorPage;
   integrationsPage: IntegrationsPage;
-  memberPage: MemberPage;
   projectPage: ProjectPage;
   readmePage: ReadmePage;
   requestPage: RequestPage;
@@ -121,10 +119,6 @@ export const test = base.extend<Fixtures>({
 
   geometryEditorPage: async ({ page }, use) => {
     await use(new GeometryEditorPage(page));
-  },
-
-  memberPage: async ({ page }, use) => {
-    await use(new MemberPage(page));
   },
 
   projectPage: async ({ page }, use) => {

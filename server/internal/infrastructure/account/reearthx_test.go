@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter"
@@ -31,7 +30,7 @@ func TestReearthxAccount_RemoveIntegrationsFromAllWorkspaces(t *testing.T) {
 	// holds only one of the removed integrations, plus one that stays
 	partial := workspace.New().NewID().Users(users).Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{i2: member, other: member}).MustBuild()
 
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveWorkspaces(ctx, both, partial))
 
 	require.NoError(t, s.RemoveIntegrationsFromAllWorkspaces(ctx, id.IntegrationIDList{i1, i2}))
@@ -50,33 +49,12 @@ func TestReearthxAccount_RemoveIntegrationsFromAllWorkspaces(t *testing.T) {
 	assert.NoError(t, s.RemoveIntegrationsFromAllWorkspaces(ctx, id.IntegrationIDList{id.NewIntegrationID()}))
 }
 
-func TestReearthxAccount_SearchUsers(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-
-	wid := id.NewWorkspaceID()
-	alice := user.New().NewID().Name("alice").Email("alice@example.com").Workspace(wid).MustBuild()
-	aliceAt := user.New().NewID().Name("alice@example.com fan").Email("fan@example.com").Workspace(wid).MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
-	require.NoError(t, s.SaveUsers(ctx, alice, aliceAt))
-
-	res, err := s.SearchUsers(ctx, "alice@example.com")
-	require.NoError(t, err)
-	require.Len(t, res, 1, "a keyword with @ matches only the exact email")
-	assert.Equal(t, alice.ID(), res[0].ID())
-	assert.Equal(t, "alice@example.com", res[0].Email())
-
-	res, err = s.SearchUsers(ctx, "alice")
-	require.NoError(t, err)
-	assert.Len(t, res, 2)
-}
-
 func TestReearthxAccount_FindMe(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).Auths([]string{"auth0"}).MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).MustBuild()
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u))
 
 	tests := []struct {
@@ -84,7 +62,7 @@ func TestReearthxAccount_FindMe(t *testing.T) {
 		ctx     context.Context
 		wantErr error
 	}{
-		// a seeded auth provider p gets the sub "p|<user id>"
+		// every seeded user gets the sub "auth0|<user id>"
 		{name: "by token sub", ctx: context.WithValue(ctx, adapter.ContextAuthInfo, appx.AuthInfo{Sub: "auth0|" + u.ID().String()})},
 		{name: "attached user without token", ctx: adapter.AttachUser(ctx, u)},
 		{name: "nobody", ctx: ctx, wantErr: rerror.ErrNotFound},
@@ -108,17 +86,17 @@ func TestStore_SaveAndFind(t *testing.T) {
 	ctx := context.Background()
 
 	wid := id.NewWorkspaceID()
-	u := user.New().NewID().Name("u").Email("u@example.com").Host("h").Workspace(wid).
-		Lang(language.Japanese).Theme(user.ThemeDark).PhotoURL("p").Auths([]string{"auth0"}).MustBuild()
+	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(wid).
+		Lang(language.Japanese).Theme(user.ThemeDark).PhotoURL("p").MustBuild()
 	noEmail := user.New().NewID().Name("n").MustBuild()
 	w := workspace.New().ID(wid).Name("ws").Alias("ws-alias").Personal(true).
-		Users(map[workspace.UserID]workspace.UserMember{u.ID(): {Role: workspace.RoleOwner, Host: "h"}}).
+		Users(map[workspace.UserID]workspace.UserMember{u.ID(): {Role: workspace.RoleOwner}}).
 		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{
 			id.NewIntegrationID(): {Role: workspace.RoleWriter, InvitedBy: u.ID()},
 		}).
 		MustBuild()
 
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u, noEmail))
 	require.NoError(t, s.SaveWorkspaces(ctx, w))
 
@@ -147,8 +125,8 @@ func TestReearthxAccount_FindUserByIDAndSub(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).Auths([]string{"auth0"}).MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	u := user.New().NewID().Name("u").Email("u@example.com").Workspace(id.NewWorkspaceID()).MustBuild()
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveUsers(ctx, u))
 
 	got, err := s.FindUserByID(ctx, u.ID())
@@ -158,7 +136,7 @@ func TestReearthxAccount_FindUserByIDAndSub(t *testing.T) {
 	_, err = s.FindUserByID(ctx, id.NewUserID())
 	assert.ErrorIs(t, err, rerror.ErrNotFound)
 
-	// a seeded auth provider p gets the sub "p|<user id>"
+	// every seeded user gets the sub "auth0|<user id>"
 	got, err = s.FindUserBySub(ctx, "auth0|"+u.ID().String())
 	require.NoError(t, err)
 	assert.Equal(t, u.ID(), got.ID())
@@ -179,7 +157,7 @@ func TestReearthxAccount_FindWorkspacesByIntegration(t *testing.T) {
 	other := workspace.New().NewID().Name("other").
 		Integrations(map[workspace.IntegrationID]workspace.IntegrationMember{id.NewIntegrationID(): {Role: workspace.RoleReader}}).
 		MustBuild()
-	s := accounttest.NewMemory(account.ReearthxConfig{})
+	s := accounttest.NewMemory()
 	require.NoError(t, s.SaveWorkspaces(ctx, member, other))
 
 	got, err := s.FindWorkspacesByIntegration(ctx, iid)
