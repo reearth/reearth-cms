@@ -1,4 +1,7 @@
+import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Page, Locator } from "@reearth-cms/e2e/fixtures/test";
+import { createGraphQLClient } from "@reearth-cms/e2e/helpers/api.helper";
+import type { GraphQLClient } from "@reearth-cms/e2e/helpers/api.helper";
 import {
   clickAndExpectSuccess,
   closeNotification,
@@ -103,6 +106,14 @@ export abstract class BasePage {
     return this.page.url();
   }
 
+  /**
+   * A GraphQL client authenticated as the logged-in user, for setting up or cleaning up data
+   * without driving the UI. Reloads the current page to capture the app's credentials.
+   */
+  async graphQLClient(): Promise<GraphQLClient> {
+    return createGraphQLClient(this.page);
+  }
+
   async closeNotification(isSuccess = true) {
     await closeNotification(this.page, isSuccess);
   }
@@ -155,11 +166,25 @@ export abstract class BasePage {
     await this.page.keyboard.press(key, { delay });
   }
 
+  /**
+   * Enters `content`, the complete final text, into an empty Monaco editor.
+   *
+   * The text is pasted (a synthetic `paste` event on the focused editor) rather than typed:
+   * typed key by key, Monaco's auto-closing brackets and quotes and its auto-indent race the
+   * keystrokes and can scramble the JSON (e.g. `"t}pe"`). A paste is inserted as-is.
+   */
   async typeInMonacoEditor(editor: Locator, content: string): Promise<void> {
     await editor.click();
     await this.page.locator(".monaco-editor.focused").waitFor({ state: "visible" });
-    await this.page.keyboard.press("ControlOrMeta+a");
-    await this.page.keyboard.type(content);
+    await this.page.evaluate(text => {
+      const data = new DataTransfer();
+      data.setData("text/plain", text);
+      document.activeElement?.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    }, content);
+    const normalize = (text: string | null) => (text ?? "").replace(/\s+/g, "");
+    await expect.poll(async () => normalize(await editor.textContent())).toBe(normalize(content));
     await this.page.locator(".suggest-widget.visible").waitFor({ state: "hidden" });
   }
 }
