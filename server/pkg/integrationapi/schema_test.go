@@ -184,6 +184,17 @@ func TestNewSchemaField(t *testing.T) {
 				Type:     "text",
 			},
 		},
+		{
+			name: "date field is returned as date, not datetime",
+			args: args{
+				f: schema.NewField(schema.NewDateTime().TypeProperty()).ID(fID).Key(id.NewKey("test1")).MustBuild(),
+			},
+			want: SchemaField{
+				Id:   fID,
+				Key:  "test1",
+				Type: ValueTypeDate,
+			},
+		},
 	}
 	for _, tt := range tests {
 

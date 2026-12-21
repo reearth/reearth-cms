@@ -15,8 +15,7 @@ import (
 )
 
 var (
-	ErrMultipleReference   = errors.New("multiple reference is not supported")
-	ErrNotImplemented      = errors.New("not implemented")
+	ErrNotImplemented      = rerror.NewE(i18n.T("not implemented"))
 	ErrInvalidTypeProperty = rerror.NewE(i18n.T("invalid type property"))
 )
 
@@ -49,15 +48,20 @@ func (s *Server) FieldCreate(ctx context.Context, request FieldCreateRequestObje
 		return FieldCreate400Response{}, rerror.ErrNotFound
 	}
 
-	tp, dv, err := FromSchemaTypeProperty(*request.Body.Type, *request.Body.Multiple)
+	vt, err := fieldCreateValueType(request.Body.Type)
 	if err != nil {
-		return nil, err
+		return FieldCreate400Response{}, err
+	}
+
+	tp, dv, err := FromSchemaTypeProperty(vt)
+	if err != nil {
+		return FieldCreate400Response{}, err
 	}
 
 	param := interfaces.CreateFieldParam{
 		ModelID:      m.ID().Ref(),
 		SchemaID:     sch.ID(),
-		Type:         integrationapi.FromValueType(request.Body.Type),
+		Type:         integrationapi.FromValueType(&vt),
 		Name:         *request.Body.Key,
 		Description:  nil,
 		Key:          *request.Body.Key,
@@ -111,19 +115,14 @@ func (s *Server) FieldUpdate(ctx context.Context, request FieldUpdateRequestObje
 		return FieldUpdate404Response{}, rerror.ErrNotFound
 	}
 
+	// partial update: only the values sent in the body are changed
 	param := interfaces.UpdateFieldParam{
-		FieldID:      f.ID(),
-		ModelID:      m.ID().Ref(),
-		SchemaID:     sch.ID(),
-		Name:         request.Body.Key,
-		Description:  nil,
-		Key:          request.Body.Key,
-		Multiple:     request.Body.Multiple,
-		Unique:       new(false),
-		Required:     request.Body.Required,
-		IsTitle:      new(false),
-		TypeProperty: nil,
-		DefaultValue: nil,
+		FieldID:  f.ID(),
+		ModelID:  m.ID().Ref(),
+		SchemaID: sch.ID(),
+		Key:      request.Body.Key,
+		Multiple: request.Body.Multiple,
+		Required: request.Body.Required,
 	}
 	f, err = uc.Schema.UpdateField(ctx, param, op)
 	if err != nil {
@@ -178,7 +177,17 @@ func (s *Server) FieldDelete(ctx context.Context, request FieldDeleteRequestObje
 	}, err
 }
 
-func FromSchemaTypeProperty(t integrationapi.ValueType, multiple bool) (tpRes *schema.TypeProperty, dv *value.Multiple, err error) {
+// fieldCreateValueType checks the type of a FieldCreate request against the
+// fieldCreateType enum. No request validator runs in front of the Integration
+// API, so the enum is enforced here.
+func fieldCreateValueType(t *integrationapi.FieldCreateType) (integrationapi.ValueType, error) {
+	if t == nil || !t.Valid() {
+		return "", ErrInvalidTypeProperty
+	}
+	return integrationapi.ValueType(*t), nil
+}
+
+func FromSchemaTypeProperty(t integrationapi.ValueType) (tpRes *schema.TypeProperty, dv *value.Multiple, err error) {
 	switch t {
 	case integrationapi.ValueTypeText:
 		tpRes = schema.NewText(nil).TypeProperty()
@@ -214,9 +223,6 @@ func FromSchemaTypeProperty(t integrationapi.ValueType, multiple bool) (tpRes *s
 		tpi, _ := schema.NewNumber(nil, nil)
 		tpRes = tpi.TypeProperty()
 	case integrationapi.ValueTypeReference:
-		if multiple {
-			return nil, nil, ErrMultipleReference
-		}
 		return nil, nil, ErrNotImplemented
 	case integrationapi.ValueTypeGroup:
 		return nil, nil, ErrNotImplemented

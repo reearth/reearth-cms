@@ -1,12 +1,15 @@
 package e2e
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
 	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func iAPIFieldCreate(e *httpexpect.Expect, workspaceIdOrAlias any, projectIdOrAlias any, schemaId any) *httpexpect.Request {
@@ -462,9 +465,34 @@ func TestIntegrationFieldCreateAPI(t *testing.T) {
 	// endregion
 }
 
+func TestIntegrationFieldCreateTypes(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+
+	// a date field is returned as "date", not "datetime"
+	iAPIFieldCreate(e, wId0, pid, sid1).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"key": "date-field", "type": "date", "multiple": false, "required": false}).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		HasValue("type", "date")
+
+	// types outside the fieldCreateType enum are rejected with 400
+	for _, tp := range []string{"richText", "reference", "group"} {
+		iAPIFieldCreate(e, wId0, pid, sid1).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{"key": tp + "-field", "type": tp, "multiple": false, "required": false}).
+			Expect().
+			Status(http.StatusBadRequest).
+			JSON().
+			IsEqual(map[string]any{"error": "invalid type property"})
+	}
+}
+
 // PATCH /api/models/{modelId}/fields/{FieldIdOrKey}
 func TestIntegrationFieldUpdateAPI(t *testing.T) {
-	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	e, r, _ := StartServerWithRepos(t, &app.Config{}, true, baseSeeder)
 
 	obj := iAPIFieldCreate(e, wId0, pid, sid1).
 		WithHeader("authorization", "Bearer "+secret).
@@ -512,7 +540,6 @@ func TestIntegrationFieldUpdateAPI(t *testing.T) {
 		WithHeader("authorization", "Bearer "+secret).
 		WithJSON(map[string]any{
 			"key":      "fKey1Updated",
-			"type":     "bool",
 			"multiple": true,
 			"required": true,
 		}).
@@ -560,6 +587,87 @@ func TestIntegrationFieldUpdateAPI(t *testing.T) {
 	obj1.Value("createdAt").NotNull()
 	obj1.Value("updatedAt").NotNull()
 	obj1.Value("lastModified").NotNull()
+
+	ctx := context.Background()
+
+	// only the values sent in the body change: unique, the title field and the display name are kept
+	s, err := r.Schema.FindByID(ctx, sid1)
+	require.NoError(t, err)
+	s.Field(fId1).SetUnique(true)
+	s.Field(fId1).SetName("Title Display")
+	require.NoError(t, r.Schema.Save(ctx, s))
+
+	iAPIFieldUpdate(e, wId0, pid, sid1, fId1).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"required": true}).
+		Expect().
+		Status(http.StatusOK)
+
+	s, err = r.Schema.FindByID(ctx, sid1)
+	require.NoError(t, err)
+	assert.True(t, s.Field(fId1).Unique())
+	require.NotNil(t, s.TitleField())
+	assert.Equal(t, fId1, *s.TitleField())
+
+	iAPIFieldUpdate(e, wId0, pid, sid1, fId1).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"key": "title-key-updated"}).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		HasValue("key", "title-key-updated").
+		HasValue("name", "Title Display")
+
+	// reference field
+	iAPIFieldUpdate(e, wId0, pid, sid2, fId3).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"required": true}).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		HasValue("id", fId3.String()).
+		HasValue("required", true)
+
+	iAPIFieldUpdate(e, wId0, pid, sid2, fId3).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"multiple": true}).
+		Expect().
+		Status(http.StatusBadRequest)
+
+	// group field
+	gsid := iAPIModelGet(e, wId0, pid, mId3).
+		WithHeader("authorization", "Bearer "+secret).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		Value("schemaId").
+		String().
+		Raw()
+	iAPIFieldUpdate(e, wId0, pid, gsid, fId6).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"required": true}).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		HasValue("id", fId6.String()).
+		HasValue("required", true)
+
+	// duplicate key in the same schema is rejected; the field's own key is accepted
+	iAPIFieldUpdate(e, wId0, pid, sid1, fId2).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"key": "title-key-updated"}).
+		Expect().
+		Status(http.StatusBadRequest)
+
+	iAPIFieldUpdate(e, wId0, pid, sid1, fId1).
+		WithHeader("authorization", "Bearer "+secret).
+		WithJSON(map[string]any{"key": "title-key-updated"}).
+		Expect().
+		Status(http.StatusOK)
 }
 
 // DELETE /api/models/{modelId}/fields/{FieldIdOrKey}

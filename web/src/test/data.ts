@@ -307,6 +307,7 @@ export enum DATA_TEST_ID {
   AppLauncher__Dashboard = "AppLauncher__Dashboard",
   AppLauncher__Visualizer = "AppLauncher__Visualizer",
   AppLauncher__Cms = "AppLauncher__Cms",
+  AppLauncher__Flow = "AppLauncher__Flow",
   AppLauncher__Navara = "AppLauncher__Navara",
   AppLauncher__Terrain = "AppLauncher__Terrain",
   AppLauncher__Buildings = "AppLauncher__Buildings",

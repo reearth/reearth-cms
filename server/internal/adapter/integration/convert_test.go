@@ -4,8 +4,10 @@ import (
 	"testing"
 
 	"github.com/reearth/reearth-cms/server/pkg/group"
+	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integrationapi"
 	"github.com/reearth/reearth-cms/server/pkg/project"
+	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/version"
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/usecasex"
@@ -467,4 +469,44 @@ func TestSortParamPointerConversions(t *testing.T) {
 		result := (*integrationapi.SortDirParam)(input)
 		assert.Equal(t, integrationapi.SortDirParamDesc, *result)
 	})
+}
+
+func TestTagNameToId(t *testing.T) {
+	tag1 := schema.NewTag("tag1", schema.TagColorVolcano)
+	tag2 := schema.NewTag("日本語", schema.TagColorOrange)
+	tf := lo.Must(schema.NewFieldTag(schema.TagList{tag1, tag2}))
+	single := schema.NewField(tf.TypeProperty()).NewID().Key(id.NewKey("single")).MustBuild()
+	multiple := schema.NewField(tf.TypeProperty()).NewID().Key(id.NewKey("multiple")).Multiple(true).MustBuild()
+
+	tests := []struct {
+		name  string
+		field *schema.Field
+		value any
+		want  any
+	}{
+		{name: "single: name is replaced with its ID", field: single, value: "日本語", want: tag2.ID()},
+		{name: "single: tag ID is kept", field: single, value: tag1.ID().String(), want: tag1.ID().String()},
+		{name: "single: unknown name is kept for validation", field: single, value: "unknown", want: "unknown"},
+		{name: "single: nil is kept", field: single, value: nil, want: nil},
+		{name: "single: number is kept for validation", field: single, value: float64(1), want: float64(1)},
+		{name: "single: object is kept for validation", field: single, value: map[string]any{"a": "b"}, want: map[string]any{"a": "b"}},
+		{name: "multiple: JSON array of names is replaced with IDs", field: multiple, value: []any{"tag1", "日本語"}, want: []any{tag1.ID(), tag2.ID()}},
+		{name: "multiple: empty array", field: multiple, value: []any{}, want: []any{}},
+		{
+			name:  "multiple: unknown names and non-strings are kept for validation",
+			field: multiple,
+			value: []any{"tag1", "unknown", float64(1), nil},
+			want:  []any{tag1.ID(), "unknown", float64(1), nil},
+		},
+		{name: "multiple: a single string is mapped, ParseValue rejects the shape", field: multiple, value: "tag1", want: tag1.ID()},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			f := integrationapi.Field{Key: lo.ToPtr(tc.field.Key().String()), Value: tc.value}
+			assert.NotPanics(t, func() { tagNameToId(tc.field, &f) })
+			assert.Equal(t, tc.want, f.Value)
+		})
+	}
 }

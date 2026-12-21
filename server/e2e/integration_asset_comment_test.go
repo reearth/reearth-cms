@@ -198,3 +198,37 @@ func TestIntegrationDeleteAssetCommentAPI(t *testing.T) {
 		JSON().
 		IsEqual(map[string]any{"error": "invalid params"})
 }
+
+// Asset comments are only served or changed under the asset's own project. aid4 belongs to pid2.
+func TestIntegrationAssetCommentAPIURLScope(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	auth := func(r *httpexpect.Request) *httpexpect.Request {
+		return r.WithHeader("authorization", "Bearer "+secret)
+	}
+
+	auth(iAPIAssetCommentList(e, wId0, pid, aid4)).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIAssetCommentCreate(e, wId0, pid, aid4)).
+		WithJSON(map[string]any{"content": "test"}).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIAssetCommentUpdate(e, wId0, pid, aid4, id.NewCommentID())).
+		WithJSON(map[string]any{"content": "test"}).
+		Expect().
+		Status(http.StatusNotFound)
+
+	auth(iAPIAssetCommentDelete(e, wId0, pid, aid4, id.NewCommentID())).
+		Expect().
+		Status(http.StatusNotFound)
+
+	// no thread was created for the asset under the wrong path
+	auth(iAPIAssetCommentList(e, wId0, pid2, aid4)).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		Value("comments").IsNull()
+}

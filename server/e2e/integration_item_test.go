@@ -1548,6 +1548,7 @@ func TestIntegrationCreateItemAPI(t *testing.T) {
 	r.Value("modelId").IsEqual(mId1.String())
 	r.Value("refs").IsEqual([]string{"latest"})
 	r.Value("isMetadata").IsEqual(false)
+	r.Value("status").IsEqual("draft")
 
 	obj := iAPIItemCreate(e, wId0, pid, mId1).
 		WithHeader("authorization", "Bearer "+secret).
@@ -1996,6 +1997,133 @@ func TestIntegrationUpdateItemAPI(t *testing.T) {
 		})
 }
 
+// PATCH /items/{itemId} with version (optimistic concurrency control)
+func TestIntegrationUpdateItemAPIVersion(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+
+	get := func() *httpexpect.Object {
+		return iAPIItemGet(e, wId0, pid, mId1, itmId1).
+			WithHeader("authorization", "Bearer "+secret).
+			Expect().
+			Status(http.StatusOK).
+			JSON().
+			Object()
+	}
+	update := func(body map[string]any) *httpexpect.Response {
+		return iAPIItemUpdate(e, wId0, pid, mId1, itmId1).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(body).
+			Expect()
+	}
+	text := func(v string) []any {
+		return []any{map[string]string{"id": fId1.String(), "value": v}}
+	}
+	meta := func(v bool) []any {
+		return []any{map[string]any{"id": fId4.String(), "value": v}}
+	}
+	textOf := func(o *httpexpect.Object) *httpexpect.Value {
+		return o.Value("fields").Array().
+			Filter(func(_ int, f *httpexpect.Value) bool {
+				return f.Object().Value("id").Raw() == fId1.String()
+			}).
+			Value(0).Object().Value("value")
+	}
+	metaOf := func(o *httpexpect.Object) *httpexpect.Value {
+		return o.Value("metadataFields").Array().Value(0).Object().Value("value")
+	}
+	assertConflict := func(r *httpexpect.Response) {
+		r.Status(http.StatusConflict).
+			JSON().
+			IsEqual(map[string]string{"error": "item has been changed before you change it"})
+	}
+
+	v0 := get().Value("version").String().NotEmpty().Raw()
+
+	// without version: updated regardless of the current version, as before
+	r := update(map[string]any{"fields": text("no version")}).
+		Status(http.StatusOK).JSON().Object()
+	v1 := r.Value("version").String().NotEqual(v0).Raw()
+	textOf(r).IsEqual("no version")
+
+	// stale version, when the item has no metadata item yet: nothing changes
+	// and the item gets no metadata
+	assertConflict(update(map[string]any{
+		"fields":         text("stale"),
+		"metadataFields": meta(true),
+		"version":        v0,
+	}))
+	g := get()
+	g.Value("version").IsEqual(v1)
+	textOf(g).IsEqual("no version")
+	g.NotContainsKey("metadataItemId")
+	g.NotContainsKey("metadataFields")
+
+	// matching version: the item and its metadata are updated
+	r = update(map[string]any{
+		"fields":         text("matching"),
+		"metadataFields": meta(true),
+		"version":        v1,
+	}).Status(http.StatusOK).JSON().Object()
+	v2 := r.Value("version").String().NotEqual(v1).Raw()
+	textOf(r).IsEqual("matching")
+	metaOf(r).IsEqual(true)
+
+	// stale version, when the item has a metadata item: neither changes
+	assertConflict(update(map[string]any{
+		"fields":         text("stale"),
+		"metadataFields": meta(false),
+		"version":        v1,
+	}))
+	g = get()
+	g.Value("version").IsEqual(v2)
+	textOf(g).IsEqual("matching")
+	metaOf(g).IsEqual(true)
+
+	// stale version with metadataFields only: the metadata does not change
+	assertConflict(update(map[string]any{
+		"metadataFields": meta(false),
+		"version":        v1,
+	}))
+	g = get()
+	g.Value("version").IsEqual(v2)
+	metaOf(g).IsEqual(true)
+
+	// stale version with fields only: the item does not change
+	assertConflict(update(map[string]any{
+		"fields":  text("stale"),
+		"version": v1,
+	}))
+	g = get()
+	g.Value("version").IsEqual(v2)
+	textOf(g).IsEqual("matching")
+
+	// matching version with metadataFields only: the metadata is updated, and
+	// the version of the item stays the same
+	update(map[string]any{
+		"metadataFields": meta(false),
+		"version":        v2,
+	}).Status(http.StatusOK)
+	g = get()
+	g.Value("version").IsEqual(v2)
+	metaOf(g).IsEqual(false)
+
+	// without version, with metadataFields: updated as before
+	r = update(map[string]any{
+		"fields":         text("no version 2"),
+		"metadataFields": meta(true),
+	}).Status(http.StatusOK).JSON().Object()
+	r.Value("version").String().NotEqual(v2)
+	textOf(r).IsEqual("no version 2")
+	metaOf(r).IsEqual(true)
+
+	// version is not a UUID
+	update(map[string]any{
+		"fields":  text("invalid"),
+		"version": "invalid",
+	}).Status(http.StatusBadRequest)
+	textOf(get()).IsEqual("no version 2")
+}
+
 // GET /items/{itemId}
 func TestIntegrationGetItemAPI(t *testing.T) {
 	e := StartServer(t, &app.Config{}, true, baseSeeder)
@@ -2058,6 +2186,7 @@ func TestIntegrationGetItemAPI(t *testing.T) {
 	refItem1 := r2.Value("referencedItems").Array().Value(0).Object()
 	refItem1.Value("id").String().IsEqual(itmId1.String())
 	refItem1.Value("modelId").String().IsEqual(mId1.String())
+	refItem1.Value("status").IsEqual("draft")
 	refItem1Field1 := refItem1.Value("fields").Array().Value(0).Object()
 	refItem1Field1.Value("id").String().IsEqual(fId2.String())
 	refItem1Field1.Value("type").IsEqual("asset")
@@ -2159,14 +2288,15 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 		Expect().
 		Status(http.StatusNotFound)
 
-	iAPIItemGet(e, wId0, pid, mId1, itmId1).
+	rDraft := iAPIItemGet(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		WithQuery("ref", "latest").
 		Expect().
 		Status(http.StatusOK).
 		JSON().
-		Object().
-		Value("fields").
+		Object()
+	rDraft.Value("status").IsEqual("draft")
+	rDraft.Value("fields").
 		IsEqual([]any{
 			map[string]string{
 				"id":    fId2.String(),
@@ -2177,16 +2307,16 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 		})
 
 	// Publish the current version, then diverge the draft from it.
-	iAPIItemPublish(e, wId0, pid, mId1, itmId1).
+	rPublished := iAPIItemPublish(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		Expect().
 		Status(http.StatusOK).
 		JSON().
-		Object().
-		Value("refs").
-		Array().
-		ContainsAny("public")
+		Object()
+	rPublished.Value("refs").Array().ContainsAny("public")
+	rPublished.Value("status").IsEqual("public")
 
+	// refs alone can't tell a published-then-edited item from a draft; status can.
 	iAPIItemUpdate(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		WithJSON(map[string]any{
@@ -2198,7 +2328,11 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 			},
 		}).
 		Expect().
-		Status(http.StatusOK)
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		Value("status").
+		IsEqual("publicDraft")
 
 	// ref=public must still return the published version, unaffected by the later draft edit.
 	rPublic := iAPIItemGet(e, wId0, pid, mId1, itmId1).
@@ -2209,6 +2343,8 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 		JSON().
 		Object()
 	rPublic.Value("refs").IsEqual([]string{"public"})
+	// status describes the item, not the requested version
+	rPublic.Value("status").IsEqual("publicDraft")
 	rPublic.Value("fields").IsEqual([]any{
 		map[string]string{
 			"id":    fId2.String(),
@@ -2231,6 +2367,7 @@ func TestIntegrationGetItemAPIRef(t *testing.T) {
 			JSON().
 			Object()
 		rLatest.Value("refs").IsEqual([]string{"latest"})
+		rLatest.Value("status").IsEqual("publicDraft")
 		rLatest.Value("fields").IsEqual([]any{
 			map[string]string{
 				"id":    fId2.String(),
@@ -2387,16 +2524,15 @@ func TestIntegrationUnpublishItemAPI(t *testing.T) {
 		Array().
 		ContainsAny("public")
 
-	iAPIItemUnpublish(e, wId0, pid, mId1, itmId1).
+	rUnpublished := iAPIItemUnpublish(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
 		Expect().
 		Status(http.StatusOK).
 		JSON().
 		Object().
-		HasValue("id", itmId1.String()).
-		Value("refs").
-		Array().
-		NotContainsAny("public")
+		HasValue("id", itmId1.String())
+	rUnpublished.Value("refs").Array().NotContainsAny("public")
+	rUnpublished.Value("status").IsEqual("draft")
 
 	iAPIItemGet(e, wId0, pid, mId1, itmId1).
 		WithHeader("authorization", "Bearer "+secret).
@@ -2443,6 +2579,7 @@ func assertItem(v *httpexpect.Value, assetEmbeded bool) {
 	}
 	o.Value("parents").IsEqual([]any{})
 	o.Value("refs").IsEqual([]string{"latest"})
+	o.Value("status").IsEqual("draft")
 }
 
 func baseSeederWithTextItem(ctx context.Context, r *repo.Container, gr *gateway.Container) error {
@@ -2581,4 +2718,128 @@ func TestIntegrationItemFilterPostAPI(t *testing.T) {
 func iAPIItemFilterPost(e *httpexpect.Expect, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey any) *httpexpect.Request {
 	endpoint := "/api/{workspaceIdOrAlias}/projects/{projectIdOrAlias}/models/{modelIdOrKey}/items/filter"
 	return e.POST(endpoint, workspaceIdOrAlias, projectIdOrAlias, modelIdOrKey)
+}
+
+var (
+	tagMId     = id.NewModelID()
+	tagSId     = id.NewSchemaID()
+	tagMSId    = id.NewSchemaID()
+	tagTextFId = id.NewFieldID()
+	tagFId     = id.NewFieldID()
+	tagsFId    = id.NewFieldID()
+	tagKey     = id.NewKey("m-tag")
+	tagsKey    = id.NewKey("m-tags")
+	tagA       = schema.NewTag("tag-a", schema.TagColorVolcano)
+	tagB       = schema.NewTag("タグB", schema.TagColorOrange)
+)
+
+// baseSeederWithTagFields adds a model whose metadata schema has a single and a multiple tag field.
+func baseSeederWithTagFields(ctx context.Context, r *repo.Container, gr *gateway.Container) error {
+	if err := baseSeeder(ctx, r, gr); err != nil {
+		return err
+	}
+
+	text := schema.NewField(schema.NewText(nil).TypeProperty()).ID(tagTextFId).Key(id.NewKey("tag-model-text")).MustBuild()
+	s := schema.New().ID(tagSId).Workspace(wId0).Project(pid).Fields([]*schema.Field{text}).MustBuild()
+	if err := r.Schema.Save(ctx, s); err != nil {
+		return err
+	}
+
+	tf := lo.Must(schema.NewFieldTag(schema.TagList{tagA, tagB}))
+	tag := schema.NewField(tf.TypeProperty()).ID(tagFId).Key(tagKey).MustBuild()
+	tags := schema.NewField(tf.TypeProperty()).ID(tagsFId).Key(tagsKey).Multiple(true).MustBuild()
+	ms := schema.New().ID(tagMSId).Workspace(wId0).Project(pid).Fields([]*schema.Field{tag, tags}).MustBuild()
+	if err := r.Schema.Save(ctx, ms); err != nil {
+		return err
+	}
+
+	m := model.New().
+		ID(tagMId).
+		Name("tag model").
+		Key(id.NewKey("tag-model")).
+		Project(pid).
+		Schema(s.ID()).
+		Metadata(ms.ID().Ref()).
+		Order(10).
+		MustBuild()
+	return r.Model.Save(ctx, m)
+}
+
+// tagJSON is how the integration API returns a tag field value.
+func tagJSON(t *schema.Tag) map[string]any {
+	return map[string]any{"id": t.ID().String(), "name": t.Name(), "color": string(t.Color())}
+}
+
+// Tag values are sent as tag names. Malformed values must return a field validation error, not panic.
+func TestIntegrationItemAPITagFields(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeederWithTagFields)
+
+	create := func(metadataFields ...any) *httpexpect.Response {
+		return iAPIItemCreate(e, wId0, pid, tagMId).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"fields":         []any{map[string]any{"key": "tag-model-text", "value": "v"}},
+				"metadataFields": metadataFields,
+			}).
+			Expect()
+	}
+	assertFieldError := func(res *httpexpect.Response, field, code string) {
+		details := res.Status(http.StatusBadRequest).JSON().Object().Value("details").Array()
+		details.Length().IsEqual(1)
+		details.Value(0).Object().Value("field").IsEqual(field)
+		details.Value(0).Object().Value("code").IsEqual(code)
+	}
+
+	t.Run("create with tag names", func(t *testing.T) {
+		create(
+			map[string]any{"key": tagKey.String(), "value": "タグB"},
+			map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", "タグB"}},
+		).
+			Status(http.StatusOK).
+			JSON().Object().
+			Value("metadataFields").
+			IsEqual([]any{
+				map[string]any{"id": tagFId.String(), "type": "tag", "value": tagJSON(tagB), "key": tagKey.String()},
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagA), tagJSON(tagB)}, "key": tagsKey.String()},
+			})
+	})
+
+	t.Run("update a multiple tag field with tag names", func(t *testing.T) {
+		itemID := create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a"}}).
+			Status(http.StatusOK).
+			JSON().Object().Value("id").String().Raw()
+
+		iAPIItemUpdate(e, wId0, pid, tagMId, itemID).
+			WithHeader("authorization", "Bearer "+secret).
+			WithJSON(map[string]any{
+				"metadataFields": []any{map[string]any{"key": tagsKey.String(), "value": []any{"タグB", "tag-a"}}},
+			}).
+			Expect().
+			Status(http.StatusOK).
+			JSON().Object().
+			Value("metadataFields").
+			IsEqual([]any{
+				map[string]any{"id": tagsFId.String(), "type": "tag", "value": []any{tagJSON(tagB), tagJSON(tagA)}, "key": tagsKey.String()},
+			})
+	})
+
+	t.Run("unknown tag name in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": "unknown"}), tagKey.String(), "CONSTRAINT_VIOLATION")
+	})
+
+	t.Run("unknown tag name in a multiple tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", "unknown"}}), tagsKey.String()+"[1]", "CONSTRAINT_VIOLATION")
+	})
+
+	t.Run("object value in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": map[string]any{"name": "tag-a"}}), tagKey.String(), "TYPE_MISMATCH")
+	})
+
+	t.Run("object in a multiple tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagsKey.String(), "value": []any{"tag-a", map[string]any{}}}), tagsKey.String()+"[1]", "TYPE_MISMATCH")
+	})
+
+	t.Run("list in a single tag field", func(t *testing.T) {
+		assertFieldError(create(map[string]any{"key": tagKey.String(), "value": []any{"tag-a"}}), tagKey.String(), "TYPE_MISMATCH")
+	})
 }

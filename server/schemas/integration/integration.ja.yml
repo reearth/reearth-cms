@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: ReEarth-CMS インテグレーションAPI
   description: ReEarth-CMS インテグレーションAPI
-  version: 1.2.0
+  version: 1.3.0
 paths:
   ###   PROJECTS   ###
   '/{workspaceIdOrAlias}/projects':
@@ -758,7 +758,7 @@ paths:
               type: object
               properties:
                 type:
-                  $ref: '#/components/schemas/valueType'
+                  $ref: '#/components/schemas/fieldCreateType'
                 key:
                   type: string
                 required:
@@ -798,8 +798,6 @@ paths:
             schema:
               type: object
               properties:
-                type:
-                  $ref: '#/components/schemas/valueType'
                 key:
                   type: string
                 required:
@@ -875,9 +873,7 @@ paths:
                 type: object
                 properties:
                   items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/versionedItem'
+                    $ref: '#/components/schemas/versionedItems'
                   totalCount:
                     type: integer
                     minimum: 0
@@ -970,9 +966,7 @@ paths:
                 type: object
                 properties:
                   items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/versionedItem'
+                    $ref: '#/components/schemas/versionedItems'
                   totalCount:
                     type: integer
                     minimum: 0
@@ -1112,6 +1106,17 @@ paths:
                   type: array
                   items:
                     $ref: '#/components/schemas/field'
+                version:
+                  type: string
+                  format: uuid
+                  description: |-
+                    更新対象のアイテムに期待するバージョンです。クライアントが最後に読み取ったアイテムの `version` を指定します。
+                    リクエストを受け取った時点で、指定した値がアイテムの最新バージョンと異なる場合、リクエストは409で失敗し、`fields` も `metadataFields` も適用されません。
+                    省略した場合は、この確認をせずに更新します。
+
+                    これはアイテム本体のバージョンです。`metadataFields` だけを更新してもバージョンは変わらないため、メタデータへの同時変更は検出できません。
+                    バージョンは、書き込みを始める前に一度確認し、`fields` を更新するときにもう一度確認します。サーバーのデータベースがトランザクションに対応していれば、2回目の確認は更新と同じトランザクションの中で行います。
+                    `metadataFields` はこの2回の確認の間に書き込まれます。`metadataFields` だけのリクエストでは、1回目の確認しか行いません。そのため、同じアイテムへの別の変更と競合したリクエストは、`metadataFields` を書き込んだあとで失敗することがあります。
                 asset:
                   $ref: '#/components/schemas/assetEmbedding'
       responses:
@@ -1127,6 +1132,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           description: 見つかりません
+        '409':
+          $ref: '#/components/responses/ConflictError'
         '500':
           description: 内部サーバーエラー
     delete:
@@ -2070,6 +2077,25 @@ components:
         - geometryObject
         - geometryEditor
         - geometry
+    fieldCreateType:
+      type: string
+      description: "APIで作成できるフィールドの型。`richText`、`reference`、`group` はAPIでは作成できません。"
+      enum:
+        - text
+        - textArea
+        - markdown
+        - checkbox
+        - asset
+        - date
+        - bool
+        - select
+        - integer
+        - number
+        - url
+        - tag
+        - geometryObject
+        - geometryEditor
+        - geometry
     tagResponse:
       type: object
       properties:
@@ -2162,9 +2188,22 @@ components:
         - type: object
           properties:
             referencedItems:
-              type: array
-              items:
-                $ref: '#/components/schemas/versionedItem'
+              $ref: '#/components/schemas/versionedItems'
+            status:
+              $ref: '#/components/schemas/itemStatus'
+    itemStatus:
+      type: string
+      description: 'CMS の画面に表示されるアイテムの公開状態。`draft`: 未公開。`public`: 最新バージョンが公開済み。`review`: 未公開で、承認待ちのリクエストに含まれる。`publicDraft`: 公開後に編集され、まだ再公開されていない。`publicReview`: 公開済みで、承認待ちのリクエストに含まれる。'
+      enum:
+        - draft
+        - public
+        - review
+        - publicDraft
+        - publicReview
+    versionedItems:
+      type: array
+      items:
+        $ref: '#/components/schemas/versionedItem'
     field:
       type: object
       properties:
@@ -2461,6 +2500,18 @@ components:
       description: アクセストークンが存在しないか無効です
     NotFoundError:
       description: 要求されたリソースが見つかりませんでした
+    ConflictError:
+      description: リクエストで指定されたバージョン以降にリソースが変更されています
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: string
+                description: エラーメッセージ
   securitySchemes:
     bearerAuth:
       type: http

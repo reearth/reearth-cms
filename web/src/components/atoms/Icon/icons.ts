@@ -98,9 +98,13 @@ import Linked from "./Icons/linked.svg";
 import UnlinkSolid from "./Icons/linkSlashSolid.svg";
 import LinkSolid from "./Icons/linkSolid.svg";
 import ListBullets from "./Icons/listBullets.svg";
+import LogoBuildings from "./Icons/logo-buildings.svg";
 import LogoCms from "./Icons/logo-cms.svg";
+import LogoFlow from "./Icons/logo-flow.svg";
 import LogoNavara from "./Icons/logo-navara.svg";
+import LogoPapers from "./Icons/logo-papers.svg";
 import LogoReearth from "./Icons/logo-reearth.svg";
+import LogoTerrain from "./Icons/logo-terrain.svg";
 import LogoVisualizer from "./Icons/logo-visualizer.svg";
 import MapPin from "./Icons/mapPin.svg";
 import MarkDown from "./Icons/markDown.svg";
@@ -231,7 +235,11 @@ const icons = {
   logoReearth: LogoReearth,
   logoVisualizer: LogoVisualizer,
   logoCms: LogoCms,
+  logoFlow: LogoFlow,
   logoNavara: LogoNavara,
+  logoTerrain: LogoTerrain,
+  logoBuildings: LogoBuildings,
+  logoPapers: LogoPapers,
   discord: DiscordOutlined,
   undo: UndoOutlined,
   redo: RedoOutlined,

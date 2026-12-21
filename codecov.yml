@@ -14,6 +14,7 @@ flag_management:
         - web/**
 ignore:
   - server/**/*_gen.go
+  - server/**/*.gen.go
   - server/**/*_test.go
   - server/**/*_test_suite.go
   - server/**/doc.go

@@ -29,19 +29,19 @@ func main() {
 
 	if *cmd == "" {
 		fmt.Print("command is not set")
-		return
+		os.Exit(1)
 	}
 
 	command := commands[*cmd]
 	if command == nil {
 		fmt.Printf("command '%s' not found", *cmd)
-		return
+		os.Exit(1)
 	}
 
 	// load .env
 	if err := godotenv.Load(".env"); err != nil && !os.IsNotExist(err) {
 		fmt.Printf("load .env failed: %s\n", err)
-		return
+		os.Exit(1)
 	} else if err == nil {
 		fmt.Printf("config: .env loaded\n")
 	}
@@ -50,7 +50,7 @@ func main() {
 	dbURL := os.Getenv("REEARTH_CMS_DB")
 	if dbURL == "" {
 		fmt.Print("REEARTH_CMS_DB is not set")
-		return
+		os.Exit(1)
 	}
 
 	// get db name
@@ -63,8 +63,8 @@ func main() {
 	fmt.Printf("command: '%s' \n", *cmd)
 	ctx := context.Background()
 	if err := command(ctx, dbURL, dbName, *wet); err != nil {
-		fmt.Printf("faild: %s.\n", err)
-		return
+		fmt.Printf("failed: %s.\n", err)
+		os.Exit(1)
 	}
 	fmt.Printf("succeeded.\n")
 }

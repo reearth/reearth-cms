@@ -104,6 +104,22 @@ func TestIntegrationItemListWithProjectAPI(t *testing.T) {
 	a.Length().IsEqual(1)
 	assertItem(a.Value(0), true)
 
+	// list reports the status after publishing
+	iAPIItemPublish(e, wId0, pid, mId1, itmId1).
+		WithHeader("authorization", "Bearer "+secret).
+		Expect().
+		Status(http.StatusOK)
+
+	iAPIItemFilter(e, wId0, pid, mId1).
+		WithHeader("authorization", "Bearer "+secret).
+		Expect().
+		Status(http.StatusOK).
+		JSON().
+		Object().
+		Value("items").Array().Value(0).Object().
+		HasValue("id", itmId1.String()).
+		HasValue("status", "public")
+
 	// invalid key
 	iAPIItemFilter(e, wId0, pid, "xxx").
 		WithHeader("authorization", "Bearer "+secret).

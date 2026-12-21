@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: ReEarth-CMS Integration API
   description: ReEarth-CMS Integration API
-  version: 1.2.0
+  version: 1.3.0
 paths:
   ###   PROJECTS   ###
   '/{workspaceIdOrAlias}/projects':
@@ -758,7 +758,7 @@ paths:
               type: object
               properties:
                 type:
-                  $ref: '#/components/schemas/valueType'
+                  $ref: '#/components/schemas/fieldCreateType'
                 key:
                   type: string
                 required:
@@ -798,8 +798,6 @@ paths:
             schema:
               type: object
               properties:
-                type:
-                  $ref: '#/components/schemas/valueType'
                 key:
                   type: string
                 required:
@@ -875,9 +873,7 @@ paths:
                 type: object
                 properties:
                   items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/versionedItem'
+                    $ref: '#/components/schemas/versionedItems'
                   totalCount:
                     type: integer
                     minimum: 0
@@ -970,9 +966,7 @@ paths:
                 type: object
                 properties:
                   items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/versionedItem'
+                    $ref: '#/components/schemas/versionedItems'
                   totalCount:
                     type: integer
                     minimum: 0
@@ -1112,6 +1106,17 @@ paths:
                   type: array
                   items:
                     $ref: '#/components/schemas/field'
+                version:
+                  type: string
+                  format: uuid
+                  description: |-
+                    The version the item is expected to be at: the `version` of the item as the client last read it.
+                    If it is given and differs from the latest version of the item when the request is received, the request fails with 409 and neither `fields` nor `metadataFields` is applied.
+                    If it is omitted, the item is updated without this check.
+
+                    It is the version of the item itself. Updating `metadataFields` alone does not change it, so it does not detect concurrent changes to the metadata.
+                    The version is checked before anything is written, and again when `fields` is updated, in the same database transaction as that update if the database of the server supports transactions.
+                    `metadataFields` is written between these two checks, and in a request with only `metadataFields` only the first check is made. So a request that races with another change to the same item can fail after `metadataFields` has been written.
                 asset:
                   $ref: '#/components/schemas/assetEmbedding'
       responses:
@@ -1127,6 +1132,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           description: Not found
+        '409':
+          $ref: '#/components/responses/ConflictError'
         '500':
           description: Internal server error
     delete:
@@ -2070,6 +2077,25 @@ components:
         - geometryObject
         - geometryEditor
         - geometry
+    fieldCreateType:
+      type: string
+      description: "Field types that can be created through the API. `richText`, `reference` and `group` can't be created through the API."
+      enum:
+        - text
+        - textArea
+        - markdown
+        - checkbox
+        - asset
+        - date
+        - bool
+        - select
+        - integer
+        - number
+        - url
+        - tag
+        - geometryObject
+        - geometryEditor
+        - geometry
     tagResponse:
       type: object
       properties:
@@ -2162,9 +2188,22 @@ components:
         - type: object
           properties:
             referencedItems:
-              type: array
-              items:
-                $ref: '#/components/schemas/versionedItem'
+              $ref: '#/components/schemas/versionedItems'
+            status:
+              $ref: '#/components/schemas/itemStatus'
+    itemStatus:
+      type: string
+      description: 'Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.'
+      enum:
+        - draft
+        - public
+        - review
+        - publicDraft
+        - publicReview
+    versionedItems:
+      type: array
+      items:
+        $ref: '#/components/schemas/versionedItem'
     field:
       type: object
       properties:
@@ -2461,6 +2500,18 @@ components:
       description: Access token is missing or invalid
     NotFoundError:
       description: The requested resource was not found
+    ConflictError:
+      description: The resource has been changed since the version given in the request
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: string
+                description: The error message
   securitySchemes:
     bearerAuth:
       type: http
