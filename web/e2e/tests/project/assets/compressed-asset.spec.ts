@@ -14,9 +14,7 @@ const zipUrl = `https://assets.cms.plateau.reearth.io/assets/ff/5caafa-1c09-46b7
 
 test.beforeEach(async ({ reearth, projectPage }) => {
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
+  await projectPage.setUpProject(getId());
   await projectPage.assetMenuItem.click();
 });
 

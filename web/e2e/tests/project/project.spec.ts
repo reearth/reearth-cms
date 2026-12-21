@@ -223,9 +223,9 @@ test.describe("Project List", () => {
       await test.step("Sort by updatedAt and verify updated project appears first", async () => {
         await searchRunProjects(workspacePage);
         await workspacePage.selectSortOption("updatedat");
-        await expect.poll(async () => (await workspacePage.getVisibleProjects())[0]).toBe(
-          newFirstProjectName,
-        );
+        await expect
+          .poll(async () => (await workspacePage.getVisibleProjects())[0])
+          .toBe(newFirstProjectName);
       });
     });
   });

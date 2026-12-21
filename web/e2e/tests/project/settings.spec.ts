@@ -120,8 +120,10 @@ test.describe("Project General Settings", () => {
 
     await test.step("Delete all projects", async () => {
       const projects = [NEW_PROJECT_NAME, EXIST_PROJECT_NAME];
+      const workspaceId = await projectPage.currentWorkspaceId();
 
       for await (const project of projects) {
+        await page.goto(`/workspace/${workspaceId}`, { waitUntil: "domcontentloaded" });
         await projectPage.gotoProject(project);
         await projectPage.deleteProject();
       }

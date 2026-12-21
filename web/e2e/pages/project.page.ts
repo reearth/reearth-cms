@@ -2,6 +2,7 @@
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { deleteProject as deleteProjectViaApi } from "@reearth-cms/e2e/helpers/api.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -311,6 +312,58 @@ export class ProjectPage extends BasePage {
     return workspaceId;
   }
 
+  /**
+   * Test setup: creates a project, and with `withModel` a model, through the API and opens it.
+   * Replaces the UI steps createProject → gotoProject (→ createModelFromOverview) and ends where
+   * they did: on the project's overview, or with a model, on the model's schema page. The model
+   * gets the name and key the New Model dialog would give it ("e2e model name").
+   * Creating projects and models through the UI is covered by project.spec.ts and overview.spec.ts.
+   */
+  async setUpProject(
+    name: string,
+    { withModel = false }: { withModel?: boolean } = {},
+  ): Promise<{ workspaceId: string; projectId: string; modelId?: string }> {
+    const workspaceId = await this.currentWorkspaceId();
+    const gql = await this.graphQLClient();
+    // A unique alias: a deleted project's alias stays taken, so reusing one fails.
+    const alias = `e2e-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`;
+    const { createProject } = await gql<{ createProject: { project: { id: string } } }>(
+      `mutation E2ESetUpProject($workspaceId: ID!, $name: String!, $alias: String!) {
+        createProject(input: {
+          workspaceId: $workspaceId, name: $name, alias: $alias, description: "", visibility: PUBLIC
+        }) { project { id } }
+      }`,
+      { workspaceId, name, alias: alias.slice(0, 32) },
+    );
+    const projectId = createProject.project.id;
+
+    let modelId: string | undefined;
+    if (withModel) {
+      const { createModel } = await gql<{ createModel: { model: { id: string } } }>(
+        `mutation E2ESetUpModel($projectId: ID!) {
+          createModel(input: {
+            projectId: $projectId, name: "e2e model name", key: "e2e-model-name", description: ""
+          }) { model { id } }
+        }`,
+        { projectId },
+      );
+      modelId = createModel.model.id;
+    }
+
+    const projectPath = `/workspace/${workspaceId}/project/${projectId}`;
+    await this.page.goto(modelId ? `${projectPath}/schema/${modelId}` : projectPath, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(this.locator(".ant-layout-header p").nth(2)).toHaveText(name);
+    if (modelId) {
+      // The field type buttons are clickable before the model has loaded, and a click then does
+      // nothing. Wait for the model's key and for the page's GraphQL requests to settle.
+      await expect(this.getByText("#e2e-model-name", { exact: true })).toBeVisible();
+      await waitForGraphQLIdle(this.page);
+    }
+    return { workspaceId, projectId, modelId };
+  }
+
   /** Creates projects through the API, in order, and returns their ids. */
   async createProjectsViaApi(
     workspaceId: string,
@@ -362,8 +415,9 @@ export class ProjectPage extends BasePage {
    * Deletes the project the page is on, with its models and groups, through the API.
    * Used for cleanup, so failures are logged rather than thrown. Going through the API means an
    * open dialog or a busy page cannot block it, as it could the old click-through-settings flow.
-   * Ends on the workspace's project list, as the UI flow did. The "Delete project" test in
-   * project.spec.ts covers deleting a project through the UI.
+   * Leaves the page where it is: the UI flow ended on the project list, but reloading it here
+   * would cost every test another full app load. The "Delete project" test in project.spec.ts
+   * covers deleting a project through the UI.
    */
   async deleteProject(): Promise<void> {
     const projectId = this.currentProjectId();
@@ -373,13 +427,8 @@ export class ProjectPage extends BasePage {
       );
       return;
     }
-    const workspaceId = this.page.url().match(/\/workspace\/([^/?#]+)/)?.[1];
     try {
       await deleteProjectViaApi(await this.graphQLClient(), projectId);
-      // End on the workspace's project list, where the UI flow used to leave the page.
-      if (workspaceId) {
-        await this.page.goto(`/workspace/${workspaceId}`, { waitUntil: "domcontentloaded" });
-      }
     } catch (error) {
       console.warn(`[E2E] deleteProject cleanup failed: ${error}`);
     }
