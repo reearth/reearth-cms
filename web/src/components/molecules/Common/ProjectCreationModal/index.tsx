@@ -66,7 +66,12 @@ const ProjectCreationModal: React.FC<Props> = ({
   const [form] = Form.useForm<FormFields>();
   const [isLoading, setIsLoading] = useState(false);
   const [isDisabled, setIsDisabled] = useState(true);
-  const { aliasValidate } = useHook(onProjectAliasCheck);
+  const { aliasValidate, resetAliasCache } = useHook(onProjectAliasCheck);
+
+  // the modal stays mounted between openings, so re-check availability each session
+  useEffect(() => {
+    if (open) resetAliasCache();
+  }, [open, resetAliasCache]);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const values = Form.useWatch<FormFields | undefined>([], form);

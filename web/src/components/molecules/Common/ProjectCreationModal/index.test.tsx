@@ -79,6 +79,28 @@ test("re-checks an alias when the alias checker changes", async () => {
   await expect.poll(() => aliasInput).toBeValid();
 });
 
+test("re-checks a cached alias when the modal is reopened", async () => {
+  const user = userEvent.setup();
+  const props = { onClose: () => {}, onSubmit: () => Promise.resolve() };
+  const aliasCheck = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+
+  const { rerender } = render(
+    <ProjectCreationModal {...props} open onProjectAliasCheck={aliasCheck} />,
+  );
+  const aliasInput = screen.getByLabelText("Project alias");
+
+  await user.type(aliasInput, "my-alias");
+  await expect.poll(() => aliasInput).toBeInvalid();
+
+  rerender(<ProjectCreationModal {...props} open={false} onProjectAliasCheck={aliasCheck} />);
+  rerender(<ProjectCreationModal {...props} open onProjectAliasCheck={aliasCheck} />);
+  await user.clear(aliasInput);
+  await user.type(aliasInput, "my-alias");
+
+  await expect.poll(() => aliasCheck).toHaveBeenCalledTimes(2);
+  await expect.poll(() => aliasInput).toBeValid();
+});
+
 describe("Project creation modal license", () => {
   const renderModal = () => {
     const onSubmit = vi.fn(() => Promise.resolve());

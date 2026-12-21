@@ -70,7 +70,13 @@ export default (onProjectAliasCheck: AliasCheck, originalAlias?: string) => {
     [onProjectAliasCheck, originalAlias, t],
   );
 
+  // availability changes as projects are created, renamed or deleted, so long-lived callers reset between sessions
+  const resetAliasCache = useCallback<() => void>(() => {
+    aliasCache.current = new WeakMap();
+  }, []);
+
   return {
     aliasValidate,
+    resetAliasCache,
   };
 };
