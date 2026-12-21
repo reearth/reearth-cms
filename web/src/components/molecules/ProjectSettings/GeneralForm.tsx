@@ -1,6 +1,5 @@
 import styled from "@emotion/styled";
 import { useCallback, useState, useRef } from "react";
-import { runes } from "runes2";
 
 import Button from "@reearth-cms/components/atoms/Button";
 import type { ValidateErrorEntity } from "@reearth-cms/components/atoms/Form";
@@ -40,7 +39,11 @@ const GeneralForm: React.FC<Props> = ({
   const t = useT();
   const [isDisabled, setIsDisabled] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
-  const { aliasValidate } = useHook(onProjectAliasCheck, project.alias);
+  const { aliasValidate, descriptionValidate } = useHook(
+    onProjectAliasCheck,
+    project.alias,
+    project.description,
+  );
 
   const handleSubmit = useCallback(async () => {
     setIsDisabled(true);
@@ -124,18 +127,9 @@ const GeneralForm: React.FC<Props> = ({
       <Form.Item
         name="description"
         label={t("About")}
-        extra={t(
-          "Provide a short summary describing the purpose or key features of this project.",
-        )}
+        extra={t("Provide a short summary describing the purpose or key features of this project.")}
         rules={[
-          {
-            validator: async (_, value?: string) => {
-              if (value && runes(value).length > Constant.PROJECT_DESCRIPTION.MAX_LENGTH) {
-                throw new Error();
-              }
-            },
-            message: t("Maximum length error", { field: t("About") }),
-          },
+          { validator: async (_, value?: string) => await descriptionValidate(value, t("About")) },
         ]}>
         <DescriptionTextArea
           rows={4}

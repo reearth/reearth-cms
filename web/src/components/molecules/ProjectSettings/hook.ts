@@ -1,4 +1,5 @@
 import { useCallback, useRef } from "react";
+import { runes } from "runes2";
 
 import { useT } from "@reearth-cms/i18n";
 import { Constant } from "@reearth-cms/utils/constant";
@@ -6,7 +7,11 @@ import { RegexUtils } from "@reearth-cms/utils/regex";
 
 type AliasCheck = (alias: string) => Promise<boolean>;
 
-export default (onProjectAliasCheck: AliasCheck, originalAlias?: string) => {
+export default (
+  onProjectAliasCheck: AliasCheck,
+  originalAlias?: string,
+  originalDescription?: string,
+) => {
   const t = useT();
 
   // availability is per workspace and the checker is recreated per workspace, so key the cache by it;
@@ -75,8 +80,21 @@ export default (onProjectAliasCheck: AliasCheck, originalAlias?: string) => {
     aliasCache.current = new WeakMap();
   }, []);
 
+  // the server and Integration API accept any length, so an existing longer description must not block saving other fields
+  const descriptionValidate = useCallback(
+    async (value: string | undefined, field: string) => {
+      if (!value || value === originalDescription) return Promise.resolve();
+      if (runes(value).length > Constant.PROJECT_DESCRIPTION.MAX_LENGTH) {
+        return Promise.reject(t("Maximum length error", { field }));
+      }
+      return Promise.resolve();
+    },
+    [originalDescription, t],
+  );
+
   return {
     aliasValidate,
+    descriptionValidate,
     resetAliasCache,
   };
 };

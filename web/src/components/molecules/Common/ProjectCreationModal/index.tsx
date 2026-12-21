@@ -66,7 +66,7 @@ const ProjectCreationModal: React.FC<Props> = ({
   const [form] = Form.useForm<FormFields>();
   const [isLoading, setIsLoading] = useState(false);
   const [isDisabled, setIsDisabled] = useState(true);
-  const { aliasValidate, resetAliasCache } = useHook(onProjectAliasCheck);
+  const { aliasValidate, descriptionValidate, resetAliasCache } = useHook(onProjectAliasCheck);
 
   // the modal stays mounted between openings, so re-check availability each session
   useEffect(() => {
@@ -219,8 +219,22 @@ const ProjectCreationModal: React.FC<Props> = ({
             </Radio>
           </StyledRadioGroup>
         </Form.Item>
-        <Form.Item name="description" label={t("Project description")}>
-          <TextArea rows={4} />
+        <Form.Item
+          name="description"
+          label={t("About")}
+          extra={t(
+            "Provide a short summary describing the purpose or key features of this project.",
+          )}
+          rules={[
+            {
+              validator: async (_, value?: string) => await descriptionValidate(value, t("About")),
+            },
+          ]}>
+          <DescriptionTextArea
+            rows={4}
+            showCount
+            maxLength={Constant.PROJECT_DESCRIPTION.MAX_LENGTH}
+          />
         </Form.Item>
         <Form.Item
           name="license"
@@ -246,4 +260,9 @@ const StyledRadioGroup = styled(Radio.Group)`
   display: flex;
   flex-direction: column;
   gap: ${AntdToken.SPACING.XS}px;
+`;
+
+// antd draws the counter absolutely below the textarea; reserve its line so it doesn't cover the extra hint
+const DescriptionTextArea = styled(TextArea)`
+  margin-bottom: ${AntdToken.LINE_HEIGHT.BASE}px;
 `;

@@ -627,7 +627,6 @@ export default {
   "Project": "プロジェクト",
   "Project alias": "プロジェクトエイリアス",
   "Project alias is already taken": "プロジェクトのエイリアスは既に使用されています",
-  "Project description": "プロジェクト概要",
   "Project license": "プロジェクトのライセンス",
   "Project name": "プロジェクト名",
   "Project Settings": "プロジェクト設定",

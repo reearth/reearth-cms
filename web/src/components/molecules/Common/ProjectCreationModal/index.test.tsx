@@ -101,6 +101,32 @@ test("re-checks a cached alias when the modal is reopened", async () => {
   await expect.poll(() => aliasInput).toBeValid();
 });
 
+test("rejects a description over the limit, counted in runes", async () => {
+  const user = userEvent.setup();
+
+  render(
+    <ProjectCreationModal
+      open
+      onClose={() => {}}
+      onSubmit={() => Promise.resolve()}
+      onProjectAliasCheck={() => Promise.resolve(true)}
+    />,
+  );
+  const descriptionInput = screen.getByLabelText("About");
+  const saveButton = screen.getByRole("button", { name: "OK" });
+
+  await user.type(screen.getByLabelText("Project name"), "test project");
+  // each emoji is one rune but two UTF-16 code units
+  await user.click(descriptionInput);
+  await user.paste("👍".repeat(500));
+  await expect.poll(() => saveButton).toBeEnabled();
+  expect(descriptionInput).toBeValid();
+
+  await user.paste("a");
+  await expect.poll(() => descriptionInput).toBeInvalid();
+  expect(saveButton).toBeDisabled();
+});
+
 describe("Project creation modal license", () => {
   const renderModal = () => {
     const onSubmit = vi.fn(() => Promise.resolve());

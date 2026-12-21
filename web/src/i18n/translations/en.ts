@@ -641,7 +641,6 @@ export default {
   "Project": "",
   "Project alias": "",
   "Project alias is already taken": "",
-  "Project description": "",
   "Project license": "",
   "Project name": "",
   "Project Settings": "",

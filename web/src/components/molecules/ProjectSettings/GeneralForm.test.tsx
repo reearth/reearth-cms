@@ -217,6 +217,31 @@ describe("General form", () => {
     expect(onProjectUpdateMock).not.toHaveBeenCalled();
   });
 
+  // projects created through the Integration API can carry a longer description
+  test("An unchanged description over the limit does not block saving other fields", async () => {
+    const onProjectUpdateMock = vi.fn(onProjectUpdate);
+    const longDescription = "a".repeat(600);
+
+    render(
+      <GeneralForm
+        project={{ ...project, description: longDescription }}
+        hasUpdateRight={hasUpdateRight}
+        onProjectUpdate={onProjectUpdateMock}
+        onProjectAliasCheck={onProjectAliasCheck}
+      />,
+    );
+
+    const descriptionInput = screen.getByLabelText("About");
+    const saveButton = screen.getByRole("button", { name: "Save Changes" });
+
+    await user.type(screen.getByLabelText("Project name"), "new");
+    await expect.poll(() => saveButton).toBeEnabled();
+    expect(descriptionInput).toBeValid();
+
+    await user.click(saveButton);
+    expect(onProjectUpdateMock).toHaveBeenCalledWith(`${name}new`, alias, longDescription);
+  });
+
   test("All Inputs are disabled according to user right successfully", async () => {
     render(
       <GeneralForm
