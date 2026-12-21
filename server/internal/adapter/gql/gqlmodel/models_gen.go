@@ -56,12 +56,7 @@ type AddIntegrationToWorkspaceInput struct {
 	Role          Role `json:"role"`
 }
 
-type AddUsersToWorkspaceInput struct {
-	WorkspaceID ID             `json:"workspaceId"`
-	Users       []*MemberInput `json:"users"`
-}
-
-type AddUsersToWorkspacePayload struct {
+type AddIntegrationToWorkspacePayload struct {
 	Workspace *Workspace `json:"workspace"`
 }
 
@@ -357,14 +352,6 @@ type CreateWebhookInput struct {
 	Secret        string               `json:"secret"`
 }
 
-type CreateWorkspaceInput struct {
-	Name string `json:"name"`
-}
-
-type CreateWorkspacePayload struct {
-	Workspace *Workspace `json:"workspace"`
-}
-
 type DecompressAssetInput struct {
 	AssetID ID `json:"assetId"`
 }
@@ -459,14 +446,6 @@ type DeleteItemsPayload struct {
 	ItemIds []ID `json:"itemIds"`
 }
 
-type DeleteMeInput struct {
-	UserID ID `json:"userId"`
-}
-
-type DeleteMePayload struct {
-	UserID ID `json:"userId"`
-}
-
 type DeleteModelInput struct {
 	ModelID ID `json:"modelId"`
 }
@@ -507,14 +486,6 @@ type DeleteWebhookInput struct {
 
 type DeleteWebhookPayload struct {
 	WebhookID ID `json:"webhookId"`
-}
-
-type DeleteWorkspaceInput struct {
-	WorkspaceID ID `json:"workspaceId"`
-}
-
-type DeleteWorkspacePayload struct {
-	WorkspaceID ID `json:"workspaceId"`
 }
 
 type ExportModelInput struct {
@@ -777,18 +748,11 @@ type Me struct {
 	Email             string         `json:"email"`
 	Lang              language.Tag   `json:"lang"`
 	Theme             Theme          `json:"theme"`
-	Host              *string        `json:"host,omitempty"`
 	ProfilePictureURL *string        `json:"profilePictureUrl,omitempty"`
 	MyWorkspaceID     ID             `json:"myWorkspaceId"`
-	Auths             []string       `json:"auths"`
 	Workspaces        []*Workspace   `json:"workspaces"`
 	MyWorkspace       *Workspace     `json:"myWorkspace,omitempty"`
 	Integrations      []*Integration `json:"integrations"`
-}
-
-type MemberInput struct {
-	UserID ID   `json:"userId"`
-	Role   Role `json:"role"`
 }
 
 type Model struct {
@@ -1002,28 +966,6 @@ type RemoveIntegrationFromWorkspaceInput struct {
 
 type RemoveIntegrationFromWorkspacePayload struct {
 	Workspace *Workspace `json:"workspace"`
-}
-
-type RemoveIntegrationsFromWorkspaceInput struct {
-	WorkspaceID    ID   `json:"workspaceId"`
-	IntegrationIds []ID `json:"integrationIds"`
-}
-
-type RemoveIntegrationsFromWorkspacePayload struct {
-	Workspace *Workspace `json:"workspace"`
-}
-
-type RemoveMultipleMembersFromWorkspaceInput struct {
-	WorkspaceID ID   `json:"workspaceId"`
-	UserIds     []ID `json:"userIds"`
-}
-
-type RemoveMultipleMembersFromWorkspacePayload struct {
-	Workspace *Workspace `json:"workspace"`
-}
-
-type RemoveMyAuthInput struct {
-	Auth string `json:"auth"`
 }
 
 type Request struct {
@@ -1538,19 +1480,6 @@ type UpdateItemInput struct {
 	Version    *string           `json:"version,omitempty"`
 }
 
-type UpdateMeInput struct {
-	Name                 *string       `json:"name,omitempty"`
-	Email                *string       `json:"email,omitempty"`
-	Lang                 *language.Tag `json:"lang,omitempty"`
-	Theme                *Theme        `json:"theme,omitempty"`
-	Password             *string       `json:"password,omitempty"`
-	PasswordConfirmation *string       `json:"passwordConfirmation,omitempty"`
-}
-
-type UpdateMePayload struct {
-	Me *Me `json:"me"`
-}
-
 type UpdateMemberOfWorkspacePayload struct {
 	Workspace *Workspace `json:"workspace"`
 }
@@ -1606,12 +1535,6 @@ type UpdateRequestInput struct {
 	Items       []*RequestItemInput `json:"items,omitempty"`
 }
 
-type UpdateUserOfWorkspaceInput struct {
-	WorkspaceID ID   `json:"workspaceId"`
-	UserID      ID   `json:"userId"`
-	Role        Role `json:"role"`
-}
-
 type UpdateViewInput struct {
 	ViewID  ID                      `json:"viewId"`
 	Name    *string                 `json:"name,omitempty"`
@@ -1632,15 +1555,6 @@ type UpdateWebhookInput struct {
 	Active        *bool                `json:"active,omitempty"`
 	Trigger       *WebhookTriggerInput `json:"trigger,omitempty"`
 	Secret        *string              `json:"secret,omitempty"`
-}
-
-type UpdateWorkspaceInput struct {
-	WorkspaceID ID     `json:"workspaceId"`
-	Name        string `json:"name"`
-}
-
-type UpdateWorkspacePayload struct {
-	Workspace *Workspace `json:"workspace"`
 }
 
 type UpdateWorkspaceSettingsInput struct {
@@ -1666,9 +1580,8 @@ type URLResourcePropsInput struct {
 }
 
 type User struct {
-	ID   ID      `json:"id"`
-	Name string  `json:"name"`
-	Host *string `json:"host,omitempty"`
+	ID   ID     `json:"id"`
+	Name string `json:"name"`
 }
 
 func (User) IsOperator() {}
@@ -1779,10 +1692,9 @@ func (WorkspaceSettings) IsNode()        {}
 func (this WorkspaceSettings) GetID() ID { return this.ID }
 
 type WorkspaceUserMember struct {
-	UserID ID      `json:"userId"`
-	Role   Role    `json:"role"`
-	Host   *string `json:"host,omitempty"`
-	User   *User   `json:"user,omitempty"`
+	UserID ID    `json:"userId"`
+	Role   Role  `json:"role"`
+	User   *User `json:"user,omitempty"`
 }
 
 func (WorkspaceUserMember) IsWorkspaceMember() {}

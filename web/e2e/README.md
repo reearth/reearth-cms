@@ -189,8 +189,7 @@ Tests are organized by domain:
 
 - **`tests/auth/`** - Authentication tests
 - **`tests/project/`** - Project, schema, content, assets, items
-- **`tests/settings/`** - Settings and account management
-- **`tests/workspace/`** - Workspace management
+- **`tests/settings/`** - Workspace settings and integrations
 
 ## 🔧 Debugging Tests
 

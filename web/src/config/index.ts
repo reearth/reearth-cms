@@ -13,7 +13,6 @@ export type Config = {
   terrainUrl?: string;
   tilesToken?: string;
   multiTenant?: Record<string, AuthInfo>;
-  disableWorkspaceUi?: string | boolean;
   dashboardBaseUrl?: string;
   visualizerBaseUrl?: string;
   flowBaseUrl?: string;
@@ -45,7 +44,6 @@ export const defaultConfig: Config = {
     firebaseMessagingSenderId: env.REEARTH_CMS_FIREBASE_MESSAGING_SENDER_ID,
     firebaseAppId: env.REEARTH_CMS_FIREBASE_APP_ID,
   },
-  disableWorkspaceUi: env.REEARTH_CMS_DISABLE_WORKSPACE_UI,
   dashboardBaseUrl: env.REEARTH_CMS_DASHBOARD_BASE_URL,
   visualizerBaseUrl: env.REEARTH_CMS_VISUALIZER_BASE_URL,
   flowBaseUrl: env.REEARTH_CMS_FLOW_BASE_URL,

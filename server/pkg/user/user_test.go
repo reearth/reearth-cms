@@ -13,24 +13,16 @@ func TestBuilder(t *testing.T) {
 
 	uid := NewID()
 	wid := id.NewWorkspaceID()
-	auths := []string{"auth0"}
-	u, err := New().ID(uid).Name("n").Email("e@example.com").Host("h").Workspace(wid).
-		Lang(language.Japanese).Theme(ThemeDark).PhotoURL("p").Auths(auths).Build()
+	u, err := New().ID(uid).Name("n").Email("e@example.com").Workspace(wid).
+		Lang(language.Japanese).Theme(ThemeDark).PhotoURL("p").Build()
 	assert.NoError(t, err)
 	assert.Equal(t, uid, u.ID())
 	assert.Equal(t, "n", u.Name())
 	assert.Equal(t, "e@example.com", u.Email())
-	assert.Equal(t, "h", u.Host())
 	assert.Equal(t, wid, u.Workspace())
 	assert.Equal(t, language.Japanese, u.Lang())
 	assert.Equal(t, ThemeDark, u.Theme())
 	assert.Equal(t, "p", u.PhotoURL())
-	assert.Equal(t, auths, u.Auths())
-
-	// the builder and the getter copy auths
-	auths[0] = "changed"
-	u.Auths()[0] = "changed"
-	assert.Equal(t, []string{"auth0"}, u.Auths())
 
 	_, err = New().Name("no id").Build()
 	assert.ErrorIs(t, err, ErrInvalidID)
@@ -41,7 +33,7 @@ func TestUser_Clone(t *testing.T) {
 	t.Parallel()
 
 	assert.Nil(t, (*User)(nil).Clone())
-	u := New().NewID().Name("n").Auths([]string{"a"}).MustBuild()
+	u := New().NewID().Name("n").MustBuild()
 	c := u.Clone()
 	assert.Equal(t, u, c)
 	assert.NotSame(t, u, c)
