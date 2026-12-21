@@ -9,7 +9,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func NewVersionedItem(ver item.Versioned, s *schema.Schema, assets *AssetContext, f *[]VersionedItem, ms *schema.Schema, mi item.Versioned, sgl schema.List) VersionedItem {
+func NewVersionedItem(ver item.Versioned, s *schema.Schema, assets *AssetContext, f *VersionedItems, ms *schema.Schema, mi item.Versioned, sgl schema.List) VersionedItem {
 	ps := lo.Map(ver.Parents().Values(), func(v version.Version, _ int) types.UUID {
 		return types.UUID(v)
 	})
@@ -76,4 +76,20 @@ func fieldsFrom(iFields item.Fields, sFields schema.FieldList, assets *AssetCont
 		}, true
 	})
 	return fs
+}
+
+func ToItemStatus(s item.Status) *ItemStatus {
+	switch s {
+	case item.StatusDraft:
+		return new(ItemStatusDraft)
+	case item.StatusPublic:
+		return new(ItemStatusPublic)
+	case item.StatusReview:
+		return new(ItemStatusReview)
+	case item.StatusPublicDraft:
+		return new(ItemStatusPublicDraft)
+	case item.StatusPublicReview:
+		return new(ItemStatusPublicReview)
+	}
+	return nil
 }
