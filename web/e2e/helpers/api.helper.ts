@@ -27,9 +27,22 @@ export async function createGraphQLClient(page: Page): Promise<GraphQLClient> {
       data: { query, variables },
       headers: { Authorization: authorization, "Content-Type": "application/json" },
     });
-    const body = await resp.json();
+    const operation = query.match(/(?:query|mutation)\s+(\w+)/)?.[1] ?? "anonymous operation";
+    const text = await resp.text();
+    let body: { data?: T; errors?: unknown };
+    try {
+      body = JSON.parse(text);
+    } catch {
+      // e.g. an HTML error page from a proxy while the server is unavailable. Not retried:
+      // the request may still have taken effect, and repeating a mutation could duplicate data.
+      throw new Error(
+        `GraphQL ${operation}: HTTP ${resp.status()} returned non-JSON (${resp.headers()["content-type"] ?? "no content-type"}): ${text.slice(0, 200)}`,
+      );
+    }
     if (!resp.ok() || body.errors) {
-      throw new Error(`GraphQL error: ${JSON.stringify(body.errors ?? body)}`);
+      throw new Error(
+        `GraphQL ${operation}: HTTP ${resp.status()}: ${JSON.stringify(body.errors ?? body)}`,
+      );
     }
     return body.data as T;
   };

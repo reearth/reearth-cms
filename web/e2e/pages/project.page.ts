@@ -2,6 +2,7 @@
 import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { deleteProject as deleteProjectViaApi } from "@reearth-cms/e2e/helpers/api.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
@@ -354,6 +355,12 @@ export class ProjectPage extends BasePage {
       waitUntil: "domcontentloaded",
     });
     await expect(this.locator(".ant-layout-header p").nth(2)).toHaveText(name);
+    if (modelId) {
+      // The field type buttons are clickable before the model has loaded, and a click then does
+      // nothing. Wait for the model's key and for the page's GraphQL requests to settle.
+      await expect(this.getByText("#e2e-model-name", { exact: true })).toBeVisible();
+      await waitForGraphQLIdle(this.page);
+    }
     return { workspaceId, projectId, modelId };
   }
 
