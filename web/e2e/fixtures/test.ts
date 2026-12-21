@@ -157,8 +157,10 @@ export const test = base.extend<Fixtures>({
 export {
   chromium,
   expect,
+  type Browser,
   type Page,
   type Locator,
+  type TestInfo,
   type Request,
   type Response,
 } from "@playwright/test";

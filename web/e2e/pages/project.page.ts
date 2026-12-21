@@ -297,10 +297,14 @@ export class ProjectPage extends BasePage {
     await expect(projectName).toHaveText(name);
   }
 
-  private async purgeProjectData(): Promise<void> {
-    const projectId = this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
-    if (!projectId) throw new Error(`not on a project page: ${this.page.url()}`);
-
+  /**
+   * Returns a GraphQL client that reuses the app's own endpoint and Authorization header,
+   * captured by reloading the current page. Use it to set up or clean up data without
+   * driving the UI.
+   */
+  async graphQLClient(): Promise<
+    <T>(query: string, variables: Record<string, unknown>) => Promise<T>
+  > {
     const appRequest = this.page.waitForRequest(
       req =>
         req.method() === "POST" &&
@@ -324,6 +328,73 @@ export class ProjectPage extends BasePage {
       }
       return body.data as T;
     };
+    return gql;
+  }
+
+  /** The id of the project in the current URL (`/workspace/:workspaceId/project/:projectId/...`). */
+  currentProjectId(): string | undefined {
+    return this.page.url().match(/\/project\/([^/?#]+)/)?.[1];
+  }
+
+  /** The id of the workspace in the current URL (`/workspace/:workspaceId/...`). */
+  async currentWorkspaceId(): Promise<string> {
+    await expect(this.page).toHaveURL(/\/workspace\/[^/?#]+/);
+    const workspaceId = this.page.url().match(/\/workspace\/([^/?#]+)/)?.[1];
+    if (!workspaceId) throw new Error(`not on a workspace page: ${this.page.url()}`);
+    return workspaceId;
+  }
+
+  /** Creates projects through the API, in order, and returns their ids. */
+  async createProjectsViaApi(
+    workspaceId: string,
+    projects: { name: string; alias: string }[],
+  ): Promise<string[]> {
+    const gql = await this.graphQLClient();
+    const ids: string[] = [];
+    // Sequential on purpose: tests rely on the creation order (createdAt).
+    for (const { name, alias } of projects) {
+      const { createProject } = await gql<{ createProject: { project: { id: string } } }>(
+        `mutation E2ECreateProject($workspaceId: ID!, $name: String!, $alias: String!) {
+          createProject(input: { workspaceId: $workspaceId, name: $name, description: "", alias: $alias }) {
+            project { id }
+          }
+        }`,
+        { workspaceId, name, alias },
+      );
+      ids.push(createProject.project.id);
+    }
+    return ids;
+  }
+
+  async renameProjectViaApi(projectId: string, name: string): Promise<void> {
+    const gql = await this.graphQLClient();
+    await gql(
+      `mutation E2EUpdateProject($projectId: ID!, $name: String!) {
+        updateProject(input: { projectId: $projectId, name: $name }) { project { id } }
+      }`,
+      { projectId, name },
+    );
+  }
+
+  /** Deletes projects through the API; failures are logged, not thrown (cleanup use). */
+  async deleteProjectsViaApi(projectIds: string[]): Promise<void> {
+    const gql = await this.graphQLClient();
+    await Promise.all(
+      projectIds.map(projectId =>
+        gql(
+          `mutation E2EDeleteProject($projectId: ID!) {
+            deleteProject(input: { projectId: $projectId }) { projectId }
+          }`,
+          { projectId },
+        ).catch(error => console.warn(`[E2E] deleteProjectsViaApi(${projectId}) failed: ${error}`)),
+      ),
+    );
+  }
+
+  private async purgeProjectData(): Promise<void> {
+    const projectId = this.currentProjectId();
+    if (!projectId) throw new Error(`not on a project page: ${this.page.url()}`);
+    const gql = await this.graphQLClient();
 
     const { models } = await gql<{ models: { nodes: ({ id: string } | null)[] } }>(
       `query E2EModels($projectId: ID!) {
