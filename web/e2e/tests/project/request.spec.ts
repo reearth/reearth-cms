@@ -1,5 +1,4 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 const itemTitle = "e2e item title";
@@ -202,11 +201,7 @@ test("Creating a new request and adding to request has succeeded", async ({
   });
 });
 
-test("Navigating between item and request has succeeded", async ({
-  contentPage,
-  requestPage,
-  page,
-}) => {
+test("Navigating between item and request has succeeded", async ({ contentPage, requestPage }) => {
   await test.step("Navigate from item to request and approve", async () => {
     await requestPage.versionHistoryTab.click();
     await requestPage.requestTitleLink(requestTitle).click();
@@ -216,11 +211,10 @@ test("Navigating between item and request has succeeded", async ({
   });
 
   await test.step("Navigate back to item and clear title", async () => {
-    await requestPage.itemTitleButton(itemTitle).click();
-    await expect(requestPage.titleFieldInput(titleFieldName, "Title")).toHaveValue(itemTitle);
     // The item page fetches the item twice; a late response resets the form to the saved
     // values while Save stays enabled. Wait for it, or the save can send the old title back.
-    await waitForGraphQLIdle(page);
+    await contentPage.openItem(requestPage.itemTitleButton(itemTitle));
+    await expect(requestPage.titleFieldInput(titleFieldName, "Title")).toHaveValue(itemTitle);
     await requestPage.titleFieldInput(titleFieldName, "Title").click();
     await requestPage.titleFieldInput(titleFieldName, "Title").clear();
     await requestPage.clickAndExpectSuccess(requestPage.saveButton);
