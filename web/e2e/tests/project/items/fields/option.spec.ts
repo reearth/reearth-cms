@@ -1,17 +1,11 @@
 import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 });
 
 test("@smoke Option field creating and updating has succeeded", async ({
@@ -40,7 +34,7 @@ test("@smoke Option field creating and updating has succeeded", async ({
     await expect(fieldEditorPage.okButton).toBeDisabled();
     await fieldEditorPage.valuesInput.nth(1).fill("second");
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify field created and navigate to new item", async () => {
@@ -51,7 +45,7 @@ test("@smoke Option field creating and updating has succeeded", async ({
     await contentPage.newItemButton.click();
     await expect(contentPage.labelElement()).toContainText("option1");
     await expect(contentPage.mainRole).toContainText("option1 description");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Select 'first' option and save item", async () => {
@@ -61,13 +55,13 @@ test("@smoke Option field creating and updating has succeeded", async ({
     await fieldEditorPage.optionDiv("first").click();
     await expect(contentPage.rootElement.getByText("first").last()).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify option saved correctly", async () => {
     await contentPage.backButton.click();
     await expect(contentPage.cellByText("first")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Edit item and change option to 'second'", async () => {
@@ -77,13 +71,13 @@ test("@smoke Option field creating and updating has succeeded", async ({
     await fieldEditorPage.optionDiv("second").click();
     await expect(contentPage.rootElement.getByText("second").last()).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated option", async () => {
     await contentPage.backButton.click();
     await expect(contentPage.cellByText("second")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -116,7 +110,7 @@ test("Option field editing has succeeded", async ({
     await expect(fieldEditorPage.optionDiv("second")).toBeVisible();
     await expect(fieldEditorPage.optionDiv("third")).toBeVisible();
     await fieldEditorPage.optionDiv("second").click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete 'second' option and add 'forth' option", async () => {
@@ -125,7 +119,7 @@ test("Option field editing has succeeded", async ({
     await fieldEditorPage.plusNewButton.click();
     await fieldEditorPage.valuesInput.nth(2).click();
     await fieldEditorPage.valuesInput.nth(2).fill("forth");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify deleted option removed from default and set new default", async () => {
@@ -138,7 +132,7 @@ test("Option field editing has succeeded", async ({
     await expect(fieldEditorPage.optionDiv("forth")).toBeVisible();
     await fieldEditorPage.optionDiv("third").click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create new item and verify default value applied", async () => {
@@ -151,7 +145,7 @@ test("Option field editing has succeeded", async ({
     await expect(fieldEditorPage.optionDiv("third")).toBeVisible();
     await expect(fieldEditorPage.optionDiv("forth")).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify item saved with default option", async () => {
@@ -179,7 +173,7 @@ test("Option field editing has succeeded", async ({
     await fieldEditorPage.validationTab.click();
     await fieldEditorPage.requiredFieldCheckbox.check();
     await fieldEditorPage.uniqueFieldCheckbox.check();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Add second default value", async () => {
@@ -191,7 +185,7 @@ test("Option field editing has succeeded", async ({
     await expect(fieldEditorPage.optionDiv("third")).toBeVisible();
     await expect(fieldEditorPage.optionDiv("forth")).toBeVisible();
     await expect(fieldEditorPage.optionDiv("fifth")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Rename all option values", async () => {
@@ -204,7 +198,7 @@ test("Option field editing has succeeded", async ({
     await fieldEditorPage.valuesInput.nth(2).fill("new forth");
     await fieldEditorPage.valuesInput.nth(3).click();
     await fieldEditorPage.valuesInput.nth(3).fill("new fifth");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update default values with renamed options", async () => {
@@ -226,19 +220,19 @@ test("Option field editing has succeeded", async ({
     await fieldEditorPage.antSelectSelectionItem.nth(1).click();
     await fieldEditorPage.optionDiv("new third").last().click();
     await contentPage.clickAndExpectSuccess(fieldEditorPage.okButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify updated field in schema", async () => {
     await expect(contentPage.optionTextByName("new option1 *#new-option1(unique)")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify existing item retains old option value", async () => {
     await contentPage.contentText.click();
     await expect(contentPage.tableHead).toContainText("option1");
     await expect(contentPage.optionTextByName("third")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Create new item with multiple default values", async () => {
@@ -247,12 +241,12 @@ test("Option field editing has succeeded", async ({
     await expect(contentPage.optionTextByName("new first")).toBeVisible();
     await expect(contentPage.optionTextByName("new third")).toBeVisible();
     await contentPage.clickAndExpectSuccess(contentPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify multiple options displayed in list view", async () => {
     await contentPage.backButton.click();
     await expect(contentPage.cellByComplexName("new first new third")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

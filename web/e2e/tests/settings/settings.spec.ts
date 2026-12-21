@@ -1,6 +1,7 @@
 import { config } from "@reearth-cms/e2e/config/config";
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
 import { parseConfigBoolean } from "@reearth-cms/e2e/helpers/format.helper";
+import { waitForGraphQLIdle } from "@reearth-cms/e2e/helpers/graphql.helper";
 import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 const disableWorkspaceUI = parseConfigBoolean(config.disableWorkspaceUi);
@@ -31,7 +32,7 @@ test("Tiles CRUD has succeeded", async ({ settingsPage, page }) => {
     await settingsPage.okButton.click();
     await expect(settingsPage.saveButton).toBeVisible();
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update tile to 'URL' type with custom values", async () => {
@@ -53,7 +54,7 @@ test("Tiles CRUD has succeeded", async ({ settingsPage, page }) => {
     await settingsPage.okButton.click();
     await expect(settingsPage.saveButton).toBeVisible();
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify tile updated with correct values", async () => {
@@ -70,7 +71,7 @@ test("Tiles CRUD has succeeded", async ({ settingsPage, page }) => {
     await expect(settingsPage.imageUrlInput).toHaveValue("http://image.com");
     await expect(settingsPage.closeButton).toBeVisible();
     await settingsPage.closeButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete tile", async () => {
@@ -79,7 +80,7 @@ test("Tiles CRUD has succeeded", async ({ settingsPage, page }) => {
     await expect(settingsPage.saveButton).toBeVisible();
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
     await expect(settingsPage.textByName("url", true)).toBeHidden();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -94,7 +95,7 @@ test("Terrain on/off and CRUD has succeeded", async ({ settingsPage, page }) => 
     await settingsPage.cesiumIonOption.click();
     await settingsPage.okButton.click();
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Update terrain with custom values", async () => {
@@ -112,7 +113,7 @@ test("Terrain on/off and CRUD has succeeded", async ({ settingsPage, page }) => 
     await settingsPage.imageUrlInput.fill("http://image.com");
     await settingsPage.okButton.click();
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify terrain updated with correct values", async () => {
@@ -125,14 +126,14 @@ test("Terrain on/off and CRUD has succeeded", async ({ settingsPage, page }) => 
     await expect(settingsPage.terrainUrlInput).toHaveValue("http://terrain.com");
     await expect(settingsPage.imageUrlInput).toHaveValue("http://image.com");
     await settingsPage.closeButton.click();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Delete terrain", async () => {
     await settingsPage.deleteIconButton.click();
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
     await expect(settingsPage.textByName("name", true)).toBeHidden();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Disable terrain and verify UI updated", async () => {
@@ -140,7 +141,7 @@ test("Terrain on/off and CRUD has succeeded", async ({ settingsPage, page }) => 
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
     await expect(settingsPage.terrainSwitch).toHaveAttribute("aria-checked", "false");
     await expect(settingsPage.addTerrainButton).toBeHidden();
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -155,7 +156,7 @@ test("Tiles reordering has succeeded", async ({ settingsPage, page }) => {
     await expect(settingsPage.cardByIndex(0)).toHaveText("Google Satellite");
     await expect(settingsPage.cardByIndex(1)).toHaveText("OpenStreetMap");
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Drag first tile below second tile and verify order", async () => {
@@ -163,7 +164,7 @@ test("Tiles reordering has succeeded", async ({ settingsPage, page }) => {
     await expect(settingsPage.cardByIndex(0)).toHaveText("OpenStreetMap");
     await expect(settingsPage.cardByIndex(1)).toHaveText("Google Satellite");
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify tile order persists after navigation", async () => {
@@ -171,7 +172,7 @@ test("Tiles reordering has succeeded", async ({ settingsPage, page }) => {
     await settingsPage.settingsMenuItem.click();
     await expect(settingsPage.cardByIndex(0)).toHaveText("OpenStreetMap");
     await expect(settingsPage.cardByIndex(1)).toHaveText("Google Satellite");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });
 
@@ -196,7 +197,7 @@ test("Terrain reordering has succeeded", async ({ settingsPage, page }) => {
     await expect(settingsPage.cardByIndex(0)).toHaveText("terrain1");
     await expect(settingsPage.cardByIndex(1)).toHaveText("terrain2");
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Drag first terrain below second terrain and verify order", async () => {
@@ -204,7 +205,7 @@ test("Terrain reordering has succeeded", async ({ settingsPage, page }) => {
     await expect(settingsPage.cardByIndex(0)).toHaveText("terrain2");
     await expect(settingsPage.cardByIndex(1)).toHaveText("terrain1");
     await settingsPage.clickAndExpectSuccess(settingsPage.saveButton);
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 
   await test.step("Verify terrain order persists after navigation", async () => {
@@ -212,6 +213,6 @@ test("Terrain reordering has succeeded", async ({ settingsPage, page }) => {
     await settingsPage.settingsMenuItem.click();
     await expect(settingsPage.cardByIndex(0)).toHaveText("terrain2");
     await expect(settingsPage.cardByIndex(1)).toHaveText("terrain1");
-    await page.waitForLoadState("networkidle");
+    await waitForGraphQLIdle(page);
   });
 });

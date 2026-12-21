@@ -1,20 +1,13 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 const README_HEADING = "e2e readme heading";
 const README_BODY = "This is the e2e readme body.";
 const README_MARKDOWN = `# ${README_HEADING}\n\n${README_BODY}\n\n- first item\n- second item`;
 const UPDATED_README_MARKDOWN = `## updated readme\n\nUpdated body.`;
 
-test.beforeEach(async ({ reearth, projectPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
+test.beforeEach(async ({ api, projectPage }) => {
+  const project = await api.setupProject();
+  await projectPage.open(project);
 });
 
 test("Readme can be edited, previewed and saved", async ({ page, readmePage }) => {

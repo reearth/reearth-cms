@@ -1,12 +1,9 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
-import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
-test.beforeEach(async ({ reearth, fieldEditorPage, projectPage, contentPage, schemaPage }) => {
-  await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  const projectName = getId();
-  await projectPage.createProject(projectName);
-  await projectPage.gotoProject(projectName);
-  await projectPage.createModelFromOverview();
+test.beforeEach(async ({ api, fieldEditorPage, projectPage, contentPage, schemaPage }) => {
+  // Created through the API and deleted after the test by the `api` fixture.
+  const project = await api.setupProject({ model: true });
+  await projectPage.open(project, "schema");
 
   await fieldEditorPage.fieldTypeButton("Text").click();
   await schemaPage.handleFieldForm("text");
@@ -19,10 +16,6 @@ test.beforeEach(async ({ reearth, fieldEditorPage, projectPage, contentPage, sch
   await schemaPage.booleanListItem.click();
   await schemaPage.handleFieldForm("boolean");
   await projectPage.contentMenuItem.click();
-});
-
-test.afterEach(async ({ projectPage }) => {
-  await projectPage.deleteProject();
 });
 
 test("Updating metadata added later from table has succeeded", async ({ contentPage }) => {
