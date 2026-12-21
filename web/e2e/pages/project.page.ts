@@ -415,8 +415,9 @@ export class ProjectPage extends BasePage {
    * Deletes the project the page is on, with its models and groups, through the API.
    * Used for cleanup, so failures are logged rather than thrown. Going through the API means an
    * open dialog or a busy page cannot block it, as it could the old click-through-settings flow.
-   * Ends on the workspace's project list, as the UI flow did. The "Delete project" test in
-   * project.spec.ts covers deleting a project through the UI.
+   * Leaves the page where it is: the UI flow ended on the project list, but reloading it here
+   * would cost every test another full app load. The "Delete project" test in project.spec.ts
+   * covers deleting a project through the UI.
    */
   async deleteProject(): Promise<void> {
     const projectId = this.currentProjectId();
@@ -426,13 +427,8 @@ export class ProjectPage extends BasePage {
       );
       return;
     }
-    const workspaceId = this.page.url().match(/\/workspace\/([^/?#]+)/)?.[1];
     try {
       await deleteProjectViaApi(await this.graphQLClient(), projectId);
-      // End on the workspace's project list, where the UI flow used to leave the page.
-      if (workspaceId) {
-        await this.page.goto(`/workspace/${workspaceId}`, { waitUntil: "domcontentloaded" });
-      }
     } catch (error) {
       console.warn(`[E2E] deleteProject cleanup failed: ${error}`);
     }

@@ -108,7 +108,7 @@ export abstract class BasePage {
 
   /**
    * A GraphQL client authenticated as the logged-in user, for setting up or cleaning up data
-   * without driving the UI. Reloads the current page to capture the app's credentials.
+   * without driving the UI. Reuses the credentials of the app's own requests.
    */
   async graphQLClient(): Promise<GraphQLClient> {
     return createGraphQLClient(this.page);

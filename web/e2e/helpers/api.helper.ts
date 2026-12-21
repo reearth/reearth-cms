@@ -1,4 +1,4 @@
-import type { Page } from "@reearth-cms/e2e/fixtures/test";
+import type { Page, Request } from "@reearth-cms/e2e/fixtures/test";
 
 /** Sends one GraphQL operation as the logged-in user and returns its `data`. */
 export type GraphQLClient = <T = unknown>(
@@ -6,21 +6,46 @@ export type GraphQLClient = <T = unknown>(
   variables: Record<string, unknown>,
 ) => Promise<T>;
 
+type GraphQLCredentials = { endpoint: string; authorization: string };
+
+const graphQLCredentials = new WeakMap<Page, GraphQLCredentials>();
+
+function isAuthorizedGraphQL(req: Request): boolean {
+  return (
+    req.method() === "POST" && req.url().includes("/graphql") && !!req.headers()["authorization"]
+  );
+}
+
 /**
- * Returns a GraphQL client that reuses the app's own endpoint and Authorization header,
- * captured by reloading the current page. Use it to set up or clean up data without
+ * Remembers the endpoint and Authorization header of the app's latest GraphQL request on this
+ * page, so createGraphQLClient does not have to reload the page to find them.
+ */
+export function trackGraphQLCredentials(page: Page): void {
+  if (graphQLCredentials.has(page)) return;
+  page.on("request", req => {
+    if (!isAuthorizedGraphQL(req)) return;
+    graphQLCredentials.set(page, {
+      endpoint: req.url(),
+      authorization: req.headers()["authorization"],
+    });
+  });
+}
+
+/**
+ * Returns a GraphQL client that reuses the app's own endpoint and Authorization header. Uses the
+ * credentials trackGraphQLCredentials saw on this page; reloads the page to capture them only if
+ * the app has not sent an authorized request yet. Use it to set up or clean up data without
  * driving the UI.
  */
 export async function createGraphQLClient(page: Page): Promise<GraphQLClient> {
-  const appRequest = page.waitForRequest(
-    req =>
-      req.method() === "POST" && req.url().includes("/graphql") && !!req.headers()["authorization"],
-    { timeout: 30_000 },
-  );
-  await page.reload({ waitUntil: "domcontentloaded" });
-  const captured = await appRequest;
-  const endpoint = captured.url();
-  const authorization = captured.headers()["authorization"];
+  let credentials = graphQLCredentials.get(page);
+  if (!credentials) {
+    const appRequest = page.waitForRequest(isAuthorizedGraphQL, { timeout: 30_000 });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const captured = await appRequest;
+    credentials = { endpoint: captured.url(), authorization: captured.headers()["authorization"] };
+  }
+  const { endpoint, authorization } = credentials;
 
   return async <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
     const resp = await page.request.post(endpoint, {
