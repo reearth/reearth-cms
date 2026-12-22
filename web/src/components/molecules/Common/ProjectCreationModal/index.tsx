@@ -193,8 +193,8 @@ const ProjectCreationModal: React.FC<Props> = ({
           name="alias"
           label={t("Project alias")}
           extra={t(
-            "Used to create the project URL. Must be unique and at least {{min}} characters long, only lowercase letters, numbers, and hyphens are allowed.",
-            { min: Constant.PROJECT_ALIAS.MIN_LENGTH },
+            "Used to create the project URL. Must be unique, {{min}}–{{max}} characters long, and use only lowercase letters, numbers, hyphens, and underscores.",
+            { min: Constant.PROJECT_ALIAS.MIN_LENGTH, max: Constant.PROJECT_ALIAS.MAX_LENGTH },
           )}
           rules={[{ validator: async (_, value) => await aliasValidate(value) }]}>
           <Input
