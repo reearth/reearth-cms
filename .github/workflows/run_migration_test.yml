@@ -14,6 +14,7 @@ on:
           - text-normalization
           - drop-event-collection
           - metadata-item-threads
+          - geometry-unification
           - project-alias
       dry_run:
         default: true
