@@ -38,6 +38,40 @@ describe("Header", () => {
     expect(screen.queryByText("Create Workspace")).not.toBeInTheDocument();
   });
 
+  test("shows the user's role under each workspace", async () => {
+    const user = userEvent.setup();
+    const personal: Workspace = {
+      id: "w1",
+      name: "admin",
+      members: [{ userId: "u1", role: "OWNER", user: { id: "u1", name: "admin" } }],
+    };
+    const team: Workspace = {
+      id: "w2",
+      name: "Eukarya",
+      members: [{ userId: "u1", role: "READER", user: { id: "u1", name: "admin" } }],
+    };
+    render(
+      <Header
+        username="admin"
+        currentUserId="u1"
+        personalWorkspace={personal}
+        currentWorkspace={team}
+        workspaces={[personal, team]}
+        hasDashboard={false}
+        onNavigateToSettings={vi.fn()}
+        onWorkspaceNavigation={vi.fn()}
+        onHomeNavigation={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByText("Eukarya"));
+
+    const personalItem = (await screen.findAllByText("admin")).at(-1)?.closest("li");
+    const teamItem = screen.getAllByText("Eukarya").at(-1)?.closest("li");
+    expect(within(personalItem as HTMLElement).getByText("Owner")).toBeInTheDocument();
+    expect(within(teamItem as HTMLElement).getByText("Reader")).toBeInTheDocument();
+  });
+
   // The account menu opens from the avatar at the end of the header.
   const openAccountMenu = async () => {
     const user = userEvent.setup();

@@ -8,17 +8,19 @@ import Icon from "@reearth-cms/components/atoms/Icon";
 import Tooltip from "@reearth-cms/components/atoms/Tooltip";
 import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import type { Project, Workspace } from "@reearth-cms/components/molecules/Workspace/types";
+import { WorkspaceUtils } from "@reearth-cms/components/molecules/Workspace/utils";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { useT } from "@reearth-cms/i18n";
 import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { Constant } from "@reearth-cms/utils/constant";
-import { AntdToken, CustomColor } from "@reearth-cms/utils/style";
+import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
 import HeaderDropdown from "./Dropdown";
 
 type Props = {
   username: string;
+  currentUserId?: string;
   profilePictureUrl?: string;
   personalWorkspace?: Workspace;
   currentWorkspace?: Workspace;
@@ -33,6 +35,7 @@ type Props = {
 
 const HeaderMolecule: React.FC<Props> = ({
   username,
+  currentUserId,
   profilePictureUrl,
   personalWorkspace,
   currentWorkspace,
@@ -53,8 +56,20 @@ const HeaderMolecule: React.FC<Props> = ({
 
   const cookiePolicyUrl = window.REEARTH_CONFIG?.cookiePolicyUrl;
 
-  const WorkspacesItems: MenuProps["items"] = useMemo(
-    () => [
+  const WorkspacesItems: MenuProps["items"] = useMemo(() => {
+    const toLabel = (workspace: Workspace) => {
+      const role = WorkspaceUtils.findUserRole(workspace, currentUserId);
+      return (
+        <>
+          <Tooltip title={workspace.name} placement="right">
+            <MenuText>{workspace.name}</MenuText>
+          </Tooltip>
+          {role && <RoleText>{t(role)}</RoleText>}
+        </>
+      );
+    };
+
+    return [
       {
         label: t("Personal Account"),
         key: "personal-account",
@@ -62,11 +77,7 @@ const HeaderMolecule: React.FC<Props> = ({
         children: workspaces
           ?.filter(workspace => workspace.id === personalWorkspace?.id)
           ?.map(workspace => ({
-            label: (
-              <Tooltip title={workspace.name} placement="right">
-                <MenuText>{workspace.name}</MenuText>
-              </Tooltip>
-            ),
+            label: toLabel(workspace),
             key: workspace.id,
             icon: (
               <UserAvatar
@@ -89,20 +100,22 @@ const HeaderMolecule: React.FC<Props> = ({
         children: workspaces
           ?.filter(workspace => workspace.id !== personalWorkspace?.id)
           ?.map(workspace => ({
-            label: (
-              <Tooltip title={workspace.name} placement="right">
-                <MenuText>{workspace.name}</MenuText>
-              </Tooltip>
-            ),
+            label: toLabel(workspace),
             key: workspace.id,
             icon: <UserAvatar username={workspace.name} size="small" shape="square" />,
             style: { paddingLeft: 0, paddingRight: 0 },
             onClick: () => onWorkspaceNavigation(workspace.id),
           })),
       },
-    ],
-    [t, workspaces, profilePictureUrl, personalWorkspace?.id, onWorkspaceNavigation],
-  );
+    ];
+  }, [
+    t,
+    workspaces,
+    currentUserId,
+    profilePictureUrl,
+    personalWorkspace?.id,
+    onWorkspaceNavigation,
+  ]);
 
   const AccountItems: MenuProps["items"] = useMemo(
     () => [
@@ -249,6 +262,13 @@ const CurrentProject = styled.div`
   color: ${CustomColor.HEADER_TEXT};
   flex: 1;
   min-width: 0;
+`;
+
+const RoleText = styled.p`
+  margin: 0;
+  font-size: ${AntdToken.FONT.SIZE_SM}px;
+  line-height: 16px;
+  color: ${AntdColor.NEUTRAL.TEXT_TERTIARY};
 `;
 
 const MenuText = styled.p`

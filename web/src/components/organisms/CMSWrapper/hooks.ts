@@ -191,6 +191,7 @@ export default () => {
 
   return {
     username,
+    currentUserId,
     profilePictureUrl,
     personalWorkspace,
     workspaces,
