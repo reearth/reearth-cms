@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: ReEarth-CMS Integration API
   description: ReEarth-CMS Integration API
-  version: 1.2.0
+  version: 1.3.0
 paths:
   ###   PROJECTS   ###
   '/{workspaceIdOrAlias}/projects':
@@ -758,7 +758,7 @@ paths:
               type: object
               properties:
                 type:
-                  $ref: '#/components/schemas/valueType'
+                  $ref: '#/components/schemas/fieldCreateType'
                 key:
                   type: string
                 required:
@@ -873,9 +873,7 @@ paths:
                 type: object
                 properties:
                   items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/versionedItem'
+                    $ref: '#/components/schemas/versionedItems'
                   totalCount:
                     type: integer
                     minimum: 0
@@ -968,9 +966,7 @@ paths:
                 type: object
                 properties:
                   items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/versionedItem'
+                    $ref: '#/components/schemas/versionedItems'
                   totalCount:
                     type: integer
                     minimum: 0
@@ -2079,6 +2075,23 @@ components:
         - group
         - tag
         - geometry
+    fieldCreateType:
+      type: string
+      description: "Field types that can be created through the API. `richText`, `reference` and `group` can't be created through the API."
+      enum:
+        - text
+        - textArea
+        - markdown
+        - checkbox
+        - asset
+        - date
+        - bool
+        - select
+        - integer
+        - number
+        - url
+        - tag
+        - geometry
     tagResponse:
       type: object
       properties:
@@ -2171,9 +2184,22 @@ components:
         - type: object
           properties:
             referencedItems:
-              type: array
-              items:
-                $ref: '#/components/schemas/versionedItem'
+              $ref: '#/components/schemas/versionedItems'
+            status:
+              $ref: '#/components/schemas/itemStatus'
+    itemStatus:
+      type: string
+      description: 'Publication status of the item, as shown in the CMS UI. `draft`: not published. `public`: the latest version is published. `review`: unpublished and in a waiting request. `publicDraft`: published, then edited and not republished. `publicReview`: published and in a waiting request.'
+      enum:
+        - draft
+        - public
+        - review
+        - publicDraft
+        - publicReview
+    versionedItems:
+      type: array
+      items:
+        $ref: '#/components/schemas/versionedItem'
     field:
       type: object
       properties:

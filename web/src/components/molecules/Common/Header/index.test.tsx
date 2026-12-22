@@ -1,0 +1,56 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, test, vi } from "vitest";
+
+import type { Workspace } from "@reearth-cms/components/molecules/Workspace/types";
+
+import Header from ".";
+
+vi.mock("@reearth-cms/auth", () => ({ useAuth: () => ({ logout: vi.fn() }) }));
+
+const workspace: Workspace = { id: "w1", name: "admin" };
+
+const renderHeader = (hasDashboard: boolean) =>
+  render(
+    <Header
+      username="admin"
+      personalWorkspace={workspace}
+      currentWorkspace={workspace}
+      workspaces={[workspace]}
+      hasDashboard={hasDashboard}
+      onNavigateToSettings={vi.fn()}
+      onWorkspaceNavigation={vi.fn()}
+      onHomeNavigation={vi.fn()}
+    />,
+  );
+
+describe("Header", () => {
+  test("has no way to create a workspace", async () => {
+    const user = userEvent.setup();
+    renderHeader(true);
+
+    await user.click(screen.getAllByText("admin")[0]);
+
+    expect(await screen.findByText("Personal Account")).toBeInTheDocument();
+    expect(screen.queryByText("Create Workspace")).not.toBeInTheDocument();
+  });
+
+  // The account menu opens from the avatar at the end of the header.
+  const openAccountMenu = async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getAllByText("a").at(-1) as HTMLElement);
+    expect(await screen.findByText("Logout")).toBeInTheDocument();
+  };
+
+  test("links to Account Settings in the dashboard when there is one", async () => {
+    renderHeader(true);
+    await openAccountMenu();
+    expect(screen.getByText("Account Settings")).toBeInTheDocument();
+  });
+
+  test("has no Account Settings without a dashboard", async () => {
+    renderHeader(false);
+    await openAccountMenu();
+    expect(screen.queryByText("Account Settings")).not.toBeInTheDocument();
+  });
+});

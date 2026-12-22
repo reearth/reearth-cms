@@ -95,8 +95,6 @@ func initApi(appCtx *ApplicationContext, api *echo.Group, usecaseMiddleware echo
 		)
 		m2mGroup.GET("/assets/:uuid/is-private", M2MAssetHandler())
 	}
-
-	api.POST("/signup", Signup(), usecaseMiddleware)
 }
 
 func initIntegrationApi(appCtx *ApplicationContext, integrationAPIGroup *echo.Group, usecaseMiddleware echo.MiddlewareFunc) {

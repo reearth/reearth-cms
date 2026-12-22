@@ -211,7 +211,9 @@ test("Navigating between item and request has succeeded", async ({ contentPage, 
   });
 
   await test.step("Navigate back to item and clear title", async () => {
-    await requestPage.itemTitleButton(itemTitle).click();
+    // The item page fetches the item twice; a late response resets the form to the saved
+    // values while Save stays enabled. Wait for it, or the save can send the old title back.
+    await contentPage.openItem(requestPage.itemTitleButton(itemTitle));
     await expect(requestPage.titleFieldInput(titleFieldName, "Title")).toHaveValue(itemTitle);
     await requestPage.titleFieldInput(titleFieldName, "Title").click();
     await requestPage.titleFieldInput(titleFieldName, "Title").clear();

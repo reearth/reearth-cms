@@ -91,7 +91,7 @@ func NewSchema(i *schema.Schema) Schema {
 func NewSchemaField(f *schema.Field) SchemaField {
 	return SchemaField{
 		Id:       f.ID(),
-		Type:     ValueType(f.Type()),
+		Type:     ToValueType(f.Type()),
 		Key:      f.Key().String(),
 		Required: f.Required(),
 		Multiple: f.Multiple(),

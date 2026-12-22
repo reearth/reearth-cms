@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
 
 	"github.com/gavv/httpexpect/v2"
@@ -20,7 +19,6 @@ import (
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/repo"
 	"github.com/reearth/reearthx/log"
-	"github.com/reearth/reearthx/mailer"
 	"github.com/reearth/reearthx/mongox/mongotest"
 	"github.com/samber/lo"
 	"github.com/spf13/afero"
@@ -41,21 +39,16 @@ func TestMain(m *testing.M) {
 
 // newRepos returns the CMS repositories and the accounts store of a test
 // server, in MongoDB or in memory.
-func newRepos(t *testing.T, cfg *app.Config, useMongo bool) (*repo.Container, *accounttest.Store) {
+func newRepos(t *testing.T, useMongo bool) (*repo.Container, *accounttest.Store) {
 	t.Helper()
 	ctx := context.Background()
-	accountConfig := account.ReearthxConfig{
-		SignupSecret:    cfg.SignupSecret,
-		AuthSrvUIDomain: cfg.Host_Web,
-		Mailer:          mailer.New(ctx, &mailer.Config{}),
-	}
 	if !useMongo {
 		t.Logf("test: new in-memory db created")
-		return memory.New(), accounttest.NewMemory(accountConfig)
+		return memory.New(), accounttest.NewMemory()
 	}
 	db := mongotest.Connect(t)(t)
 	t.Logf("test: new mongo db created with name: %v", db.Name())
-	accounts := lo.Must(accounttest.NewMongo(ctx, db.Client(), db.Name(), accountConfig))
+	accounts := lo.Must(accounttest.NewMongo(ctx, db.Client(), db.Name()))
 	return lo.Must(mongo.NewWithDB(ctx, db, false)), accounts
 }
 
@@ -141,7 +134,7 @@ func StartServerWithRepos(t *testing.T, cfg *app.Config, useMongo bool, seeder S
 
 	ctx := context.Background()
 
-	repos, accountStore := newRepos(t, cfg, useMongo)
+	repos, accountStore := newRepos(t, useMongo)
 
 	if cfg.AssetBaseURL == "" {
 		cfg.AssetBaseURL = "https://example.com"
@@ -179,7 +172,7 @@ func StartServerWithGateway(t *testing.T, cfg *app.Config, useMongo bool, seeder
 
 	ctx := context.Background()
 
-	repos, accountStore := newRepos(t, cfg, useMongo)
+	repos, accountStore := newRepos(t, useMongo)
 
 	if cfg.AssetBaseURL == "" {
 		cfg.AssetBaseURL = "https://example.com"
@@ -213,7 +206,7 @@ func StartServerAndGetURL(t *testing.T, cfg *app.Config, useMongo bool, seeder S
 
 	ctx := context.Background()
 
-	repos, accountStore := newRepos(t, cfg, useMongo)
+	repos, accountStore := newRepos(t, useMongo)
 
 	if cfg.AssetBaseURL == "" {
 		cfg.AssetBaseURL = "https://example.com"

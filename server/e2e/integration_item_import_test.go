@@ -8,6 +8,8 @@ import (
 
 	"github.com/gavv/httpexpect/v2"
 	"github.com/reearth/reearth-cms/server/internal/app"
+	"github.com/reearth/reearth-cms/server/pkg/id"
+	"github.com/stretchr/testify/assert"
 )
 
 // iAPIModelImport is defined in integration_model_test.go
@@ -460,4 +462,64 @@ func uploadAsset(e *httpexpect.Expect, wId, pId string, path string, content str
 		JSON()
 
 	return res
+}
+
+// The imported asset must belong to the project in the URL, on both the synchronous and the background path.
+func TestIntegrationModelImportAssetProjectScope(t *testing.T) {
+	e := StartServer(t, &app.Config{}, true, baseSeeder)
+	auth := func(r *httpexpect.Request) *httpexpect.Request {
+		return r.WithHeader("authorization", "Bearer "+secret)
+	}
+	itemCount := func() float64 {
+		return auth(iAPIItemFilter(e, wId0, pid, mId1)).
+			Expect().
+			Status(http.StatusOK).
+			JSON().Object().Value("totalCount").Number().Raw()
+	}
+	importBody := func(assetID string, background bool) map[string]any {
+		return map[string]any{
+			"assetId":      assetID,
+			"format":       "geoJson",
+			"strategy":     "insert",
+			"mutateSchema": false,
+			"asBackground": background,
+		}
+	}
+
+	// a readable asset with a real file, in another project of the same workspace
+	content := `{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [139.28, 36.58]}, "properties": {}}]}`
+	otherAssetID := auth(iAPIAssetCreate(e, wId0, pid2)).
+		WithMultipart().
+		WithFile("file", "./other.geojson", strings.NewReader(content)).
+		WithForm(map[string]any{"skipDecompression": true}).
+		Expect().
+		Status(http.StatusOK).
+		JSON().Object().Value("id").String().Raw()
+
+	before := itemCount()
+
+	// synchronous path: nothing is imported
+	auth(iAPIModelImport(e, wId0, pid, mId1)).
+		WithJSON(importBody(otherAssetID, false)).
+		Expect().
+		Status(http.StatusNotFound)
+	assert.Equal(t, before, itemCount())
+
+	// background path: no import is triggered
+	auth(iAPIModelImport(e, wId0, pid, mId1)).
+		WithJSON(importBody(otherAssetID, true)).
+		Expect().
+		Status(http.StatusNotFound)
+
+	// background path: an asset that doesn't exist
+	auth(iAPIModelImport(e, wId0, pid, mId1)).
+		WithJSON(importBody(id.NewAssetID().String(), true)).
+		Expect().
+		Status(http.StatusNotFound)
+
+	// an asset of the URL project is still accepted
+	auth(iAPIModelImport(e, wId0, pid, mId1)).
+		WithJSON(importBody(aid1.String(), true)).
+		Expect().
+		Status(http.StatusOK)
 }

@@ -57,6 +57,11 @@ func TestFromValueType(t *testing.T) {
 			expected: value.TypeBool,
 		},
 		{
+			name:     "Valid ValueTypeCheckbox",
+			input:    new(ValueTypeCheckbox),
+			expected: value.TypeCheckbox,
+		},
+		{
 			name:     "Valid ValueTypeSelect",
 			input:    new(ValueTypeSelect),
 			expected: value.TypeSelect,

@@ -33,13 +33,8 @@ export type AddIntegrationToWorkspaceInput = {
   workspaceId: Scalars["ID"]["input"];
 };
 
-export type AddUsersToWorkspaceInput = {
-  users: Array<MemberInput>;
-  workspaceId: Scalars["ID"]["input"];
-};
-
-export type AddUsersToWorkspacePayload = {
-  __typename?: "AddUsersToWorkspacePayload";
+export type AddIntegrationToWorkspacePayload = {
+  __typename?: "AddIntegrationToWorkspacePayload";
   workspace: Workspace;
 };
 
@@ -385,15 +380,6 @@ export type CreateWebhookInput = {
   url: Scalars["URL"]["input"];
 };
 
-export type CreateWorkspaceInput = {
-  name: Scalars["String"]["input"];
-};
-
-export type CreateWorkspacePayload = {
-  __typename?: "CreateWorkspacePayload";
-  workspace: Workspace;
-};
-
 export type DecompressAssetInput = {
   assetId: Scalars["ID"]["input"];
 };
@@ -499,15 +485,6 @@ export type DeleteItemsPayload = {
   itemIds: Array<Scalars["ID"]["output"]>;
 };
 
-export type DeleteMeInput = {
-  userId: Scalars["ID"]["input"];
-};
-
-export type DeleteMePayload = {
-  __typename?: "DeleteMePayload";
-  userId: Scalars["ID"]["output"];
-};
-
 export type DeleteModelInput = {
   modelId: Scalars["ID"]["input"];
 };
@@ -553,15 +530,6 @@ export type DeleteWebhookInput = {
 export type DeleteWebhookPayload = {
   __typename?: "DeleteWebhookPayload";
   webhookId: Scalars["ID"]["output"];
-};
-
-export type DeleteWorkspaceInput = {
-  workspaceId: Scalars["ID"]["input"];
-};
-
-export type DeleteWorkspacePayload = {
-  __typename?: "DeleteWorkspacePayload";
-  workspaceId: Scalars["ID"]["output"];
 };
 
 export enum ExportFormat {
@@ -880,9 +848,7 @@ export type KeyAvailability = {
 
 export type Me = {
   __typename?: "Me";
-  auths: Array<Scalars["String"]["output"]>;
   email: Scalars["String"]["output"];
-  host?: Maybe<Scalars["String"]["output"]>;
   id: Scalars["ID"]["output"];
   integrations: Array<Integration>;
   lang: Scalars["Lang"]["output"];
@@ -892,11 +858,6 @@ export type Me = {
   profilePictureUrl?: Maybe<Scalars["String"]["output"]>;
   theme: Theme;
   workspaces: Array<Workspace>;
-};
-
-export type MemberInput = {
-  role: Role;
-  userId: Scalars["ID"]["input"];
 };
 
 export type Model = Node & {
@@ -969,8 +930,7 @@ export enum MultipleOperator {
 export type Mutation = {
   __typename?: "Mutation";
   addComment?: Maybe<CommentPayload>;
-  addIntegrationToWorkspace?: Maybe<AddUsersToWorkspacePayload>;
-  addUsersToWorkspace?: Maybe<AddUsersToWorkspacePayload>;
+  addIntegrationToWorkspace?: Maybe<AddIntegrationToWorkspacePayload>;
   approveRequest?: Maybe<RequestPayload>;
   cancelJob?: Maybe<Job>;
   createAPIKey?: Maybe<ApiKeyPayload>;
@@ -987,7 +947,6 @@ export type Mutation = {
   createThreadWithComment?: Maybe<CommentPayload>;
   createView?: Maybe<ViewPayload>;
   createWebhook?: Maybe<WebhookPayload>;
-  createWorkspace?: Maybe<CreateWorkspacePayload>;
   decompressAsset?: Maybe<DecompressAssetPayload>;
   deleteAPIKey?: Maybe<DeleteApiKeyPayload>;
   deleteAsset?: Maybe<DeleteAssetPayload>;
@@ -999,13 +958,11 @@ export type Mutation = {
   deleteIntegrations?: Maybe<DeleteIntegrationsPayload>;
   deleteItem?: Maybe<DeleteItemPayload>;
   deleteItems?: Maybe<DeleteItemsPayload>;
-  deleteMe?: Maybe<DeleteMePayload>;
   deleteModel?: Maybe<DeleteModelPayload>;
   deleteProject?: Maybe<DeleteProjectPayload>;
   deleteRequest?: Maybe<DeleteRequestPayload>;
   deleteView?: Maybe<DeleteViewPayload>;
   deleteWebhook?: Maybe<DeleteWebhookPayload>;
-  deleteWorkspace?: Maybe<DeleteWorkspacePayload>;
   exportModel?: Maybe<ExportModelPayload>;
   exportModelSchema?: Maybe<ExportModelSchemaPayload>;
   importItems?: Maybe<ImportItemsPayload>;
@@ -1014,9 +971,6 @@ export type Mutation = {
   regenerateAPIKey?: Maybe<ApiKeyPayload>;
   regenerateIntegrationToken?: Maybe<IntegrationPayload>;
   removeIntegrationFromWorkspace?: Maybe<RemoveIntegrationFromWorkspacePayload>;
-  removeIntegrationsFromWorkspace?: Maybe<RemoveIntegrationsFromWorkspacePayload>;
-  removeMultipleMembersFromWorkspace?: Maybe<RemoveMultipleMembersFromWorkspacePayload>;
-  removeMyAuth?: Maybe<UpdateMePayload>;
   unpublishItem?: Maybe<UnpublishItemPayload>;
   updateAPIKey?: Maybe<ApiKeyPayload>;
   updateAsset?: Maybe<UpdateAssetPayload>;
@@ -1028,16 +982,13 @@ export type Mutation = {
   updateIntegration?: Maybe<IntegrationPayload>;
   updateIntegrationOfWorkspace?: Maybe<UpdateMemberOfWorkspacePayload>;
   updateItem?: Maybe<ItemPayload>;
-  updateMe?: Maybe<UpdateMePayload>;
   updateModel?: Maybe<ModelPayload>;
   updateModelsOrder?: Maybe<ModelsPayload>;
   updateProject?: Maybe<ProjectPayload>;
   updateRequest?: Maybe<RequestPayload>;
-  updateUserOfWorkspace?: Maybe<UpdateMemberOfWorkspacePayload>;
   updateView?: Maybe<ViewPayload>;
   updateViewsOrder?: Maybe<ViewsPayload>;
   updateWebhook?: Maybe<WebhookPayload>;
-  updateWorkspace?: Maybe<UpdateWorkspacePayload>;
   updateWorkspaceSettings?: Maybe<UpdateWorkspaceSettingsPayload>;
 };
 
@@ -1047,10 +998,6 @@ export type MutationAddCommentArgs = {
 
 export type MutationAddIntegrationToWorkspaceArgs = {
   input: AddIntegrationToWorkspaceInput;
-};
-
-export type MutationAddUsersToWorkspaceArgs = {
-  input: AddUsersToWorkspaceInput;
 };
 
 export type MutationApproveRequestArgs = {
@@ -1117,10 +1064,6 @@ export type MutationCreateWebhookArgs = {
   input: CreateWebhookInput;
 };
 
-export type MutationCreateWorkspaceArgs = {
-  input: CreateWorkspaceInput;
-};
-
 export type MutationDecompressAssetArgs = {
   input: DecompressAssetInput;
 };
@@ -1165,10 +1108,6 @@ export type MutationDeleteItemsArgs = {
   input: DeleteItemsInput;
 };
 
-export type MutationDeleteMeArgs = {
-  input: DeleteMeInput;
-};
-
 export type MutationDeleteModelArgs = {
   input: DeleteModelInput;
 };
@@ -1187,10 +1126,6 @@ export type MutationDeleteViewArgs = {
 
 export type MutationDeleteWebhookArgs = {
   input: DeleteWebhookInput;
-};
-
-export type MutationDeleteWorkspaceArgs = {
-  input: DeleteWorkspaceInput;
 };
 
 export type MutationExportModelArgs = {
@@ -1223,18 +1158,6 @@ export type MutationRegenerateIntegrationTokenArgs = {
 
 export type MutationRemoveIntegrationFromWorkspaceArgs = {
   input: RemoveIntegrationFromWorkspaceInput;
-};
-
-export type MutationRemoveIntegrationsFromWorkspaceArgs = {
-  input: RemoveIntegrationsFromWorkspaceInput;
-};
-
-export type MutationRemoveMultipleMembersFromWorkspaceArgs = {
-  input: RemoveMultipleMembersFromWorkspaceInput;
-};
-
-export type MutationRemoveMyAuthArgs = {
-  input: RemoveMyAuthInput;
 };
 
 export type MutationUnpublishItemArgs = {
@@ -1281,10 +1204,6 @@ export type MutationUpdateItemArgs = {
   input: UpdateItemInput;
 };
 
-export type MutationUpdateMeArgs = {
-  input: UpdateMeInput;
-};
-
 export type MutationUpdateModelArgs = {
   input: UpdateModelInput;
 };
@@ -1301,10 +1220,6 @@ export type MutationUpdateRequestArgs = {
   input: UpdateRequestInput;
 };
 
-export type MutationUpdateUserOfWorkspaceArgs = {
-  input: UpdateUserOfWorkspaceInput;
-};
-
 export type MutationUpdateViewArgs = {
   input: UpdateViewInput;
 };
@@ -1315,10 +1230,6 @@ export type MutationUpdateViewsOrderArgs = {
 
 export type MutationUpdateWebhookArgs = {
   input: UpdateWebhookInput;
-};
-
-export type MutationUpdateWorkspaceArgs = {
-  input: UpdateWorkspaceInput;
 };
 
 export type MutationUpdateWorkspaceSettingsArgs = {
@@ -1536,7 +1447,6 @@ export type Query = {
   projects: ProjectConnection;
   requests: RequestConnection;
   searchItem: ItemConnection;
-  userSearch: Array<User>;
   versionsByItem: Array<VersionedItem>;
   view: Array<View>;
 };
@@ -1634,10 +1544,6 @@ export type QuerySearchItemArgs = {
   input: SearchItemInput;
 };
 
-export type QueryUserSearchArgs = {
-  keyword: Scalars["String"]["input"];
-};
-
 export type QueryVersionsByItemArgs = {
   itemId: Scalars["ID"]["input"];
 };
@@ -1663,30 +1569,6 @@ export type RemoveIntegrationFromWorkspaceInput = {
 export type RemoveIntegrationFromWorkspacePayload = {
   __typename?: "RemoveIntegrationFromWorkspacePayload";
   workspace: Workspace;
-};
-
-export type RemoveIntegrationsFromWorkspaceInput = {
-  integrationIds: Array<Scalars["ID"]["input"]>;
-  workspaceId: Scalars["ID"]["input"];
-};
-
-export type RemoveIntegrationsFromWorkspacePayload = {
-  __typename?: "RemoveIntegrationsFromWorkspacePayload";
-  workspace: Workspace;
-};
-
-export type RemoveMultipleMembersFromWorkspaceInput = {
-  userIds: Array<Scalars["ID"]["input"]>;
-  workspaceId: Scalars["ID"]["input"];
-};
-
-export type RemoveMultipleMembersFromWorkspacePayload = {
-  __typename?: "RemoveMultipleMembersFromWorkspacePayload";
-  workspace: Workspace;
-};
-
-export type RemoveMyAuthInput = {
-  auth: Scalars["String"]["input"];
 };
 
 export type Request = Node & {
@@ -2284,20 +2166,6 @@ export type UpdateItemInput = {
   version?: InputMaybe<Scalars["String"]["input"]>;
 };
 
-export type UpdateMeInput = {
-  email?: InputMaybe<Scalars["String"]["input"]>;
-  lang?: InputMaybe<Scalars["Lang"]["input"]>;
-  name?: InputMaybe<Scalars["String"]["input"]>;
-  password?: InputMaybe<Scalars["String"]["input"]>;
-  passwordConfirmation?: InputMaybe<Scalars["String"]["input"]>;
-  theme?: InputMaybe<Theme>;
-};
-
-export type UpdateMePayload = {
-  __typename?: "UpdateMePayload";
-  me: Me;
-};
-
 export type UpdateMemberOfWorkspacePayload = {
   __typename?: "UpdateMemberOfWorkspacePayload";
   workspace: Workspace;
@@ -2354,12 +2222,6 @@ export type UpdateRequestInput = {
   title?: InputMaybe<Scalars["String"]["input"]>;
 };
 
-export type UpdateUserOfWorkspaceInput = {
-  role: Role;
-  userId: Scalars["ID"]["input"];
-  workspaceId: Scalars["ID"]["input"];
-};
-
 export type UpdateViewInput = {
   columns?: InputMaybe<Array<ColumnSelectionInput>>;
   filter?: InputMaybe<ConditionInput>;
@@ -2380,16 +2242,6 @@ export type UpdateWebhookInput = {
   trigger?: InputMaybe<WebhookTriggerInput>;
   url?: InputMaybe<Scalars["URL"]["input"]>;
   webhookId: Scalars["ID"]["input"];
-};
-
-export type UpdateWorkspaceInput = {
-  name: Scalars["String"]["input"];
-  workspaceId: Scalars["ID"]["input"];
-};
-
-export type UpdateWorkspacePayload = {
-  __typename?: "UpdateWorkspacePayload";
-  workspace: Workspace;
 };
 
 export type UpdateWorkspaceSettingsInput = {
@@ -2418,7 +2270,6 @@ export type UrlResourcePropsInput = {
 
 export type User = Node & {
   __typename?: "User";
-  host?: Maybe<Scalars["String"]["output"]>;
   id: Scalars["ID"]["output"];
   name: Scalars["String"]["output"];
 };
@@ -2529,7 +2380,6 @@ export type WorkspaceSettings = Node & {
 
 export type WorkspaceUserMember = {
   __typename?: "WorkspaceUserMember";
-  host?: Maybe<Scalars["String"]["output"]>;
   role: Role;
   user?: Maybe<User>;
   userId: Scalars["ID"]["output"];

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway/gatewaymock"
@@ -116,6 +117,40 @@ func TestCommon_webhook(t *testing.T) {
 		Event:   ev,
 	}.Payload()).Times(1).Return(nil)
 	err = webhook(ctx, db, gw, Event{Workspace: ws.ID()}, ev)
+	assert.NoError(t, err)
+}
+
+// In mock mode the integrations of the fixed user are implicit members of the
+// workspace, so their webhooks are sent without any membership setup.
+func TestCommon_webhook_MockAccounts(t *testing.T) {
+	uID := account.MockUserID
+	a := asset.New().NewID().Thread(asset.NewThreadID().Ref()).NewUUID().
+		Project(project.NewID()).Size(100).CreatedByUser(uID).
+		MustBuild()
+	wh := integration.NewWebhookBuilder().NewID().Name("aaa").
+		Url(lo.Must(url.Parse("https://example.com"))).Active(true).
+		Trigger(integration.WebhookTrigger{event.AssetCreate: true}).MustBuild()
+	i := integration.New().NewID().Developer(uID).Name("xxx").
+		Webhook([]*integration.Webhook{wh}).MustBuild()
+	ev := event.New[any]().NewID().Timestamp(time.Now()).Type(event.AssetCreate).
+		Operator(operator.OperatorFromUser(uID)).Object(a).MustBuild()
+
+	ctx := context.Background()
+	db := memory.New()
+	lo.Must0(db.Integration.Save(ctx, i))
+	mockCtrl := gomock.NewController(t)
+	mRunner := gatewaymock.NewMockTaskRunner(mockCtrl)
+	gw := &gateway.Container{
+		Accounts:   account.NewMock(db.Integration),
+		TaskRunner: mRunner,
+	}
+	mRunner.EXPECT().Run(ctx, task.WebhookPayload{
+		Webhook: wh,
+		Event:   ev,
+	}.Payload()).Times(1).Return(nil)
+
+	err := webhook(ctx, db, gw, Event{Workspace: account.MockWorkspaceID}, ev)
+
 	assert.NoError(t, err)
 }
 
