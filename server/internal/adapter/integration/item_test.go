@@ -136,6 +136,24 @@ func Test_convertFields_ResolvesInputsAgainstTheirSchema(t *testing.T) {
 			},
 		},
 		{
+			name: "group input with a key that exists only outside its group is passed on unconverted to be refused",
+			fields: []integrationapi.Field{
+				{Key: new("address"), Group: ig.Ref(), Value: any("x")},
+				{Key: new("note"), Group: ig.Ref(), Value: any("n")},
+			},
+			want: item.FieldInputList{
+				{Key: id.NewKey("address").Ref(), Group: ig.Ref(), Value: "x"},
+				{Key: id.NewKey("note").Ref(), Group: ig.Ref(), Value: "n"},
+			},
+		},
+		{
+			name: "group input with a key that exists in no schema is dropped",
+			fields: []integrationapi.Field{
+				{Key: new("missing"), Group: ig.Ref(), Value: any("x")},
+			},
+			want: item.FieldInputList{},
+		},
+		{
 			name: "top-level input with the shared key stays a top-level text value",
 			fields: []integrationapi.Field{
 				{Key: new("tags"), Value: any("red")},

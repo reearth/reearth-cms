@@ -11,6 +11,11 @@ import (
 	"github.com/samber/lo"
 )
 
+// maxImportReportKeys caps the number of distinct property keys an import reports. The report is
+// returned in the response and stored on the background job, so a file whose records carry many
+// different keys must not make it grow with the file.
+const maxImportReportKeys = 1000
+
 // importKeyReport collects the property keys found in the records of a JSON or GeoJSON import,
 // so the import result can say which keys were saved to a field and which were not, the same
 // way the CSV column report does for headers.
@@ -18,13 +23,14 @@ type importKeyReport map[string]struct{}
 
 // add records the property keys of one record. For GeoJSON these are the keys of the feature's
 // "properties" object. The reserved "id" key carries the item identifier and is not reported.
+// Once maxImportReportKeys keys are collected, new keys are no longer recorded.
 func (r importKeyReport) add(record map[string]any, isGeoJSON bool) {
 	props := record
 	if isGeoJSON {
 		props, _ = record["properties"].(map[string]any)
 	}
 	for k := range props {
-		if k == "id" {
+		if k == "id" || len(r) >= maxImportReportKeys {
 			continue
 		}
 		r[k] = struct{}{}

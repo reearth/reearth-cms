@@ -85,6 +85,12 @@ func convertFields(fields *[]integrationapi.Field, sp *schema.Package, appendDef
 	for _, field := range *fields {
 		sf := inputSchemaField(sp, field, isMeta, groups)
 		if sf == nil {
+			// A group input naming a field that exists only outside its group is passed on
+			// unconverted, so Item.ApplyInput refuses it with a not-found error instead of the
+			// request succeeding without that value.
+			if field.Group != nil && sp.FieldByIDOrKey(field.Id, id.NewKeyFromPtr(field.Key)) != nil {
+				res = append(res, fromItemFieldInput(field, nil))
+			}
 			continue
 		}
 

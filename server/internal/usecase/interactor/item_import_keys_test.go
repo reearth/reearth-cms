@@ -149,6 +149,27 @@ func TestImportKeyReport(t *testing.T) {
 	}
 }
 
+func TestImportKeyReport_Cap(t *testing.T) {
+	t.Parallel()
+
+	r := importKeyReport{}
+	rec := map[string]any{"name": "a"}
+	for i := range maxImportReportKeys + 10 {
+		rec["k"+strings.Repeat("x", i)] = i
+	}
+	r.add(rec, false)
+	assert.Len(t, r, maxImportReportKeys)
+
+	// Keys already collected stay; new keys are not recorded once the cap is reached.
+	before := len(r)
+	r.add(map[string]any{"another_new_key": 1}, false)
+	assert.Len(t, r, before)
+	assert.NotContains(t, r, "another_new_key")
+
+	s, _ := keyImportTestSchemas()
+	assert.Len(t, r.columns(s), maxImportReportKeys)
+}
+
 func TestItemsParamsFrom_GeoJSONFeatureWithoutProperties(t *testing.T) {
 	t.Parallel()
 
