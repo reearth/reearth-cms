@@ -132,11 +132,6 @@ func TestItemsParamsFrom_GeoFieldResolution(t *testing.T) {
 		return schema.NewGeometryObject(schema.GeometryObjectSupportedTypeList{schema.GeometryObjectSupportedTypePoint}).TypeProperty()
 	}
 
-	// buildPackage returns a package with:
-	//   - top-level: "name" (text), "location" (geometry, only when withTopLevelGeo),
-	//     "grp" (group) and "dup" (text)
-	//   - group schema: "nested_geo" (geometry) and "dup" (geometry)
-	//   - meta schema: "meta_geo" (geometry)
 	buildPackage := func(withTopLevelGeo bool) (*schema.Package, *schema.Field) {
 		ws, pid := id.NewWorkspaceID(), id.NewProjectID()
 		gid := id.NewGroupID()

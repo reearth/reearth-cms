@@ -14,12 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The tests in this file guard every exporter against the bug class from the GeoJSON
-// postmortem (PR #1930): structural decisions must come from the schema (or an explicitly
-// selected field), never from iterating item fields. In particular, an empty top-level value
-// must not be filled from a same-key / same-type field nested in a group, and the result
-// must not depend on the order of the item's fields.
-
 type fieldResolutionFixture struct {
 	sp *schema.Package
 
