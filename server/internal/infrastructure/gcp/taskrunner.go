@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"strconv"
 
 	"cloud.google.com/go/pubsub/v2"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
@@ -265,12 +266,8 @@ func (t *TaskRunner) importItems(_ context.Context, p task.Payload) error {
 		QueueTtl: "86400s", // 1 day
 		Steps: []*cloudbuild.BuildStep{
 			{
-				Name: conf.CmsImage,
-				Env: []string{
-					"REEARTH_CMS_GCS_BUCKETNAME=" + conf.GCSBucket,
-					"REEARTH_CMS_DB_CMS=" + conf.DBName,
-					"REEARTH_CMS_DB_ACCOUNT=" + conf.AccountDBName,
-				},
+				Name:      conf.CmsImage,
+				Env:       importItemsEnv(conf),
 				SecretEnv: stepSecretEnv,
 				Args:      args,
 			},
@@ -315,6 +312,15 @@ func (t *TaskRunner) runPubSub(ctx context.Context, p task.Payload) error {
 	}
 
 	return nil
+}
+
+func importItemsEnv(conf *TaskConfig) []string {
+	return []string{
+		"REEARTH_CMS_GCS_BUCKETNAME=" + conf.GCSBucket,
+		"REEARTH_CMS_DB_CMS=" + conf.DBName,
+		"REEARTH_CMS_DB_ACCOUNT=" + conf.AccountDBName,
+		"REEARTH_CMS_ACCOUNTS_MOCK=" + strconv.FormatBool(conf.AccountsMock),
+	}
 }
 
 func buildOptions(conf *TaskConfig) *cloudbuild.BuildOptions {

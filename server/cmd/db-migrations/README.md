@@ -48,6 +48,53 @@ The dry run logs, per metadata item, each thread with its workspace and comment 
 ./db-migrations --cmd=metadata-item-threads --wet-run # apply
 ```
 
+### geometry-unification
+
+Converts Geometry Object and Geometry Editor fields into Geometry fields:
+
+- Field types become `geometry`, and their supported types are removed (Geometry accepts every geometry type).
+- Item values (every version) and default values stored as GeoJSON strings become GeoJSON objects.
+- Members other than `type`, `coordinates` (`geometries` for a GeometryCollection) and `bbox`, such as `properties` or `id`, are removed, including in the members of a GeometryCollection. Geometry Object values were stored without checking for them, and the Geometry field rejects them.
+- A valid `bbox` is kept; an invalid one is removed.
+- Every Geometry value, including those of existing Geometry fields, is saved with sorted keys, so equal geometries are stored identically and unique fields find them.
+
+Nothing is rejected. The run reports, for the latest item versions and the default values:
+
+- values that do not pass the Geometry validation, including empty geometries and values over the limits of a field (they are converted, and must be fixed before the item can be saved again),
+- values that are not GeoJSON objects (they are removed),
+- the members removed from each value, and invalid bboxes,
+- duplicate values in unique fields (they are kept).
+
+Values are converted in every item version, but these problems are only reported for the latest versions, which are what users see and the APIs return.
+
+The run ends with a summary of the totals, to share without the per-value log: the fields to convert by type, the projects and workspaces they are in, the item values and documents to update, the counts of each problem above (and which members were removed), and the IDs of the affected workspaces.
+
+Workspaces are stored in the account database, so whether the affected workspaces have integrations installed is a separate read-only query there. With the IDs from the summary:
+
+```js
+// mongosh, on the account database (REEARTH_CMS_DB_ACCOUNT, "reearth_account" by default)
+db.workspace.countDocuments({
+  id: { $in: ["<workspace id>", "<workspace id>"] },
+  integrations: { $exists: true, $ne: {} },
+})
+```
+
+For now, only the dry run is allowed: `--wet-run` is refused until the server version that removes the Geometry Object and Geometry Editor fields is ready.
+
+Run it before deploying the server version that removes the Geometry Object and Geometry Editor fields, and again after the deploy to convert anything saved in between (it is safe to run again):
+
+1. dry run, and check the report
+2. wet run
+3. deploy the server and the web app together (the web app must no longer query the removed GraphQL types)
+4. wet run again
+
+```bash
+cd server
+go build ./cmd/db-migrations
+./db-migrations --cmd=geometry-unification            # dry run: report only
+./db-migrations --cmd=geometry-unification --wet-run  # apply
+```
+
 ### project-alias
 
 Sets the alias of every project that has none (empty, `null`, or missing) to `p-{projectId}`, the same alias the server generates when a project is created without one. An empty alias is still covered by the unique `re_alias` index, so a workspace could hold only one project without an alias.

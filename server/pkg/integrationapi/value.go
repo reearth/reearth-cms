@@ -27,6 +27,8 @@ func FromValueType(t *ValueType) value.Type {
 		return value.TypeDateTime
 	case ValueTypeBool:
 		return value.TypeBool
+	case ValueTypeCheckbox:
+		return value.TypeCheckbox
 	case ValueTypeSelect:
 		return value.TypeSelect
 	case ValueTypeInteger:

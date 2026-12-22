@@ -11,17 +11,20 @@ import { AntdToken } from "@reearth-cms/utils/style";
 type Props = {
   inlineCollapsed: boolean;
   isPersonalWorkspace: boolean;
+  hasDashboard: boolean;
   defaultSelectedKey?: string;
   onNavigate: (info: MenuInfo) => void;
 };
 
 type MenuShowType = "personal" | "notPersonal" | "both";
 
-type WorkspaceItemType = ItemType & { show: MenuShowType };
+// dashboard: the item opens a dashboard page, so it is shown only with a dashboard.
+type WorkspaceItemType = ItemType & { show: MenuShowType; dashboard?: boolean };
 
 const WorkspaceMenu: React.FC<Props> = ({
   inlineCollapsed,
   isPersonalWorkspace,
+  hasDashboard,
   defaultSelectedKey,
   onNavigate,
 }) => {
@@ -46,6 +49,7 @@ const WorkspaceMenu: React.FC<Props> = ({
         key: "members",
         icon: <Icon icon="userGroupAdd" />,
         show: "notPersonal" as MenuShowType,
+        dashboard: true,
       },
       {
         label: t("Integrations"),
@@ -70,22 +74,25 @@ const WorkspaceMenu: React.FC<Props> = ({
         key: "workspaceSettings",
         icon: <Icon size={"1em"} icon="workspaceSettings" />,
         show: "notPersonal" as MenuShowType,
+        dashboard: true,
       },
       {
         label: t("Account Settings"),
         key: "account",
         icon: <Icon icon="user" />,
         show: "personal" as MenuShowType,
+        dashboard: true,
       },
     ];
 
     return res.filter(
       item =>
-        (isPersonalWorkspace && item.show === "personal") ||
-        (!isPersonalWorkspace && item.show === "notPersonal") ||
-        item.show === "both",
+        (hasDashboard || !item.dashboard) &&
+        ((isPersonalWorkspace && item.show === "personal") ||
+          (!isPersonalWorkspace && item.show === "notPersonal") ||
+          item.show === "both"),
     );
-  }, [t, isPersonalWorkspace]);
+  }, [t, isPersonalWorkspace, hasDashboard]);
 
   const onClick = useCallback(
     (info: MenuInfo) => {

@@ -28,7 +28,7 @@ RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=cache,target=/app/node_modules/.cache,sharing=locked \
     yarn build
 
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 WORKDIR /usr/share/nginx/html
 
 # Quiet the Nginx startup logs.
@@ -52,7 +52,6 @@ ENV REEARTH_CMS_AUTH0_DOMAIN=
 ENV REEARTH_CMS_COVER_IMAGE_URL=null
 ENV REEARTH_CMS_LOGO_URL=null
 ENV REEARTH_CMS_MULTI_TENANT=null
-ENV REEARTH_CMS_DISABLE_WORKSPACE_UI=null
 ENV REEARTH_CMS_DASHBOARD_BASE_URL=null
 ENV REEARTH_CMS_VISUALIZER_BASE_URL=null
 ENV REEARTH_CMS_FLOW_BASE_URL=null

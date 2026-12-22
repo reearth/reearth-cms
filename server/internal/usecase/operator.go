@@ -123,10 +123,6 @@ func (o *Operator) IsOwningWorkspace(workspace ...id.WorkspaceID) bool {
 	return o.AllOwningWorkspaces().Intersect(workspace).Len() > 0
 }
 
-func (o *Operator) AddNewWorkspace(workspace id.WorkspaceID) {
-	o.AcOperator.OwningWorkspaces = append(o.AcOperator.OwningWorkspaces, workspace)
-}
-
 func (o *Operator) Projects(r workspace.Role) project.IDList {
 	if o == nil {
 		return nil

@@ -1,5 +1,8 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
+import type { Browser, TestInfo } from "@reearth-cms/e2e/fixtures/test";
 import { getId, getMultipleProjects } from "@reearth-cms/e2e/helpers/mock.helper";
+import { ProjectPage } from "@reearth-cms/e2e/pages/project.page";
+import type { WorkspacePage } from "@reearth-cms/e2e/pages/workspace.page";
 
 test.describe.configure({ mode: "default" });
 
@@ -113,110 +116,116 @@ test.describe("Project CRUD and searching has succeeded", () => {
 });
 
 test.describe("Project List", () => {
-  test.skip();
-  const { PROJECT_ID_LIST, FIRST_PAGE_PROJECTS, SECOND_PAGE_PROJECTS, NAME_SEPARATOR } =
+  const { RUN_ID, PAGE_SIZE, PROJECTS, FIRST_PAGE_PROJECTS, SECOND_PAGE_PROJECTS, NAME_SEPARATOR } =
     getMultipleProjects();
+  // Current project names in creation order (one is renamed by the updatedAt test).
+  const projectNames = PROJECTS.map(({ name }) => name);
+  const projectIds: string[] = [];
 
-  test.beforeEach(async ({ projectPage, page }) => {
-    for await (const projectName of PROJECT_ID_LIST) {
-      await projectPage.createProject(projectName);
-      await page.waitForLoadState("networkidle");
+  // Setup and cleanup go through the API: creating 15 projects through the UI before every test
+  // was most of the runtime, and recreating the same names failed because their aliases were
+  // still taken.
+  const withProjectPage = async (
+    browser: Browser,
+    testInfo: TestInfo,
+    fn: (projectPage: ProjectPage) => Promise<void>,
+  ) => {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      storageState: testInfo.project.use.storageState,
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await fn(new ProjectPage(page));
+    } finally {
+      await context.close();
     }
+  };
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    await withProjectPage(browser, testInfo, async projectPage => {
+      const workspaceId = await projectPage.currentWorkspaceId();
+      projectIds.push(...(await projectPage.createProjectsViaApi(workspaceId, PROJECTS)));
+    });
   });
 
-  test("Project list pagination", async ({ workspacePage, page }) => {
+  test.afterAll(async ({ browser }, testInfo) => {
+    if (projectIds.length === 0) return;
+    await withProjectPage(browser, testInfo, projectPage =>
+      projectPage.deleteProjectsViaApi(projectIds),
+    );
+  });
+
+  /** Shows only this run's projects, so other projects in the workspace cannot interfere. */
+  const searchRunProjects = async (workspacePage: WorkspacePage) => {
+    await workspacePage.searchProjectsInput.fill(RUN_ID);
+    await workspacePage.searchButton.click();
+  };
+
+  const expectProjectCards = async (workspacePage: WorkspacePage, names: string[]) => {
+    await expect.poll(() => workspacePage.getVisibleProjects()).toEqual(names);
+  };
+
+  test("Project list pagination", async ({ workspacePage }) => {
+    await searchRunProjects(workspacePage);
+
     await test.step("Check first page", async () => {
       await workspacePage.clickPagination(1);
-      await page.waitForLoadState("networkidle");
-
-      for await (const projectName of FIRST_PAGE_PROJECTS) {
-        const projectCard = workspacePage.projectCardByName(projectName);
-        await expect(projectCard).toBeVisible();
+      for (const projectName of FIRST_PAGE_PROJECTS) {
+        await expect(workspacePage.projectCardByName(projectName)).toBeVisible();
       }
-      await page.waitForLoadState("networkidle");
     });
 
     await test.step("Check second page", async () => {
       await workspacePage.clickPagination(2);
-      await page.waitForLoadState("networkidle");
-
-      for await (const projectName of SECOND_PAGE_PROJECTS) {
-        const projectCard = workspacePage.projectCardByName(projectName);
-        await expect(projectCard).toBeVisible();
+      for (const projectName of SECOND_PAGE_PROJECTS) {
+        await expect(workspacePage.projectCardByName(projectName)).toBeVisible();
       }
-      await page.waitForLoadState("networkidle");
     });
 
     await test.step("Check jump page", async () => {
+      await workspacePage.clickPagination(1);
+      await expect(workspacePage.projectCardByName(FIRST_PAGE_PROJECTS[0])).toBeVisible();
       await workspacePage.jumpToPage(2);
-      await page.waitForLoadState("networkidle");
-
-      for await (const projectName of SECOND_PAGE_PROJECTS) {
-        const projectCard = workspacePage.projectCardByName(projectName);
-        await expect(projectCard).toBeVisible();
+      for (const projectName of SECOND_PAGE_PROJECTS) {
+        await expect(workspacePage.projectCardByName(projectName)).toBeVisible();
       }
-      await page.waitForLoadState("networkidle");
     });
   });
 
   test.describe("Project list sorting", () => {
-    test("Check sort with createdAt (latest to oldest)", async ({ workspacePage, page }) => {
-      await test.step("Sort by ID and verify order", async () => {
-        await workspacePage.selectSortOption("id");
-        const projectNames = await workspacePage.getVisibleProjects();
+    test("Check sort with createdAt (latest to oldest)", async ({ workspacePage }) => {
+      await searchRunProjects(workspacePage);
+      await workspacePage.selectSortOption("id");
+      await expectProjectCards(workspacePage, projectNames.toReversed().slice(0, PAGE_SIZE));
+    });
 
-        const equality = projectNames.every(
-          (project, index) => project === PROJECT_ID_LIST[index - 1],
-        );
-        expect(equality).toBe(true);
-        await page.waitForLoadState("networkidle");
-      });
+    test("Check sort with name (a-z)", async ({ workspacePage }) => {
+      await searchRunProjects(workspacePage);
+      await workspacePage.selectSortOption("name");
+      await expectProjectCards(workspacePage, projectNames.toSorted().slice(0, PAGE_SIZE));
     });
 
     test("Check sort with updatedAt (latest to oldest)", async ({
       workspacePage,
       projectPage,
-      projectSettingsPage,
       page,
     }) => {
-      const firstProjectName = PROJECT_ID_LIST[0];
-      const newFirstProjectName = "new-" + firstProjectName;
+      const newFirstProjectName = "new-" + projectNames[0];
 
-      await test.step("Update the first project with new name for deletion", async () => {
-        PROJECT_ID_LIST[0] = newFirstProjectName;
-        await page.waitForLoadState("networkidle");
-      });
-
-      await test.step("Update the first project", async () => {
-        await workspacePage.searchProjectsInput.fill(firstProjectName);
-        await workspacePage.searchButton.click();
-        await projectPage.gotoProject(firstProjectName);
-        await projectSettingsPage.goToProjectSettings();
-
-        const nameEl = projectSettingsPage.projectName;
-        await nameEl.fill(newFirstProjectName);
-        await projectSettingsPage.saveSettings();
-        await workspacePage.goto("/", { waitUntil: "domcontentloaded" });
-        await page.waitForLoadState("networkidle");
+      await test.step("Rename the oldest project", async () => {
+        await projectPage.renameProjectViaApi(projectIds[0], newFirstProjectName);
+        projectNames[0] = newFirstProjectName;
+        await page.reload({ waitUntil: "domcontentloaded" });
       });
 
       await test.step("Sort by updatedAt and verify updated project appears first", async () => {
+        await searchRunProjects(workspacePage);
         await workspacePage.selectSortOption("updatedat");
-
-        const projectCard = workspacePage.projectCardByName(newFirstProjectName);
-        await expect(projectCard).toBeVisible();
-        await page.waitForLoadState("networkidle");
-      });
-    });
-
-    test("Check sort with name (a-z)", async ({ workspacePage, page }) => {
-      await test.step("Sort by name and verify alphabetical order", async () => {
-        await workspacePage.selectSortOption("name");
-        const projectNames = await workspacePage.getVisibleProjects();
-
-        const equality = projectNames.every((project, index) => project === PROJECT_ID_LIST[index]);
-        expect(equality).toBe(true);
-        await page.waitForLoadState("networkidle");
+        await expect.poll(async () => (await workspacePage.getVisibleProjects())[0]).toBe(
+          newFirstProjectName,
+        );
       });
     });
   });
@@ -224,7 +233,6 @@ test.describe("Project List", () => {
   test("Check reset state: search input, sort select, pagination", async ({
     projectPage,
     workspacePage,
-    page,
   }) => {
     const preCondition = async () => {
       await workspacePage.clickPagination(2);
@@ -245,17 +253,15 @@ test.describe("Project List", () => {
       await preCondition();
       await workspacePage.selectSortOption("id");
       await checkStatus();
-      await page.waitForLoadState("networkidle");
     });
 
     await test.step("Reset after search project", async () => {
       await preCondition();
-      await workspacePage.searchProjectsInput.fill(PROJECT_ID_LIST[0]);
+      await workspacePage.searchProjectsInput.fill(projectNames[0]);
       await workspacePage.searchButton.click();
 
       await checkStatus(true);
       await workspacePage.clearSearchButton.click();
-      await page.waitForLoadState("networkidle");
     });
 
     await test.step("Reset after cancel search", async () => {
@@ -267,36 +273,18 @@ test.describe("Project List", () => {
       await workspacePage.clearSearchButton.click();
 
       await checkStatus(true);
-      await page.waitForLoadState("networkidle");
     });
 
     await test.step("Reset after create project", async () => {
-      const projectName = getId();
+      const projectName = `reset-${getId()}`;
       await projectPage.createProject(projectName);
 
       await checkStatus(true);
 
+      // Cleaned up with the other projects in afterAll.
       await projectPage.gotoProject(projectName);
-      await projectPage.deleteProject();
-      await page.waitForLoadState("networkidle");
+      const projectId = projectPage.currentProjectId();
+      if (projectId) projectIds.push(projectId);
     });
-  });
-
-  test.afterEach(async ({ workspacePage, projectPage, page }) => {
-    for await (const projectName of PROJECT_ID_LIST) {
-      await workspacePage.goto("/", { waitUntil: "domcontentloaded" });
-      await page.waitForLoadState("networkidle");
-      await workspacePage.searchProjectsInput.fill(projectName);
-      await workspacePage.searchButton.click();
-      await page.waitForLoadState("networkidle");
-      const projectCard = workspacePage.projectCardByName(projectName);
-      const isVisible = await projectCard.isVisible().catch(() => false);
-      if (isVisible) {
-        await projectPage.gotoProject(projectName);
-        await page.waitForLoadState("networkidle");
-        await projectPage.deleteProject();
-        await page.waitForLoadState("networkidle");
-      }
-    }
   });
 });
