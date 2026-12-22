@@ -10,10 +10,11 @@ import { ContentPage } from "../pages/content.page";
 import { FieldEditorPage } from "../pages/field-editor.page";
 import { GeometryEditorPage } from "../pages/geometry-editor.page";
 import { IntegrationsPage } from "../pages/integrations.page";
+import { LicensePage } from "../pages/license.page";
 import { LoginPage } from "../pages/login.page";
-import { MemberPage } from "../pages/member.page";
 import { ProjectSettingsPage } from "../pages/project-settings.page";
 import { ProjectPage } from "../pages/project.page";
+import { ReadmePage } from "../pages/readme.page";
 import { RequestPage } from "../pages/request.page";
 import { SchemaPage } from "../pages/schema.page";
 import { SettingsPage } from "../pages/settings.page";
@@ -21,13 +22,14 @@ import { WorkspacePage } from "../pages/workspace.page";
 
 export type PageObjects = {
   assetsPage: AssetsPage;
+  licensePage: LicensePage;
   loginPage: LoginPage;
   contentPage: ContentPage;
   fieldEditorPage: FieldEditorPage;
   geometryEditorPage: GeometryEditorPage;
   integrationsPage: IntegrationsPage;
-  memberPage: MemberPage;
   projectPage: ProjectPage;
+  readmePage: ReadmePage;
   requestPage: RequestPage;
   schemaPage: SchemaPage;
   settingsPage: SettingsPage;
@@ -99,6 +101,10 @@ export const test = base.extend<Fixtures>({
     await use(new AssetsPage(page));
   },
 
+  licensePage: async ({ page }, use) => {
+    await use(new LicensePage(page));
+  },
+
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },
@@ -115,16 +121,16 @@ export const test = base.extend<Fixtures>({
     await use(new GeometryEditorPage(page));
   },
 
-  memberPage: async ({ page }, use) => {
-    await use(new MemberPage(page));
-  },
-
   projectPage: async ({ page }, use) => {
     await use(new ProjectPage(page));
   },
 
   projectSettingsPage: async ({ page }, use) => {
     await use(new ProjectSettingsPage(page));
+  },
+
+  readmePage: async ({ page }, use) => {
+    await use(new ReadmePage(page));
   },
 
   requestPage: async ({ page }, use) => {
@@ -151,8 +157,10 @@ export const test = base.extend<Fixtures>({
 export {
   chromium,
   expect,
+  type Browser,
   type Page,
   type Locator,
+  type TestInfo,
   type Request,
   type Response,
 } from "@playwright/test";

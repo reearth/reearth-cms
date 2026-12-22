@@ -448,3 +448,8 @@ func countGeometryPositions(g map[string]any) int {
 	}
 	return 0
 }
+
+// ValidateGeometryBBox validates a bbox the way the Geometry field does: its shape and its ranges (RFC 7946 §5).
+func ValidateGeometryBBox(raw any) error {
+	return validateBBox(raw)
+}

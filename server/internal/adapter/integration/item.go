@@ -18,6 +18,8 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/id"
 	"github.com/reearth/reearth-cms/server/pkg/integrationapi"
 	"github.com/reearth/reearth-cms/server/pkg/item"
+	"github.com/reearth/reearth-cms/server/pkg/version"
+	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/rerror"
 	"github.com/reearth/reearthx/util"
 	"github.com/samber/lo"
@@ -77,6 +79,9 @@ func (s *Server) ItemFilter(ctx context.Context, request ItemFilterRequestObject
 	})
 	if err != nil {
 		return ItemFilter400Response{}, err
+	}
+	if err := fillItemStatus(ctx, res); err != nil {
+		return ItemFilter500Response{}, err
 	}
 	return ItemFilter200JSONResponse{
 		Items:      &res,
@@ -148,6 +153,9 @@ func (s *Server) ItemFilterPost(ctx context.Context, request ItemFilterPostReque
 	})
 	if err != nil {
 		return ItemFilterPost400Response{}, err
+	}
+	if err := fillItemStatus(ctx, res); err != nil {
+		return ItemFilterPost500Response{}, err
 	}
 	return ItemFilterPost200JSONResponse{
 		Items:      &res,
@@ -279,6 +287,17 @@ func (s *Server) ItemUpdate(ctx context.Context, request ItemUpdateRequestObject
 		return ItemUpdate404Response{}, rerror.ErrNotFound
 	}
 
+	// Optimistic concurrency control: the version is checked here, before the
+	// metadata item is written, so that a stale request changes nothing. It is
+	// checked again inside the transaction that updates the item itself.
+	var expectedVersion *version.Version
+	if v := request.Body.Version; v != nil {
+		expectedVersion = version.Version(*v).Ref()
+		if i.Version() != *expectedVersion {
+			return itemUpdateConflict(), nil
+		}
+	}
+
 	sp, err := uc.Schema.FindByModel(ctx, i.Value().Model(), op)
 	if err != nil {
 		return nil, err
@@ -326,11 +345,18 @@ func (s *Server) ItemUpdate(ctx context.Context, request ItemUpdateRequestObject
 			ItemID:     request.ItemId,
 			Fields:     convertFields(request.Body.Fields, sp, false, false),
 			MetadataID: metaItemID,
+			// Creating or updating the metadata item above saves only the
+			// metadata item, so the item is still at the version the client
+			// read unless someone else has changed it in the meantime.
+			Version: expectedVersion,
 		}
 		i, err = uc.Item.Update(ctx, input, op)
 		if err != nil {
 			if errors.Is(err, rerror.ErrNotFound) {
 				return ItemUpdate404Response{}, err
+			}
+			if errors.Is(err, interfaces.ErrItemConflicted) {
+				return itemUpdateConflict(), nil
 			}
 			return nil, err
 		}
@@ -342,7 +368,17 @@ func (s *Server) ItemUpdate(ctx context.Context, request ItemUpdateRequestObject
 	}
 	ac := assetContext(ctx, assets, request.Body.Asset)
 
-	return ItemUpdate200JSONResponse(integrationapi.NewVersionedItem(i, sp.Schema(), ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), sp.MetaSchema(), metaItem, sp.GroupSchemas())), nil
+	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, sp.Schema(), ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), sp.MetaSchema(), metaItem, sp.GroupSchemas())}
+	fillItemStatusAfterWrite(ctx, res)
+	return ItemUpdate200JSONResponse(res[0]), nil
+}
+
+// itemUpdateConflict is the 409 response of ItemUpdate. Its body has the same
+// shape as the errors written by the HTTP error handler: {"error": message}.
+func itemUpdateConflict() ItemUpdate409JSONResponse {
+	return ItemUpdate409JSONResponse{ConflictErrorJSONResponse{
+		Error: interfaces.ErrItemConflicted.Error(),
+	}}
 }
 
 func (s *Server) ItemDelete(ctx context.Context, request ItemDeleteRequestObject) (ItemDeleteResponseObject, error) {
@@ -437,7 +473,11 @@ func (s *Server) ItemGet(ctx context.Context, request ItemGetRequestObject) (Ite
 		schm = sp.MetaSchema()
 	}
 
-	return ItemGet200JSONResponse(integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())), nil
+	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())}
+	if err := fillItemStatus(ctx, res); err != nil {
+		return ItemGet500Response{}, err
+	}
+	return ItemGet200JSONResponse(res[0]), nil
 }
 
 func (s *Server) ItemPublish(ctx context.Context, request ItemPublishRequestObject) (ItemPublishResponseObject, error) {
@@ -505,7 +545,9 @@ func (s *Server) ItemPublish(ctx context.Context, request ItemPublishRequestObje
 		schm = sp.MetaSchema()
 	}
 
-	return ItemPublish200JSONResponse(integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())), nil
+	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())}
+	fillItemStatusAfterWrite(ctx, res)
+	return ItemPublish200JSONResponse(res[0]), nil
 }
 
 func (s *Server) ItemUnpublish(ctx context.Context, request ItemUnpublishRequestObject) (ItemUnpublishResponseObject, error) {
@@ -573,7 +615,9 @@ func (s *Server) ItemUnpublish(ctx context.Context, request ItemUnpublishRequest
 		schm = sp.MetaSchema()
 	}
 
-	return ItemUnpublish200JSONResponse(integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())), nil
+	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, schm, ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), ms, mi, sp.GroupSchemas())}
+	fillItemStatusAfterWrite(ctx, res)
+	return ItemUnpublish200JSONResponse(res[0]), nil
 }
 
 func createItem(ctx context.Context, uc *interfaces.Container, m *model.Model, fields, metaFields *[]integrationapi.Field, op *usecase.Operator) (*integrationapi.VersionedItem, error) {
@@ -617,7 +661,9 @@ func createItem(ctx context.Context, uc *interfaces.Container, m *model.Model, f
 	}
 	ac := assetContext(ctx, assets, lo.ToPtr(integrationapi.All))
 
-	return new(integrationapi.NewVersionedItem(i, sp.Schema(), ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), sp.MetaSchema(), metaItem, sp.GroupSchemas())), nil
+	res := integrationapi.VersionedItems{integrationapi.NewVersionedItem(i, sp.Schema(), ac, getReferencedItems(ctx, i.Value().RefItemsIDs(*sp), sp, ac), sp.MetaSchema(), metaItem, sp.GroupSchemas())}
+	fillItemStatusAfterWrite(ctx, res)
+	return &res[0], nil
 }
 
 func assetContext(ctx context.Context, m asset.Map, asset *integrationapi.AssetEmbedding) *integrationapi.AssetContext {
@@ -643,7 +689,7 @@ func getAssetsFromItems(ctx context.Context, items item.VersionedList, ap *integ
 	return res.Map(), err
 }
 
-func getReferencedItems(ctx context.Context, refItemIDs item.IDList, sp *schema.Package, ac *integrationapi.AssetContext) *[]integrationapi.VersionedItem {
+func getReferencedItems(ctx context.Context, refItemIDs item.IDList, sp *schema.Package, ac *integrationapi.AssetContext) *integrationapi.VersionedItems {
 	op := adapter.Operator(ctx)
 	uc := adapter.Usecases(ctx)
 
@@ -667,6 +713,46 @@ func getReferencedItems(ctx context.Context, refItemIDs item.IDList, sp *schema.
 	})
 
 	return &items
+}
+
+// fillItemStatusAfterWrite is fillItemStatus for responses to a committed write.
+// The write has already happened, so a failed lookup leaves Status unset and is
+// only logged: an error response would make clients retry a create, or believe
+// a publish or unpublish did not happen.
+func fillItemStatusAfterWrite(ctx context.Context, items integrationapi.VersionedItems) {
+	if err := fillItemStatus(ctx, items); err != nil {
+		log.Warnfc(ctx, "integration: failed to look up item status after write: %v", err)
+	}
+}
+
+// fillItemStatus sets Status on the given items and their referenced items
+// with a single status lookup.
+func fillItemStatus(ctx context.Context, items integrationapi.VersionedItems) error {
+	var ids id.ItemIDList
+	for _, i := range items {
+		ids = append(ids, lo.FromPtr(i.Id))
+		for _, r := range lo.FromPtr(i.ReferencedItems) {
+			ids = append(ids, lo.FromPtr(r.Id))
+		}
+	}
+	ids = lo.Uniq(ids)
+	if len(ids) == 0 {
+		return nil
+	}
+
+	statuses, err := adapter.Usecases(ctx).Item.ItemStatus(ctx, ids, adapter.Operator(ctx))
+	if err != nil {
+		return err
+	}
+
+	for k := range items {
+		items[k].Status = integrationapi.ToItemStatus(statuses[lo.FromPtr(items[k].Id)])
+		for r := range lo.FromPtr(items[k].ReferencedItems) {
+			ri := &(*items[k].ReferencedItems)[r]
+			ri.Status = integrationapi.ToItemStatus(statuses[lo.FromPtr(ri.Id)])
+		}
+	}
+	return nil
 }
 
 func getMetaSchemasAndItems(ctx context.Context, itemList item.VersionedList) (schema.List, item.VersionedList) {

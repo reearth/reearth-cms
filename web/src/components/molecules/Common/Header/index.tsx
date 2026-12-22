@@ -10,7 +10,8 @@ import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import type { Project, Workspace } from "@reearth-cms/components/molecules/Workspace/types";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { useT } from "@reearth-cms/i18n";
-import { parseConfigBoolean } from "@reearth-cms/utils/format";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
+import { Constant } from "@reearth-cms/utils/constant";
 import { AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
@@ -23,7 +24,7 @@ type Props = {
   currentWorkspace?: Workspace;
   workspaces?: Workspace[];
   currentProject?: Project;
-  onWorkspaceModalOpen: () => void;
+  hasDashboard: boolean;
   onNavigateToSettings: () => void;
   onWorkspaceNavigation: (id: string) => void;
   onHomeNavigation: () => void;
@@ -37,7 +38,7 @@ const HeaderMolecule: React.FC<Props> = ({
   currentWorkspace,
   workspaces,
   currentProject,
-  onWorkspaceModalOpen,
+  hasDashboard,
   onNavigateToSettings,
   onWorkspaceNavigation,
   onHomeNavigation,
@@ -50,9 +51,10 @@ const HeaderMolecule: React.FC<Props> = ({
     [currentWorkspace?.id, personalWorkspace?.id],
   );
 
-  const disableWorkspaceUi = parseConfigBoolean(window.REEARTH_CONFIG?.disableWorkspaceUi);
-  const WorkspacesItems: MenuProps["items"] = useMemo(() => {
-    const res: MenuProps["items"] = [
+  const cookiePolicyUrl = window.REEARTH_CONFIG?.cookiePolicyUrl;
+
+  const WorkspacesItems: MenuProps["items"] = useMemo(
+    () => [
       {
         label: t("Personal Account"),
         key: "personal-account",
@@ -98,33 +100,41 @@ const HeaderMolecule: React.FC<Props> = ({
             onClick: () => onWorkspaceNavigation(workspace.id),
           })),
       },
-    ];
-    if (!disableWorkspaceUi) {
-      res.push({
-        label: t("Create Workspace"),
-        key: "new-workspace",
-        icon: <Icon icon="userGroupAdd" />,
-        onClick: onWorkspaceModalOpen,
-      });
-    }
-    return res;
-  }, [
-    t,
-    workspaces,
-    profilePictureUrl,
-    disableWorkspaceUi,
-    personalWorkspace?.id,
-    onWorkspaceNavigation,
-    onWorkspaceModalOpen,
-  ]);
+    ],
+    [t, workspaces, profilePictureUrl, personalWorkspace?.id, onWorkspaceNavigation],
+  );
 
   const AccountItems: MenuProps["items"] = useMemo(
     () => [
+      // Account settings live in the dashboard.
+      ...(hasDashboard
+        ? [
+            {
+              label: t("Account Settings"),
+              key: "account-settings",
+              icon: <Icon icon="user" />,
+              onClick: onNavigateToSettings,
+            },
+          ]
+        : []),
       {
-        label: t("Account Settings"),
-        key: "account-settings",
-        icon: <Icon icon="user" />,
-        onClick: onNavigateToSettings,
+        label: t("Share feedback"),
+        key: "share-feedback",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__ShareFeedback,
+        icon: <Icon icon="feedback" />,
+        extra: <Icon icon="arrowUpRight" />,
+        onClick: () => window.open(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer"),
+      },
+      {
+        label: t("Cookie Policy"),
+        key: "cookie-policy",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__CookiePolicy,
+        icon: <Icon icon="fileText" />,
+        extra: <Icon icon="arrowUpRight" />,
+        disabled: !cookiePolicyUrl,
+        onClick: () => {
+          if (cookiePolicyUrl) window.open(cookiePolicyUrl, "_blank", "noopener,noreferrer");
+        },
       },
       {
         label: t("Logout"),
@@ -133,7 +143,7 @@ const HeaderMolecule: React.FC<Props> = ({
         onClick: logout,
       },
     ],
-    [t, onNavigateToSettings, logout],
+    [t, hasDashboard, cookiePolicyUrl, onNavigateToSettings, logout],
   );
 
   return (

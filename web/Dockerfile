@@ -1,4 +1,4 @@
-FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS builder
+FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS builder
 WORKDIR /app
 
 ARG NODE_OPTIONS="--max-old-space-size=4096"
@@ -28,7 +28,7 @@ RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=cache,target=/app/node_modules/.cache,sharing=locked \
     yarn build
 
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 WORKDIR /usr/share/nginx/html
 
 # Quiet the Nginx startup logs.
@@ -52,9 +52,10 @@ ENV REEARTH_CMS_AUTH0_DOMAIN=
 ENV REEARTH_CMS_COVER_IMAGE_URL=null
 ENV REEARTH_CMS_LOGO_URL=null
 ENV REEARTH_CMS_MULTI_TENANT=null
-ENV REEARTH_CMS_DISABLE_WORKSPACE_UI=null
 ENV REEARTH_CMS_DASHBOARD_BASE_URL=null
 ENV REEARTH_CMS_VISUALIZER_BASE_URL=null
+ENV REEARTH_CMS_FLOW_BASE_URL=null
+ENV REEARTH_CMS_COOKIE_POLICY_URL=null
 ENV REEARTH_CMS_TILES_URL=null
 ENV REEARTH_CMS_TERRAIN_URL=null
 ENV REEARTH_CMS_TILES_TOKEN=null

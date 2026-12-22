@@ -89,6 +89,12 @@ const StyledDropdownMenu = styled.div`
     background-color: ${CustomColor.HEADER_BG};
   }
 
+  // antd renders the extra slot inline, so an icon there sits on the 12px text baseline instead of the row's center
+  .ant-dropdown-menu-item-extra {
+    display: flex;
+    align-items: center;
+  }
+
   svg {
     width: 16px;
     height: 16px;

@@ -14,7 +14,6 @@ func ToUser(u *user.User) *User {
 	return &User{
 		ID:   IDFrom(u.ID()),
 		Name: u.Name(),
-		Host: lo.EmptyableToPtr(u.Host()),
 	}
 }
 
@@ -28,27 +27,10 @@ func ToMe(u *user.User) *Me {
 		Name:              u.Name(),
 		Email:             u.Email(),
 		Lang:              u.Lang(),
-		Host:              lo.EmptyableToPtr(u.Host()),
 		Theme:             Theme(u.Theme()),
 		MyWorkspaceID:     IDFrom(u.Workspace()),
-		Auths:             u.Auths(),
 		ProfilePictureURL: new(u.PhotoURL()),
 	}
-}
-
-func ToTheme(t *Theme) *user.Theme {
-	if t == nil {
-		return nil
-	}
-
-	th := user.ThemeDefault
-	switch *t {
-	case ThemeDark:
-		th = user.ThemeDark
-	case ThemeLight:
-		th = user.ThemeLight
-	}
-	return &th
 }
 
 func ToWorkspace(t *workspace.Workspace) *Workspace {
@@ -63,7 +45,6 @@ func ToWorkspace(t *workspace.Workspace) *Workspace {
 		members = append(members, &WorkspaceUserMember{
 			UserID: IDFrom(u),
 			Role:   ToRole(m.Role),
-			Host:   lo.EmptyableToPtr(m.Host),
 		})
 	}
 	for i, m := range integrationsMap {

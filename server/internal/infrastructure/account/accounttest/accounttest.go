@@ -11,7 +11,6 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/workspace"
 	"github.com/reearth/reearthx/account/accountinfrastructure/accountmemory"
 	"github.com/reearth/reearthx/account/accountinfrastructure/accountmongo"
-	"github.com/reearth/reearthx/account/accountusecase/accountgateway"
 	"github.com/reearth/reearthx/account/accountusecase/accountrepo"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -23,22 +22,22 @@ type Store struct {
 }
 
 // NewMemory returns a Store with an empty in-memory database.
-func NewMemory(config account.ReearthxConfig) *Store {
-	return newStore(accountmemory.New(), config)
+func NewMemory() *Store {
+	return newStore(accountmemory.New())
 }
 
 // NewMongo returns a Store on the given MongoDB database.
-func NewMongo(ctx context.Context, client *mongo.Client, database string, config account.ReearthxConfig) (*Store, error) {
+func NewMongo(ctx context.Context, client *mongo.Client, database string) (*Store, error) {
 	repos, err := accountmongo.New(ctx, client, database, false, false, nil)
 	if err != nil {
 		return nil, err
 	}
-	return newStore(repos, config), nil
+	return newStore(repos), nil
 }
 
-func newStore(repos *accountrepo.Container, config account.ReearthxConfig) *Store {
+func newStore(repos *accountrepo.Container) *Store {
 	return &Store{
-		Account: account.NewReearthx(repos, &accountgateway.Container{Mailer: config.Mailer}, config),
+		Account: account.NewReearthx(repos),
 		repos:   repos,
 	}
 }

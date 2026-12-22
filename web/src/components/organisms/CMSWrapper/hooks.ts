@@ -1,9 +1,8 @@
-import { useMutation, useQuery } from "@apollo/client/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@apollo/client/react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 
 import type { MenuInfo } from "@reearth-cms/components/atoms/Menu";
-import Notification from "@reearth-cms/components/atoms/Notification";
 import type { UserMember } from "@reearth-cms/components/molecules/Workspace/types";
 import { fromGraphQLProject } from "@reearth-cms/components/organisms/DataConverters/project";
 import {
@@ -17,8 +16,6 @@ import type {
 } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { GetProjectDocument } from "@reearth-cms/gql/__generated__/project.generated";
 import { GetMeDocument } from "@reearth-cms/gql/__generated__/user.generated";
-import { CreateWorkspaceDocument } from "@reearth-cms/gql/__generated__/workspace.generated";
-import { useT } from "@reearth-cms/i18n";
 import {
   useWorkspace,
   useProject,
@@ -32,7 +29,6 @@ import { joinPaths, splitPathname } from "@reearth-cms/utils/path";
 import { userRightsGet } from "./utils";
 
 export default () => {
-  const t = useT();
   const { projectId, workspaceId } = useParams();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -44,10 +40,9 @@ export default () => {
   const [, setCurrentWorkspaceId] = useWorkspaceId();
   const [currentProject, setCurrentProject] = useProject();
   const [, setUserRights] = useUserRights();
-  const [workspaceModalShown, setWorkspaceModalShown] = useState(false);
   const [collapsedMainMenu, setCollapsedMainMenu] = useCollapsedMainMenu();
 
-  const { data, refetch } = useQuery(GetMeDocument);
+  const { data } = useQuery(GetMeDocument);
 
   const [, secondaryRoute, subRoute] = useMemo(() => splitPathname(pathname), [pathname]);
 
@@ -122,37 +117,20 @@ export default () => {
     }
   }, [currentUserId, currentWorkspace, data?.me?.id, setUserRights]);
 
-  const [createWorkspaceMutation] = useMutation(CreateWorkspaceDocument);
-  const handleWorkspaceCreate = useCallback(
-    async (data: { name: string }) => {
-      const results = await createWorkspaceMutation({
-        variables: { name: data.name },
-      });
-      if (results.data?.createWorkspace) {
-        Notification.success({ message: t("Successfully created workspace!") });
-        setCurrentWorkspace(
-          fromGraphQLWorkspace(results.data.createWorkspace.workspace as GQLWorkspace),
-        );
-        navigate(`/workspace/${results.data.createWorkspace.workspace.id}`);
-      }
-      refetch();
+  // Account and workspace management lives in the dashboard: without one, CMS
+  // has no such pages.
+  const openInDashboard = useCallback(
+    (...paths: string[]) => {
+      if (!dashboardBaseUrl) return;
+      window.open(joinPaths(dashboardBaseUrl, ...paths), "_blank", "noopener,noreferrer");
     },
-    [createWorkspaceMutation, setCurrentWorkspace, refetch, navigate, t],
+    [dashboardBaseUrl],
   );
 
-  const handleWorkspaceModalClose = useCallback(() => {
-    setWorkspaceModalShown(false);
-  }, []);
-
-  const handleWorkspaceModalOpen = useCallback(() => setWorkspaceModalShown(true), []);
-
-  const handleNavigateToSettings = useCallback(() => {
-    if (dashboardBaseUrl) {
-      window.open(joinPaths(dashboardBaseUrl, "settings/profile"), "_blank", "noopener,noreferrer");
-    } else {
-      navigate(`/workspace/${personalWorkspace?.id}/account`);
-    }
-  }, [dashboardBaseUrl, navigate, personalWorkspace?.id]);
+  const handleNavigateToSettings = useCallback(
+    () => openInDashboard("settings/profile"),
+    [openInDashboard],
+  );
 
   const { data: projectData } = useQuery(GetProjectDocument, {
     variables: { projectId: projectId ?? "" },
@@ -187,29 +165,17 @@ export default () => {
     (info: MenuInfo) => {
       if (info.key === "home") {
         navigate(`/workspace/${workspaceId}`);
-      } else if (info.key === "members" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "members"),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (info.key === "workspaceSettings" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, currentWorkspace?.alias ?? "", "settings/general"),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (info.key === "account" && dashboardBaseUrl) {
-        window.open(
-          joinPaths(dashboardBaseUrl, "settings/profile"),
-          "_blank",
-          "noopener,noreferrer",
-        );
+      } else if (info.key === "members") {
+        openInDashboard(currentWorkspace?.alias ?? "", "members");
+      } else if (info.key === "workspaceSettings") {
+        openInDashboard(currentWorkspace?.alias ?? "", "settings/general");
+      } else if (info.key === "account") {
+        openInDashboard("settings/profile");
       } else {
         navigate(`/workspace/${workspaceId}/${info.key}`);
       }
     },
-    [currentWorkspace?.alias, dashboardBaseUrl, navigate, workspaceId],
+    [currentWorkspace?.alias, navigate, openInDashboard, workspaceId],
   );
 
   const handleWorkspaceNavigation = useCallback(
@@ -229,7 +195,6 @@ export default () => {
     personalWorkspace,
     workspaces,
     currentWorkspace,
-    workspaceModalShown,
     currentProject,
     selectedKey: subRoute,
     secondaryRoute,
@@ -237,12 +202,10 @@ export default () => {
     handleCollapse,
     handleProjectMenuNavigate,
     handleWorkspaceMenuNavigate,
-    handleWorkspaceModalClose,
-    handleWorkspaceModalOpen,
-    handleWorkspaceCreate,
     handleNavigateToSettings,
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,
+    hasDashboard: !!dashboardBaseUrl,
   };
 };

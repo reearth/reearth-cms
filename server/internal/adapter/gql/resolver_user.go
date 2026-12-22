@@ -9,8 +9,6 @@ import (
 	"context"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
-	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
-	"github.com/reearth/reearth-cms/server/pkg/id"
 )
 
 // Workspaces is the resolver for the workspaces field.
@@ -28,48 +26,6 @@ func (r *meResolver) Integrations(ctx context.Context, obj *gqlmodel.Me) ([]*gql
 	return loaders(ctx).Integration.FindByMe(ctx)
 }
 
-// UpdateMe is the resolver for the updateMe field.
-func (r *mutationResolver) UpdateMe(ctx context.Context, input gqlmodel.UpdateMeInput) (*gqlmodel.UpdateMePayload, error) {
-	theme := gqlmodel.ToTheme(input.Theme)
-	res, err := usecases(ctx).User.UpdateMe(ctx, interfaces.UpdateMeParam{
-		Name:                 input.Name,
-		Email:                input.Email,
-		Lang:                 input.Lang,
-		Theme:                theme,
-		Password:             input.Password,
-		PasswordConfirmation: input.PasswordConfirmation,
-	}, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.UpdateMePayload{Me: gqlmodel.ToMe(res)}, nil
-}
-
-// RemoveMyAuth is the resolver for the removeMyAuth field.
-func (r *mutationResolver) RemoveMyAuth(ctx context.Context, input gqlmodel.RemoveMyAuthInput) (*gqlmodel.UpdateMePayload, error) {
-	res, err := usecases(ctx).User.RemoveMyAuth(ctx, input.Auth, getOperator(ctx))
-	if err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.UpdateMePayload{Me: gqlmodel.ToMe(res)}, nil
-}
-
-// DeleteMe is the resolver for the deleteMe field.
-func (r *mutationResolver) DeleteMe(ctx context.Context, input gqlmodel.DeleteMeInput) (*gqlmodel.DeleteMePayload, error) {
-	uid, err := gqlmodel.ToID[id.User](input.UserID)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := usecases(ctx).User.DeleteMe(ctx, uid, getOperator(ctx)); err != nil {
-		return nil, err
-	}
-
-	return &gqlmodel.DeleteMePayload{UserID: input.UserID}, nil
-}
-
 // Me is the resolver for the me field.
 func (r *queryResolver) Me(ctx context.Context) (*gqlmodel.Me, error) {
 	usr, err := usecases(ctx).User.FindMe(ctx)
@@ -77,11 +33,6 @@ func (r *queryResolver) Me(ctx context.Context) (*gqlmodel.Me, error) {
 		return nil, err
 	}
 	return gqlmodel.ToMe(usr), nil
-}
-
-// UserSearch is the resolver for the userSearch field.
-func (r *queryResolver) UserSearch(ctx context.Context, keyword string) ([]*gqlmodel.User, error) {
-	return loaders(ctx).User.Search(ctx, keyword)
 }
 
 // Me returns MeResolver implementation.

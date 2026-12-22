@@ -60,10 +60,6 @@ func TestOperator_Workspaces(t *testing.T) {
 	assert.False(t, op.IsOwningWorkspace(w3))
 	assert.True(t, op.IsOwningWorkspace(w4))
 	assert.False(t, op.IsOwningWorkspace(id.NewWorkspaceID()))
-
-	w5 := id.NewWorkspaceID()
-	op.AddNewWorkspace(w5)
-	assert.Equal(t, id.WorkspaceIDList{w4, w5}, op.AcOperator.OwningWorkspaces)
 }
 
 func TestOperator_Projects(t *testing.T) {

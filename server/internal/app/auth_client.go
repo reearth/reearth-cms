@@ -51,7 +51,9 @@ func attachUserOperator(ctx context.Context, req *http.Request, appCtx *Applicat
 	if ai := adapter.GetAuthInfo(ctx); ai != nil {
 		var err error
 		u, err = appCtx.Gateways.Accounts.FindUserBySub(ctx, ai.Sub)
-		if err != nil {
+		// A valid token whose sub has no account yet belongs to a user who has
+		// not signed up: the request goes on without a user.
+		if err != nil && !errors.Is(err, rerror.ErrNotFound) {
 			return nil, err
 		}
 	}

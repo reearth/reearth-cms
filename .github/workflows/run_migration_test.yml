@@ -1,0 +1,86 @@
+---
+name: Run Migration CMS test
+on:
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "command to run. e.g: item-migration"
+        required: true
+        type: choice
+        options:
+          - ref-field-schema
+          - item-migration
+          - project-visibility
+          - text-normalization
+          - drop-event-collection
+          - metadata-item-threads
+          - geometry-unification
+          - project-alias
+      dry_run:
+        default: true
+        description: "whether to run in dry_run mode. default: true"
+        required: true
+        type: boolean
+      timeout:
+        default: 60m
+        description: "maximum duration for the job until marked as timeout. default: 60m"
+        required: false
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}
+jobs:
+  db_migration_cms_test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SERVICE_NAME: reearth-cms-db-migration
+      IMAGE_NAME: ${{ secrets.SERVER_IMAGE_GC }}
+    if: github.event.repository.full_name == 'reearth/reearth-cms' && github.ref_name == 'main'
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: google-github-actions/auth@v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.GC_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GC_SA_EMAIL }}
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3.0.1
+      - name: Configure docker
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Update migration image
+        run: |
+          gcloud run jobs update ${{ env.SERVICE_NAME }} \
+            --image ${{ env.IMAGE_NAME }} \
+            --region ${{ secrets.GC_REGION }} \
+            --max-retries 0 \
+            --quiet
+      - name: Run dry_run DB migration
+        if: ${{ inputs.dry_run == true }}
+        env:
+          INPUT_CMD: ${{ inputs.cmd }}
+          INPUT_TIMEOUT: ${{ inputs.timeout }}
+        run: |
+          gcloud run jobs execute ${{ env.SERVICE_NAME }} \
+            --region ${{ secrets.GC_REGION }} \
+            --args='--cmd' \
+            --args="$INPUT_CMD" \
+            --task-timeout "$INPUT_TIMEOUT" \
+            --wait
+      - name: Run real DB migration
+        if: ${{ inputs.dry_run == false }}
+        env:
+          INPUT_CMD: ${{ inputs.cmd }}
+          INPUT_TIMEOUT: ${{ inputs.timeout }}
+        run: |
+          gcloud run jobs execute ${{ env.SERVICE_NAME }} \
+            --region ${{ secrets.GC_REGION }} \
+            --args='--wet-run' \
+            --args='--cmd' \
+            --args="$INPUT_CMD" \
+            --task-timeout "$INPUT_TIMEOUT" \
+            --wait
