@@ -302,6 +302,28 @@ export enum DATA_TEST_ID {
   // WorkspaceHeader
   WorkspaceHeader__ProjectSortSelect = "WorkspaceHeader__ProjectSortSelect",
 
+  // Header
+  Header__Logo = "Header__Logo",
+  Header__WorkspaceTrigger = "Header__WorkspaceTrigger",
+  Header__WorkspaceMenu__CurrentWorkspace = "Header__WorkspaceMenu__CurrentWorkspace",
+  Header__WorkspaceMenu__WorkspaceSettings = "Header__WorkspaceMenu__WorkspaceSettings",
+  Header__WorkspaceMenu__Members = "Header__WorkspaceMenu__Members",
+  Header__DocumentationButton = "Header__DocumentationButton",
+  Header__IntegrationButton = "Header__IntegrationButton",
+  Header__IntegrationMenu__Integrations = "Header__IntegrationMenu__Integrations",
+  Header__IntegrationMenu__MyIntegrations = "Header__IntegrationMenu__MyIntegrations",
+  Header__SettingsButton = "Header__SettingsButton",
+  Header__AccountTrigger = "Header__AccountTrigger",
+  Header__AccountMenu__AccountSettings = "Header__AccountMenu__AccountSettings",
+  Header__AccountMenu__Logout = "Header__AccountMenu__Logout",
+
+  // ProjectMenu
+  ProjectMenu__ProjectSettings = "ProjectMenu__ProjectSettings",
+
+  // GeneralForm (ProjectSettings)
+  ProjectSettings__GeneralForm__NameInput = "ProjectSettings__GeneralForm__NameInput",
+  ProjectSettings__GeneralForm__DescriptionInput = "ProjectSettings__GeneralForm__DescriptionInput",
+
   // AppLauncher
   AppLauncher__Trigger = "AppLauncher__Trigger",
   AppLauncher__Dashboard = "AppLauncher__Dashboard",
@@ -321,6 +343,10 @@ export enum DATA_TEST_ID {
   // Form (MyIntegrations)
   MyIntegrations__Settings__Form__TokenCopyButton = "MyIntegrations__Settings__Form__TokenCopyButton",
   MyIntegrations__Settings__Form__CodeExampleCopyButton = "MyIntegrations__Settings__Form__CodeExampleCopyButton",
+
+  // Webhook (MyIntegrations)
+  MyIntegrations__Webhook__Card__SettingsButton = "MyIntegrations__Webhook__Card__SettingsButton",
+  MyIntegrations__Webhook__Card__DeleteButton = "MyIntegrations__Webhook__Card__DeleteButton",
 
   //  DangerZone (MyIntegrations)
   MyIntegrations__Settings__DangerZone__RemoveIntegrationButton = "MyIntegrations__Settings__DangerZone__RemoveIntegrationButton",

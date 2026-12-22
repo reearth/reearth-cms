@@ -1,5 +1,6 @@
 // e2e/pages/login.page.ts
 import type { Locator, Page } from "@reearth-cms/e2e/fixtures/test";
+import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 export class LoginPage {
   // Custom login form elements
@@ -32,8 +33,8 @@ export class LoginPage {
     });
 
     // User menu
-    this.userMenuLink = this.page.locator("a").nth(1);
-    this.logoutButton = this.page.getByText("Logout");
+    this.userMenuLink = this.page.getByTestId(DATA_TEST_ID.Header__AccountTrigger);
+    this.logoutButton = this.page.getByTestId(DATA_TEST_ID.Header__AccountMenu__Logout);
   }
 
   async login(email: string, password: string) {

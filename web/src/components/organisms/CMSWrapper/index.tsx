@@ -2,15 +2,25 @@ import { Outlet } from "react-router-dom";
 
 import CMSWrapperMolecule from "@reearth-cms/components/molecules/CMSWrapper";
 import MoleculeHeader from "@reearth-cms/components/molecules/Common/Header";
+import ProjectCreationModal from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
 import ProjectMenu from "@reearth-cms/components/molecules/Common/ProjectMenu";
-import WorkspaceMenu from "@reearth-cms/components/molecules/Common/WorkspaceMenu";
 import useUploaderHooks from "@reearth-cms/components/molecules/Uploader/hooks";
 
 import useHooks from "./hooks";
 
 const CMSWrapper: React.FC = () => {
   const {
+    projects,
+    hasProjectCreateRight,
+    projectModalShown,
+    privateProjectsAllowed,
+    handleProjectNavigation,
+    handleProjectModalOpen,
+    handleProjectModalClose,
+    handleProjectCreate,
+    handleProjectAliasCheck,
     username,
+    email,
     profilePictureUrl,
     personalWorkspace,
     workspaces,
@@ -21,8 +31,12 @@ const CMSWrapper: React.FC = () => {
     collapsedMainMenu,
     handleCollapse,
     handleProjectMenuNavigate,
-    handleWorkspaceMenuNavigate,
     handleNavigateToSettings,
+    handleWorkspaceSettingsNavigate,
+    handleMembersNavigate,
+    handleIntegrationsNavigate,
+    handleMyIntegrationsNavigate,
+    handleGeneralSettingsNavigate,
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,
@@ -31,46 +45,57 @@ const CMSWrapper: React.FC = () => {
   const { isShowUploader, shouldPreventReload, uploaderState } = useUploaderHooks();
 
   return (
-    <CMSWrapperMolecule
-      collapsedMainMenu={collapsedMainMenu}
-      shouldPreventReload={shouldPreventReload}
-      isShowUploader={isShowUploader}
-      uploaderState={uploaderState}
-      onCollapse={handleCollapse}
-      headerComponent={
-        <MoleculeHeader
-          hasDashboard={hasDashboard}
-          onNavigateToSettings={handleNavigateToSettings}
-          onWorkspaceNavigation={handleWorkspaceNavigation}
-          onHomeNavigation={handleHomeNavigation}
-          personalWorkspace={personalWorkspace}
-          workspaces={workspaces}
-          currentWorkspace={currentWorkspace}
-          currentProject={currentProject}
-          username={username}
-          profilePictureUrl={profilePictureUrl}
-          logoUrl={logoUrl}
-        />
-      }
-      sidebarComponent={
-        secondaryRoute === "project" ? (
-          <ProjectMenu
-            defaultSelectedKey={selectedKey}
-            inlineCollapsed={collapsedMainMenu}
-            onNavigate={handleProjectMenuNavigate}
-          />
-        ) : (
-          <WorkspaceMenu
-            defaultSelectedKey={selectedKey}
-            inlineCollapsed={collapsedMainMenu}
-            isPersonalWorkspace={personalWorkspace?.id === currentWorkspace?.id}
+    <>
+      <CMSWrapperMolecule
+        collapsedMainMenu={collapsedMainMenu}
+        shouldPreventReload={shouldPreventReload}
+        isShowUploader={isShowUploader}
+        uploaderState={uploaderState}
+        onCollapse={handleCollapse}
+        headerComponent={
+          <MoleculeHeader
             hasDashboard={hasDashboard}
-            onNavigate={handleWorkspaceMenuNavigate}
+            onNavigateToSettings={handleNavigateToSettings}
+            onWorkspaceSettingsNavigate={handleWorkspaceSettingsNavigate}
+            onMembersNavigate={handleMembersNavigate}
+            onIntegrationsNavigate={handleIntegrationsNavigate}
+            onMyIntegrationsNavigate={handleMyIntegrationsNavigate}
+            onGeneralSettingsNavigate={handleGeneralSettingsNavigate}
+            onWorkspaceNavigation={handleWorkspaceNavigation}
+            onHomeNavigation={handleHomeNavigation}
+            personalWorkspace={personalWorkspace}
+            workspaces={workspaces}
+            currentWorkspace={currentWorkspace}
+            currentProject={currentProject}
+            projects={projects}
+            hasProjectCreateRight={hasProjectCreateRight}
+            onProjectNavigation={handleProjectNavigation}
+            onProjectModalOpen={handleProjectModalOpen}
+            username={username}
+            email={email}
+            profilePictureUrl={profilePictureUrl}
+            logoUrl={logoUrl}
           />
-        )
-      }
-      contentComponent={<Outlet />}
-    />
+        }
+        sidebarComponent={
+          secondaryRoute === "project" && (
+            <ProjectMenu
+              defaultSelectedKey={selectedKey}
+              inlineCollapsed={collapsedMainMenu}
+              onNavigate={handleProjectMenuNavigate}
+            />
+          )
+        }
+        contentComponent={<Outlet />}
+      />
+      <ProjectCreationModal
+        open={projectModalShown}
+        privateProjectsAllowed={privateProjectsAllowed}
+        onClose={handleProjectModalClose}
+        onSubmit={handleProjectCreate}
+        onProjectAliasCheck={handleProjectAliasCheck}
+      />
+    </>
   );
 };
 

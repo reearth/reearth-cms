@@ -30,6 +30,11 @@ code {
   }
 }
 
+.workspaceSwitchPopup .ant-dropdown-menu {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
 .ant-layout-sider-children {
   background-color: #fff;
 }

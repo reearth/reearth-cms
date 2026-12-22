@@ -24,7 +24,7 @@ export class WorkspacePage extends BasePage {
     return this.getByLabel("Project name");
   }
   get projectDescriptionInput(): Locator {
-    return this.getByLabel("Project description");
+    return this.getByLabel("About");
   }
   get searchProjectsInput(): Locator {
     return this.getByPlaceholder("search projects");

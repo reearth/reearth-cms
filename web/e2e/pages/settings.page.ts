@@ -6,10 +6,7 @@ import { BasePage } from "./base.page";
 export class SettingsPage extends BasePage {
   // Navigation
   get settingsMenuItem(): Locator {
-    return this.getByText("Settings").first();
-  }
-  get homeMenuItem(): Locator {
-    return this.getByText("Home");
+    return this.generalSettingsButton;
   }
 
   // Tiles management

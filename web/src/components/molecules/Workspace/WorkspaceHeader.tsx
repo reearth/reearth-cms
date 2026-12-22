@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import Search from "@reearth-cms/components/atoms/Search";
 import Select from "@reearth-cms/components/atoms/Select";
@@ -11,12 +11,26 @@ import type { SortBy, SortOption } from "./types";
 
 type Props = {
   projectSort: SortBy;
+  searchTerm?: string;
   onProjectSearch: (value: string) => void;
   onProjectSort: (sort: SortBy) => void;
 };
 
-const WorkspaceHeader: React.FC<Props> = ({ onProjectSearch, onProjectSort, projectSort }) => {
+const WorkspaceHeader: React.FC<Props> = ({
+  onProjectSearch,
+  onProjectSort,
+  projectSort,
+  searchTerm,
+}) => {
   const t = useT();
+  const [searchDraft, setSearchDraft] = useState<string>(searchTerm ?? "");
+  const [syncedSearchTerm, setSyncedSearchTerm] = useState<string | undefined>(searchTerm);
+
+  // the keyword lives in the URL, which can change (workspace switch, back/forward) without remounting
+  if (syncedSearchTerm !== searchTerm) {
+    setSyncedSearchTerm(searchTerm);
+    setSearchDraft(searchTerm ?? "");
+  }
 
   const projectSortOptions: SortOption[] = useMemo(
     () => [
@@ -30,6 +44,8 @@ const WorkspaceHeader: React.FC<Props> = ({ onProjectSearch, onProjectSort, proj
   return (
     <Container>
       <StyledSearch
+        value={searchDraft}
+        onChange={e => setSearchDraft(e.target.value)}
         onSearch={onProjectSearch}
         placeholder={t("Search projects")}
         allowClear

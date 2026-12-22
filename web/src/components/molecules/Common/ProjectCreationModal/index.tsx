@@ -66,7 +66,12 @@ const ProjectCreationModal: React.FC<Props> = ({
   const [form] = Form.useForm<FormFields>();
   const [isLoading, setIsLoading] = useState(false);
   const [isDisabled, setIsDisabled] = useState(true);
-  const { aliasValidate } = useHook(onProjectAliasCheck);
+  const { aliasValidate, descriptionValidate, resetAliasCache } = useHook(onProjectAliasCheck);
+
+  // the modal stays mounted between openings, so re-check availability each session
+  useEffect(() => {
+    if (open) resetAliasCache();
+  }, [open, resetAliasCache]);
 
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const values = Form.useWatch<FormFields | undefined>([], form);
@@ -188,8 +193,8 @@ const ProjectCreationModal: React.FC<Props> = ({
           name="alias"
           label={t("Project alias")}
           extra={t(
-            "Used to create the project URL. Must be unique and at least {{min}} characters long, only lowercase letters, numbers, and hyphens are allowed.",
-            { min: Constant.PROJECT_ALIAS.MIN_LENGTH },
+            "Used to create the project URL. Must be unique, {{min}}–{{max}} characters long, and use only lowercase letters, numbers, hyphens, and underscores.",
+            { min: Constant.PROJECT_ALIAS.MIN_LENGTH, max: Constant.PROJECT_ALIAS.MAX_LENGTH },
           )}
           rules={[{ validator: async (_, value) => await aliasValidate(value) }]}>
           <Input
@@ -214,8 +219,22 @@ const ProjectCreationModal: React.FC<Props> = ({
             </Radio>
           </StyledRadioGroup>
         </Form.Item>
-        <Form.Item name="description" label={t("Project description")}>
-          <TextArea rows={4} />
+        <Form.Item
+          name="description"
+          label={t("About")}
+          extra={t(
+            "Provide a short summary describing the purpose or key features of this project.",
+          )}
+          rules={[
+            {
+              validator: async (_, value?: string) => await descriptionValidate(value, t("About")),
+            },
+          ]}>
+          <DescriptionTextArea
+            rows={4}
+            showCount
+            maxLength={Constant.PROJECT_DESCRIPTION.MAX_LENGTH}
+          />
         </Form.Item>
         <Form.Item
           name="license"
@@ -241,4 +260,9 @@ const StyledRadioGroup = styled(Radio.Group)`
   display: flex;
   flex-direction: column;
   gap: ${AntdToken.SPACING.XS}px;
+`;
+
+// antd draws the counter absolutely below the textarea; reserve its line so it doesn't cover the extra hint
+const DescriptionTextArea = styled(TextArea)`
+  margin-bottom: ${AntdToken.LINE_HEIGHT.BASE}px;
 `;

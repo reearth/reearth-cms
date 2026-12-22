@@ -18,6 +18,7 @@ type Props = {
   page: number;
   pageSize: number;
   projectSort: SortBy;
+  searchTerm?: string;
   totalCount: number;
   onProjectSearch: (value: string) => void;
   onProjectSort: (sort: SortBy) => void;
@@ -37,6 +38,7 @@ const WorkspaceWrapper: React.FC<Props> = ({
   page,
   pageSize,
   projectSort,
+  searchTerm,
   totalCount,
   onProjectSearch,
   onProjectSort,
@@ -63,6 +65,7 @@ const WorkspaceWrapper: React.FC<Props> = ({
           onProjectSearch={onProjectSearch}
           onProjectSort={onProjectSort}
           projectSort={projectSort}
+          searchTerm={searchTerm}
         />
         <ProjectList
           hasCreateRight={hasCreateRight}

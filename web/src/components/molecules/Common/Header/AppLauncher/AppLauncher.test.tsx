@@ -118,8 +118,6 @@ describe("AppLauncher", () => {
     expect(await screen.findByTestId(DATA_TEST_ID.AppLauncher__Flow)).toHaveTextContent(
       "Early access",
     );
-    expect(screen.getByTestId(DATA_TEST_ID.AppLauncher__Cms)).not.toHaveTextContent(
-      "Early access",
-    );
+    expect(screen.getByTestId(DATA_TEST_ID.AppLauncher__Cms)).not.toHaveTextContent("Early access");
   });
 });

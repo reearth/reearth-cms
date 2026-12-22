@@ -3,7 +3,6 @@ import styled from "@emotion/styled";
 import type { MenuProps } from "@reearth-cms/components/atoms/Dropdown";
 import DropdownAtom from "@reearth-cms/components/atoms/Dropdown";
 import Icon from "@reearth-cms/components/atoms/Icon";
-import Space from "@reearth-cms/components/atoms/Space";
 import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
@@ -14,6 +13,8 @@ type Props = {
   personal: boolean;
   showName?: boolean;
   showArrow?: boolean;
+  testId?: string;
+  ariaLabel?: string;
 };
 
 const Dropdown: React.FC<Props> = ({
@@ -23,6 +24,8 @@ const Dropdown: React.FC<Props> = ({
   personal,
   showName,
   showArrow,
+  testId,
+  ariaLabel,
   ...props
 }) => {
   return (
@@ -31,18 +34,20 @@ const Dropdown: React.FC<Props> = ({
       trigger={["click"]}
       popupRender={menu => <StyledDropdownMenu>{menu}</StyledDropdownMenu>}
       {...props}>
-      <a onClick={e => e.preventDefault()}>
-        <Space>
-          <UserAvatar
-            username={name ?? ""}
-            profilePictureUrl={personal ? profilePictureUrl : ""}
-            shape={personal ? "circle" : "square"}
-            size={"small"}
-          />
-          {showName && <Text>{name}</Text>}
-          {showArrow && <StyledIcon icon="caretDown" />}
-        </Space>
-      </a>
+      <Trigger
+        type="button"
+        aria-label={ariaLabel}
+        onClick={e => e.preventDefault()}
+        data-testid={testId}>
+        <UserAvatar
+          username={name ?? ""}
+          profilePictureUrl={personal ? profilePictureUrl : ""}
+          shape={personal ? "circle" : "square"}
+          size={"small"}
+        />
+        {showName && <Text>{name}</Text>}
+        {showArrow && <StyledIcon icon="caretDown" />}
+      </Trigger>
     </StyledDropdown>
   );
 };
@@ -50,7 +55,7 @@ const Dropdown: React.FC<Props> = ({
 export default Dropdown;
 
 const StyledDropdown = styled(DropdownAtom)`
-  padding-left: 10px;
+  padding: 0 0 0 10px;
   color: ${AntdColor.NEUTRAL.BG_WHITE};
   background-color: ${CustomColor.HEADER_BG};
 
@@ -59,27 +64,20 @@ const StyledDropdown = styled(DropdownAtom)`
     color: ${CustomColor.HEADER_TEXT};
   }
 `;
-const StyledDropdownMenu = styled.div`
+export const StyledDropdownMenu = styled.div`
   .ant-dropdown-menu {
     background-color: ${AntdColor.NEUTRAL.BG_WHITE} !important;
     min-width: 190px;
     max-width: 205px;
-    padding: ${AntdToken.SPACING.XXS}px 0;
   }
   .ant-dropdown-menu-item-divider {
     background-color: ${CustomColor.HEADER_DIVIDER};
-  }
-  .ant-dropdown-menu-item-group-title,
-  .ant-dropdown-menu-item,
-  .ant-dropdown-menu-submenu-title {
-    color: ${AntdColor.GREY.GREY_8} !important;
   }
   .ant-dropdown-menu-item-group-title {
     font-weight: ${AntdToken.FONT_WEIGHT.NORMAL};
     font-size: ${AntdToken.FONT.SIZE_SM}px;
     line-height: ${AntdToken.LINE_HEIGHT.BASE}px;
     user-select: none;
-    color: ${AntdColor.GREY.GREY_8};
   }
   .ant-dropdown-menu-item-group-list {
     max-height: 50vh;
@@ -87,6 +85,13 @@ const StyledDropdownMenu = styled.div`
   }
   .ant-dropdown-menu-item-active {
     background-color: ${CustomColor.HEADER_BG};
+  }
+
+  .ant-avatar {
+    flex-shrink: 0;
+  }
+  .ant-dropdown-menu-title-content {
+    min-width: 0;
   }
 
   svg {
@@ -99,7 +104,24 @@ const StyledIcon = styled(Icon)`
   color: ${AntdColor.GREY.GREY_8};
 `;
 
-const Text = styled.p`
+// flex-centers the avatar; as an inline box it sat on the header's 41px line-height baseline
+// padding is owned by StyledDropdown (antd forwards its className here), so it's not reset in this component
+const Trigger = styled.button`
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: ${AntdToken.SPACING.XS}px;
+
+  &,
+  &:hover {
+    color: ${CustomColor.HEADER_TEXT};
+  }
+`;
+
+const Text = styled.span`
   max-width: 300px;
   margin: 0;
   white-space: nowrap;

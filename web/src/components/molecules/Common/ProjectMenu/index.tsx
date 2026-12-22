@@ -6,6 +6,7 @@ import Icon from "@reearth-cms/components/atoms/Icon";
 import type { MenuInfo } from "@reearth-cms/components/atoms/Menu";
 import Menu from "@reearth-cms/components/atoms/Menu";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 
 type Props = {
   inlineCollapsed: boolean;
@@ -17,6 +18,7 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
   const t = useT();
 
   const topItems: ItemType[] = [
+    { label: t("Projects"), key: "projects", icon: <Icon icon="appstore" /> },
     { label: t("Models"), key: "models", icon: <Icon icon="block" /> },
     { label: t("Schema"), key: "schema", icon: <Icon icon="unorderedList" /> },
     { label: t("Content"), key: "content", icon: <Icon icon="table" /> },
@@ -37,7 +39,7 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
       icon: <Icon icon="send" />,
     },
     {
-      label: t("Readme"),
+      label: t("README"),
       key: "readme",
       icon: <Icon icon="read" />,
     },
@@ -47,8 +49,9 @@ const ProjectMenu: React.FC<Props> = ({ inlineCollapsed, defaultSelectedKey, onN
       icon: <Icon icon="copyright" />,
     },
     {
-      label: t("Settings"),
+      label: t("Project Settings"),
       key: "settings",
+      "data-testid": DATA_TEST_ID.ProjectMenu__ProjectSettings,
       icon: <Icon icon="settings" />,
     },
   ];

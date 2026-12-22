@@ -10,7 +10,7 @@ test.beforeEach(async ({ reearth, integrationsPage }) => {
   newIntegrationName = getId();
   newDescription = `newDescription-${getId()}`;
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
-  await integrationsPage.myIntegrationsMenuItem.click();
+  await integrationsPage.openMyIntegrations();
   await integrationsPage.createIntegrationButton.click();
 
   await integrationsPage.integrationNameInput.click();

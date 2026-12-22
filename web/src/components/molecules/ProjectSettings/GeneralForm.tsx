@@ -8,7 +8,9 @@ import Input from "@reearth-cms/components/atoms/Input";
 import TextArea from "@reearth-cms/components/atoms/TextArea";
 import { keyReplace } from "@reearth-cms/components/molecules/Common/Form/utils";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { Constant } from "@reearth-cms/utils/constant";
+import { AntdToken } from "@reearth-cms/utils/style";
 
 import type { Project } from "../Workspace/types";
 
@@ -37,7 +39,11 @@ const GeneralForm: React.FC<Props> = ({
   const t = useT();
   const [isDisabled, setIsDisabled] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
-  const { aliasValidate } = useHook(onProjectAliasCheck, project.alias);
+  const { aliasValidate, descriptionValidate } = useHook(
+    onProjectAliasCheck,
+    project.alias,
+    project.description,
+  );
 
   const handleSubmit = useCallback(async () => {
     setIsDisabled(true);
@@ -97,14 +103,20 @@ const GeneralForm: React.FC<Props> = ({
       validateTrigger="">
       <Form.Item
         name="name"
-        label={t("Name")}
+        label={t("Project name")}
         rules={[{ required: true, message: t("Please input the name of project!") }]}>
-        <Input disabled={!hasUpdateRight} />
+        <Input
+          disabled={!hasUpdateRight}
+          data-testid={DATA_TEST_ID.ProjectSettings__GeneralForm__NameInput}
+        />
       </Form.Item>
       <Form.Item
         name="alias"
-        label={t("Alias")}
-        extra={t("A simpler way to access to the project.")}
+        label={t("Project alias")}
+        extra={t(
+          "Used to create the project URL. Must be unique, {{min}}–{{max}} characters long, and use only lowercase letters, numbers, hyphens, and underscores.",
+          { min: Constant.PROJECT_ALIAS.MIN_LENGTH, max: Constant.PROJECT_ALIAS.MAX_LENGTH },
+        )}
         rules={[{ validator: async (_, value) => await aliasValidate(value) }]}>
         <Input
           disabled={!hasUpdateRight}
@@ -115,9 +127,18 @@ const GeneralForm: React.FC<Props> = ({
       </Form.Item>
       <Form.Item
         name="description"
-        label={t("Description")}
-        extra={t("Write something here to describe this record.")}>
-        <TextArea rows={4} disabled={!hasUpdateRight} />
+        label={t("About")}
+        extra={t("Provide a short summary describing the purpose or key features of this project.")}
+        rules={[
+          { validator: async (_, value?: string) => await descriptionValidate(value, t("About")) },
+        ]}>
+        <DescriptionTextArea
+          rows={4}
+          disabled={!hasUpdateRight}
+          showCount
+          maxLength={Constant.PROJECT_DESCRIPTION.MAX_LENGTH}
+          data-testid={DATA_TEST_ID.ProjectSettings__GeneralForm__DescriptionInput}
+        />
       </Form.Item>
       <Form.Item>
         <Button type="primary" htmlType="submit" disabled={isDisabled} loading={isLoading}>
@@ -130,6 +151,11 @@ const GeneralForm: React.FC<Props> = ({
 
 const StyledForm = styled(Form<FormType>)`
   max-width: 400px;
+`;
+
+// antd draws the counter absolutely below the textarea; reserve its line so it doesn't cover the extra hint
+const DescriptionTextArea = styled(TextArea)`
+  margin-bottom: ${AntdToken.LINE_HEIGHT.BASE}px;
 `;
 
 export default GeneralForm;

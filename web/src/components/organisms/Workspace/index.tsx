@@ -13,6 +13,7 @@ const Workspace: React.FC = () => {
     page,
     pageSize,
     projectSort,
+    searchedProjectName,
     totalCount,
     handleProjectSearch,
     handleProjectSort,
@@ -33,6 +34,7 @@ const Workspace: React.FC = () => {
       page={page}
       pageSize={pageSize}
       projectSort={projectSort}
+      searchTerm={searchedProjectName}
       totalCount={totalCount}
       onProjectSearch={handleProjectSearch}
       onProjectSort={handleProjectSort}
