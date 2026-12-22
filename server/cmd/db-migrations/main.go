@@ -38,6 +38,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	// The legacy geometry fields are still supported until they are removed, so their data must not be converted yet.
+	if *cmd == "geometry-unification" && *wet {
+		fmt.Print("geometry-unification can only be run as a dry run for now")
+		os.Exit(1)
+	}
+
 	// load .env
 	if err := godotenv.Load(".env"); err != nil && !os.IsNotExist(err) {
 		fmt.Printf("load .env failed: %s\n", err)

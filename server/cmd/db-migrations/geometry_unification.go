@@ -225,6 +225,10 @@ func migrateGeometryItems(ctx context.Context, col *mongo.Collection, fields map
 			continue
 		}
 		updated++
+		if !wetRun {
+			// a dry run only counts the updates, so it does not keep them in memory
+			continue
+		}
 		batch = append(batch, mongo.NewUpdateOneModel().
 			SetFilter(bson.M{"_id": it.ObjectID}).
 			SetUpdate(bson.M{"$set": set}))

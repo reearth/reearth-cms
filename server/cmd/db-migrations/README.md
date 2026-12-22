@@ -79,6 +79,8 @@ db.workspace.countDocuments({
 })
 ```
 
+For now, only the dry run is allowed: `--wet-run` is refused until the server version that removes the Geometry Object and Geometry Editor fields is ready.
+
 Run it before deploying the server version that removes the Geometry Object and Geometry Editor fields, and again after the deploy to convert anything saved in between (it is safe to run again):
 
 1. dry run, and check the report
