@@ -55,7 +55,6 @@ jobs:
           git diff --exit-code ./pkg/integrationapi ./internal/adapter/integration
       - name: Check gofmt
         working-directory: server
-        # Check every package; `go fmt ./` only covered the root package.
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then

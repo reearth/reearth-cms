@@ -48,8 +48,6 @@ jobs:
           git diff --exit-code -- go.mod go.sum
         working-directory: shared
       - name: Check gofmt
-        # Check every package in worker and shared; `go fmt ./` only covered
-        # the root package of worker.
         run: |
           unformatted=$(gofmt -l worker shared)
           if [ -n "$unformatted" ]; then
