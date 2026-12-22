@@ -7,6 +7,7 @@ import (
 	"github.com/reearth/reearth-cms/server/pkg/item"
 	"github.com/reearth/reearth-cms/server/pkg/schema"
 	"github.com/reearth/reearth-cms/server/pkg/value"
+	"github.com/reearth/reearthx/rerror"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
@@ -189,7 +190,7 @@ func TestItemsParamsFrom_GeoFieldResolution(t *testing.T) {
 			params, err := itemsParamsFrom(chunk(), true, lo.ToPtr(tt.geoField), *sp)
 
 			if tt.wantErr {
-				assert.Error(t, err)
+				assert.ErrorIs(t, err, rerror.ErrInvalidParams)
 				assert.Nil(t, params)
 				return
 			}

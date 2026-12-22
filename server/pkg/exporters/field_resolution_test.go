@@ -162,6 +162,7 @@ func TestMapFromItem_DoesNotFallBackToNestedFields(t *testing.T) {
 			assert.Equal(t, "nested-1", grp[0]["name"])
 			assert.Equal(t, "nested-2", grp[1]["name"])
 			assert.Equal(t, map[string]any{"type": "Point", "coordinates": []any{float64(1), float64(1)}}, grp[0]["location"])
+			assert.Equal(t, map[string]any{"type": "Point", "coordinates": []any{float64(1), float64(1)}}, grp[1]["location"])
 		})
 	}
 }
