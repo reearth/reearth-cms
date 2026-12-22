@@ -188,7 +188,10 @@ export const userRightsGet = (role: Role): UserRights => {
           read: true,
           update: false,
           delete: true,
-          publish: true,
+          // Server rejects accessibility changes (visibility, Public API publication) below Maintainer:
+          // `Project.Update` → `IsMaintainingWorkspace` (server/internal/usecase/interactor/project.go).
+          // TODO: confirm with backend that Writers are meant to be excluded.
+          publish: false,
         },
         model: {
           create: true,
@@ -236,7 +239,11 @@ export const userRightsGet = (role: Role): UserRights => {
           delete: null,
         },
         apiKey: {
-          create: true,
+          // Server requires Maintainer to create API keys:
+          // `Project.CreateAPIKey` → `WithMaintainableWorkspaces` + `IsMaintainingProject`
+          // (server/internal/usecase/interactor/project.go).
+          // TODO: confirm with backend that Writers are meant to be excluded.
+          create: false,
           read: true,
           update: false,
           delete: false,
