@@ -138,7 +138,9 @@ enum ImportColumnStatus {
   SKIPPED
 }
 
-# Per column report of the imported file. schemaFieldKey is set for matched columns,
+# Per column report of the imported file: one entry per CSV header, or per property key for
+# JSON and GeoJSON imports (sorted by key; for GeoJSON, the keys of each feature's "properties").
+# Only the model's top-level fields are matched. schemaFieldKey is set for matched columns,
 # reason for skipped ones. The reserved "id" column is not reported.
 type ImportColumnResult {
   header: String!

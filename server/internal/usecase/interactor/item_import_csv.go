@@ -198,7 +198,7 @@ func buildFieldMap(headers []string, sp schema.Package) (map[string]*schema.Fiel
 		if key.IsValid() {
 			if f := sp.Schema().FieldByIDOrKey(nil, &key); f != nil {
 				fieldMap[h] = f
-				columns = append(columns, matchedCSVColumn(h, f))
+				columns = append(columns, matchedImportColumn(h, f))
 				continue
 			}
 		}
@@ -207,7 +207,7 @@ func buildFieldMap(headers []string, sp schema.Package) (map[string]*schema.Fiel
 	return fieldMap, columns
 }
 
-func matchedCSVColumn(header string, f *schema.Field) interfaces.ImportColumnResult {
+func matchedImportColumn(header string, f *schema.Field) interfaces.ImportColumnResult {
 	return interfaces.ImportColumnResult{
 		Header:         header,
 		Status:         interfaces.ImportColumnStatusMatched,

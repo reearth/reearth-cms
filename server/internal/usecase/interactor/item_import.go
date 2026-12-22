@@ -162,6 +162,8 @@ func (i Item) Import(ctx context.Context, param interfaces.ImportItemsParam, ope
 		return res.Into(), fmt.Errorf("expected array start, got %v", t)
 	}
 
+	isGeoJSON := param.Format == interfaces.ImportFormatTypeGeoJSON
+	keys := importKeyReport{}
 	count, totalCount, jsonChunk := 0, 0, make([]map[string]any, 0)
 	for decoder.More() {
 		count++
@@ -182,10 +184,11 @@ func (i Item) Import(ctx context.Context, param interfaces.ImportItemsParam, ope
 		if lr.N == 0 {
 			return res.Into(), interfaces.ErrImportFileTooLarge
 		}
+		keys.add(obj, isGeoJSON)
 		jsonChunk = append(jsonChunk, obj)
 
 		if count == chunkSize || !decoder.More() {
-			items, err := itemsParamsFrom(jsonChunk, param.Format == interfaces.ImportFormatTypeGeoJSON, param.GeoField, param.SP)
+			items, err := itemsParamsFrom(jsonChunk, isGeoJSON, param.GeoField, param.SP)
 			if err != nil {
 				return res.Into(), err
 			}
@@ -197,6 +200,7 @@ func (i Item) Import(ctx context.Context, param interfaces.ImportItemsParam, ope
 			count, jsonChunk = 0, nil
 		}
 	}
+	res.SetColumns(keys.columns(s))
 	return res.Into(), nil
 }
 
@@ -511,6 +515,7 @@ func (i Item) importWithProgress(ctx context.Context, j *job.Job, param interfac
 		return res.Into(), err
 	}
 
+	keys := importKeyReport{}
 	processed, jsonChunk, chunkStart := 0, make([]map[string]any, 0), decoder.InputOffset()
 	for decoder.More() {
 		// Check for cancellation before decoding a new chunk
@@ -524,6 +529,7 @@ func (i Item) importWithProgress(ctx context.Context, j *job.Job, param interfac
 		if err := decoder.Decode(&obj); err != nil {
 			return res.Into(), fmt.Errorf("error decoding JSON object: %v", err)
 		}
+		keys.add(obj, isGeoJSON)
 		jsonChunk = append(jsonChunk, obj)
 
 		if len(jsonChunk) == chunkSize || decoder.InputOffset()-chunkStart >= chunkByteLimit || !decoder.More() {
@@ -534,6 +540,7 @@ func (i Item) importWithProgress(ctx context.Context, j *job.Job, param interfac
 			jsonChunk, chunkStart = nil, decoder.InputOffset()
 		}
 	}
+	res.SetColumns(keys.columns(s))
 	return res.Into(), nil
 }
 
@@ -875,8 +882,10 @@ func itemsParamsFrom(chunk []map[string]any, isGeoJson bool, geoField *string, s
 				})
 			}
 
+			// GeoJSON allows a feature without properties ("properties": null or missing):
+			// import its geometry instead of dropping the whole feature.
 			props, ok := o["properties"].(map[string]any)
-			if !ok {
+			if !ok && o["properties"] != nil {
 				continue
 			}
 			o = props
