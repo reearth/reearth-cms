@@ -306,7 +306,6 @@ export enum DATA_TEST_ID {
   Header__Logo = "Header__Logo",
   Header__WorkspaceTrigger = "Header__WorkspaceTrigger",
   Header__WorkspaceMenu__CurrentWorkspace = "Header__WorkspaceMenu__CurrentWorkspace",
-  Header__WorkspaceMenu__NewWorkspace = "Header__WorkspaceMenu__NewWorkspace",
   Header__WorkspaceMenu__WorkspaceSettings = "Header__WorkspaceMenu__WorkspaceSettings",
   Header__WorkspaceMenu__Members = "Header__WorkspaceMenu__Members",
   Header__DocumentationButton = "Header__DocumentationButton",
@@ -317,9 +316,6 @@ export enum DATA_TEST_ID {
   Header__AccountTrigger = "Header__AccountTrigger",
   Header__AccountMenu__AccountSettings = "Header__AccountMenu__AccountSettings",
   Header__AccountMenu__Logout = "Header__AccountMenu__Logout",
-
-  // WorkspaceCreationModal
-  WorkspaceCreationModal__SubmitButton = "WorkspaceCreationModal__SubmitButton",
 
   // ProjectMenu
   ProjectMenu__ProjectSettings = "ProjectMenu__ProjectSettings",

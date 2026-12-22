@@ -2,15 +2,6 @@ import { gql } from "@apollo/client";
 
 import { integrationFragment } from "@reearth-cms/gql/fragments";
 
-export const GET_USERS = gql`
-  query GetUsers($keyword: String!) {
-    userSearch(keyword: $keyword) {
-      id
-      name
-    }
-  }
-`;
-
 export const GET_ME = gql`
   query GetMe {
     me {
@@ -52,7 +43,6 @@ export const GET_ME = gql`
           }
         }
       }
-      auths
       integrations {
         ...integrationFragment
       }
@@ -74,7 +64,6 @@ export const GET_PROFILE = gql`
         name
         alias
       }
-      auths
     }
   }
 `;
@@ -93,49 +82,6 @@ export const GET_THEME = gql`
     me {
       id
       theme
-    }
-  }
-`;
-
-export const UPDATE_ME = gql`
-  mutation UpdateMe(
-    $name: String
-    $email: String
-    $lang: Lang
-    $theme: Theme
-    $password: String
-    $passwordConfirmation: String
-  ) {
-    updateMe(
-      input: {
-        name: $name
-        email: $email
-        lang: $lang
-        theme: $theme
-        password: $password
-        passwordConfirmation: $passwordConfirmation
-      }
-    ) {
-      me {
-        id
-        name
-        email
-        lang
-        theme
-        myWorkspace {
-          id
-          name
-          alias
-        }
-      }
-    }
-  }
-`;
-
-export const DELETE_ME = gql`
-  mutation DeleteMe($userId: ID!) {
-    deleteMe(input: { userId: $userId }) {
-      userId
     }
   }
 `;

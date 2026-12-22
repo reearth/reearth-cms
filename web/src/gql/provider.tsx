@@ -19,6 +19,7 @@ import { createClient } from "graphql-ws";
 
 import { useAuth } from "@reearth-cms/auth";
 import Notification from "@reearth-cms/components/atoms/Notification";
+import i18n from "@reearth-cms/i18n/i18n";
 
 type Props = {
   children?: React.ReactNode;
@@ -61,6 +62,8 @@ const Provider: React.FC<Props> = ({ children }) => {
     return {
       headers: {
         ...prevContext.headers,
+        // The server localizes its messages with this when the user has no saved language.
+        "Accept-Language": i18n.language,
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
     };
@@ -88,7 +91,10 @@ const Provider: React.FC<Props> = ({ children }) => {
     singleConnection: false,
     headers: async (): Promise<Record<string, string>> => {
       const accessToken = window.REEARTH_E2E_ACCESS_TOKEN || (await getAccessToken());
-      return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+      return {
+        "Accept-Language": i18n.language,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      };
     },
   });
 

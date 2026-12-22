@@ -1,39 +1,11 @@
 // e2e/pages/workspace.page.ts
 import type { SortBy } from "@reearth-cms/components/molecules/Workspace/types";
-import { expect } from "@reearth-cms/e2e/fixtures/test";
 import type { Locator } from "@reearth-cms/e2e/fixtures/test";
 import { DATA_TEST_ID } from "@reearth-cms/test/data";
 
 import { BasePage } from "./base.page";
 
 export class WorkspacePage extends BasePage {
-  // Workspace creation
-  get createWorkspaceButton(): Locator {
-    return this.getByRole("button", { name: "Create a Workspace" });
-  }
-  get workspaceNameInput(): Locator {
-    return this.getByLabel("Workspace name");
-  }
-  get createWorkspaceSubmitButton(): Locator {
-    return this.getByTestId(DATA_TEST_ID.WorkspaceCreationModal__SubmitButton);
-  }
-  // the current workspace row in the workspace dropdown, which opens the workspace switch submenu
-  get currentWorkspaceMenuItem(): Locator {
-    return this.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__CurrentWorkspace);
-  }
-  get newWorkspaceMenuItem(): Locator {
-    return this.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__NewWorkspace);
-  }
-  get workspaceNameSettingsInput(): Locator {
-    return this.getByLabel("Workspace Name");
-  }
-  get saveChangesButton(): Locator {
-    return this.getByRole("button", { name: "Save Changes" });
-  }
-  get removeWorkspaceButton(): Locator {
-    return this.getByRole("button", { name: "Remove Workspace" });
-  }
-
   // Common buttons
   get okButton(): Locator {
     return this.getByRole("button", { name: "OK" });
@@ -107,40 +79,7 @@ export class WorkspacePage extends BasePage {
     return this.getByText(projectName, { exact });
   }
 
-  // Dynamic workspace text locators
-  workspaceTextByName(workspaceName: string): Locator {
-    return this.getByText(workspaceName);
-  }
-
   // ========== Action Methods (POM Pattern) ==========
-
-  async createWorkspace(name: string): Promise<void> {
-    await this.getByRole("button", { name: "Create a Workspace" }).click();
-    await this.getByLabel("Workspace name").click();
-    await this.getByLabel("Workspace name").fill(name);
-    await this.clickAndExpectSuccess(this.createWorkspaceSubmitButton);
-  }
-
-  async deleteWorkspace(): Promise<void> {
-    await this.openWorkspaceSettings();
-    await this.getByRole("button", { name: "Remove Workspace" }).click();
-
-    const [response] = await Promise.all([
-      this.page.waitForResponse(
-        resp =>
-          resp.url().includes("/graphql") &&
-          resp.request().method() === "POST" &&
-          (resp.request().postData() ?? "").includes("deleteWorkspace"),
-        { timeout: 60_000 },
-      ),
-      this.getByRole("button", { name: "OK" }).click(),
-    ]);
-    const body = await response.json();
-    if (!response.ok() || body.errors?.length) {
-      throw new Error(`deleteWorkspace failed: ${JSON.stringify(body.errors ?? body)}`);
-    }
-    await expect(this.getByRole("button", { name: "Remove Workspace" })).toBeHidden();
-  }
 
   async clickPagination(page: number): Promise<void> {
     const pageEl = this.paginationEl(page);

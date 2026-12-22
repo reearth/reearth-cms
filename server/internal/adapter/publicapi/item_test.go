@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
 
 	"github.com/labstack/echo/v5"
@@ -92,7 +91,7 @@ func setupPostingTest(t *testing.T, projectPostingEnabled *bool, allowedOrigins 
 		MustBuild()
 
 	db := memory.New()
-	accounts := accounttest.NewMemory(account.ReearthxConfig{})
+	accounts := accounttest.NewMemory()
 	require.NoError(t, accounts.SaveWorkspaces(ctx, ws))
 	require.NoError(t, db.Project.Save(ctx, p))
 	require.NoError(t, db.Schema.Save(ctx, s))
@@ -635,7 +634,7 @@ func setupPublicReadTest(t *testing.T) publicReadFixture {
 		MustBuild()
 
 	db := memory.New()
-	accounts := accounttest.NewMemory(account.ReearthxConfig{})
+	accounts := accounttest.NewMemory()
 	require.NoError(t, accounts.SaveWorkspaces(ctx, ws))
 	require.NoError(t, db.Project.Save(ctx, p))
 	for _, s := range []*schema.Schema{s, publicRefSchema, privateRefSchema} {

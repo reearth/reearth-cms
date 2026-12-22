@@ -1,7 +1,6 @@
 package interactor
 
 import (
-	"github.com/reearth/reearth-cms/server/internal/infrastructure/account"
 	"github.com/reearth/reearth-cms/server/internal/infrastructure/account/accounttest"
 	"github.com/reearth/reearth-cms/server/internal/usecase/gateway"
 )
@@ -12,7 +11,7 @@ func withAccounts(g *gateway.Container) *gateway.Container {
 	if g == nil {
 		g = &gateway.Container{}
 	}
-	g.Accounts = accounttest.NewMemory(account.ReearthxConfig{})
+	g.Accounts = accounttest.NewMemory()
 	return g
 }
 

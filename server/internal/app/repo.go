@@ -39,18 +39,20 @@ func initAccountDB(ctx context.Context, client *mongo.Client, txAvailable bool, 
 		Database:    accountDatabase,
 		Transaction: txAvailable,
 		HostUsers:   hostUsers,
-	}, account.Auth0Config{
-		Domain:       conf.Auth0.Domain,
-		ClientID:     conf.Auth0.ClientID,
-		ClientSecret: conf.Auth0.ClientSecret,
-	}, account.ReearthxConfig{
-		SignupSecret:    conf.SignupSecret,
-		AuthSrvUIDomain: conf.Host_Web,
 	})
 	if err != nil {
 		log.Fatalf("Failed to init mongo: %+v\n", err)
 	}
 	return accounts
+}
+
+func initAccounts(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config, integrations repo.Integration) gateway.Account {
+	if conf.Accounts_Mock {
+		log.Infof("accounts: mock mode")
+		return account.NewMock(integrations)
+	}
+	log.Infof("accounts: remote mode")
+	return initAccountDB(ctx, client, txAvailable, conf)
 }
 
 func initCMSDB(ctx context.Context, client *mongo.Client, txAvailable bool, conf *Config) *repo.Container {
@@ -84,8 +86,8 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 
 	txAvailable := mongox.IsTransactionAvailable(conf.DB)
 
-	dbAccounts := initAccountDB(ctx, client, txAvailable, conf)
 	cmsRepos := initCMSDB(ctx, client, txAvailable, conf)
+	gateways.Accounts = initAccounts(ctx, client, txAvailable, conf, cmsRepos.Integration)
 
 	// File
 	var fileRepo gateway.File
@@ -119,6 +121,7 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 		conf.Task.GCSHost = conf.Host
 		conf.Task.GCSBucket = conf.GCS.BucketName
 		conf.Task.GCSPublic = conf.Asset_Public
+		conf.Task.AccountsMock = conf.Accounts_Mock
 		taskRunner, err := gcp.NewTaskRunner(ctx, &conf.Task)
 		if err != nil {
 			log.Fatalf("task runner: gcp init error: %+v", err)
@@ -150,8 +153,6 @@ func InitReposAndGateways(ctx context.Context, conf *Config) (*repo.Container, *
 	}
 	gateways.PolicyChecker = policyChecker
 
-	// Accounts: users and workspaces, read from the accounts database.
-	gateways.Accounts = dbAccounts
 	if conf.Account_Api.Enabled && conf.Account_Api.Host != "" && conf.Account_Api.Check_Permission {
 		timeout := conf.Account_Api.Timeout
 		if timeout == 0 {

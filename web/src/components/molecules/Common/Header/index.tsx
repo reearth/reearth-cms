@@ -13,7 +13,6 @@ import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.genera
 import { isJapanese, useLang, useT } from "@reearth-cms/i18n";
 import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { Constant } from "@reearth-cms/utils/constant";
-import { parseConfigBoolean } from "@reearth-cms/utils/format";
 import { AntdColor, AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
@@ -30,9 +29,9 @@ type Props = {
   currentProject?: Project;
   projects?: Project[];
   hasProjectCreateRight?: boolean;
+  hasDashboard: boolean;
   onProjectNavigation: (id: string) => void;
   onProjectModalOpen: () => void;
-  onWorkspaceModalOpen: () => void;
   onNavigateToSettings: () => void;
   onWorkspaceSettingsNavigate: () => void;
   onMembersNavigate: () => void;
@@ -54,9 +53,9 @@ const HeaderMolecule: React.FC<Props> = ({
   currentProject,
   projects,
   hasProjectCreateRight,
+  hasDashboard,
   onProjectNavigation,
   onProjectModalOpen,
-  onWorkspaceModalOpen,
   onNavigateToSettings,
   onWorkspaceSettingsNavigate,
   onMembersNavigate,
@@ -75,9 +74,6 @@ const HeaderMolecule: React.FC<Props> = ({
     [currentWorkspace?.id, personalWorkspace?.id],
   );
 
-  const disableWorkspaceUi = parseConfigBoolean(window.REEARTH_CONFIG?.disableWorkspaceUi);
-  const dashboardBaseUrl = window.REEARTH_CONFIG?.dashboardBaseUrl;
-
   const WorkspaceSwitchItems: MenuProps["items"] = useMemo(() => {
     const toItem = (workspace: Workspace, isPersonal: boolean) => ({
       label: (
@@ -95,7 +91,7 @@ const HeaderMolecule: React.FC<Props> = ({
       onClick: () => onWorkspaceNavigation(workspace.id),
     });
 
-    const res: MenuProps["items"] = [
+    return [
       {
         label: t("Personal Account"),
         key: "personal-account",
@@ -113,31 +109,16 @@ const HeaderMolecule: React.FC<Props> = ({
           .map(workspace => toItem(workspace, false)),
       },
     ];
-    if (!disableWorkspaceUi) {
-      res.push({
-        label: t("New workspace"),
-        key: "new-workspace",
-        icon: <Icon icon="plus" />,
-        className: "workspaceSwitchPopup__newWorkspace",
-        "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__NewWorkspace,
-        style: { color: AntdColor.BLUE.BLUE_6 },
-        onClick: onWorkspaceModalOpen,
-      });
-    }
-    return res;
   }, [
     t,
     workspaces,
     profilePictureUrl,
-    disableWorkspaceUi,
     personalWorkspace?.id,
     currentWorkspace?.id,
     onWorkspaceNavigation,
-    onWorkspaceModalOpen,
   ]);
 
   const WorkspacesItems: MenuProps["items"] = useMemo(() => {
-    const externalIcon = dashboardBaseUrl ? <Icon icon="arrowUpRight" /> : undefined;
     const res: MenuProps["items"] = [
       {
         label: t("Workspace"),
@@ -167,27 +148,30 @@ const HeaderMolecule: React.FC<Props> = ({
         ],
       },
     ];
-    res.push({ type: "divider" });
-    res.push({
-      label: t("Workspace Settings"),
-      key: "workspace-settings",
-      "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__WorkspaceSettings,
-      extra: externalIcon,
-      onClick: onWorkspaceSettingsNavigate,
-    });
-    if (!currentIsPersonal) {
+    // Workspace settings and members live in the dashboard.
+    if (hasDashboard) {
+      res.push({ type: "divider" });
       res.push({
-        label: t("Members"),
-        key: "members",
-        "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__Members,
-        extra: externalIcon,
-        onClick: onMembersNavigate,
+        label: t("Workspace Settings"),
+        key: "workspace-settings",
+        "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__WorkspaceSettings,
+        extra: <Icon icon="arrowUpRight" />,
+        onClick: onWorkspaceSettingsNavigate,
       });
+      if (!currentIsPersonal) {
+        res.push({
+          label: t("Members"),
+          key: "members",
+          "data-testid": DATA_TEST_ID.Header__WorkspaceMenu__Members,
+          extra: <Icon icon="arrowUpRight" />,
+          onClick: onMembersNavigate,
+        });
+      }
     }
     return res;
   }, [
     t,
-    dashboardBaseUrl,
+    hasDashboard,
     currentWorkspace?.name,
     currentIsPersonal,
     profilePictureUrl,
@@ -304,13 +288,18 @@ const HeaderMolecule: React.FC<Props> = ({
       {
         type: "divider",
       },
-      {
-        label: t("Account Settings"),
-        key: "account-settings",
-        "data-testid": DATA_TEST_ID.Header__AccountMenu__AccountSettings,
-        icon: <Icon icon="user" />,
-        onClick: onNavigateToSettings,
-      },
+      // Account settings live in the dashboard.
+      ...(hasDashboard
+        ? [
+            {
+              label: t("Account Settings"),
+              key: "account-settings",
+              "data-testid": DATA_TEST_ID.Header__AccountMenu__AccountSettings,
+              icon: <Icon icon="user" />,
+              onClick: onNavigateToSettings,
+            },
+          ]
+        : []),
       {
         label: t("Logout"),
         key: "logout",
@@ -320,7 +309,7 @@ const HeaderMolecule: React.FC<Props> = ({
         onClick: logout,
       },
     ],
-    [t, username, email, onNavigateToSettings, logout],
+    [t, username, email, hasDashboard, onNavigateToSettings, logout],
   );
 
   return (

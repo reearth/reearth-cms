@@ -1,32 +1,23 @@
-import { useMutation, useQuery } from "@apollo/client/react";
+import { useQuery } from "@apollo/client/react";
 import { useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import Notification from "@reearth-cms/components/atoms/Notification";
 import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
-import type { FormValues as WorkspaceFormValues } from "@reearth-cms/components/molecules/Common/WorkspaceCreationModal";
 import type { SortBy } from "@reearth-cms/components/molecules/Workspace/types";
 import { fromGraphQLProject } from "@reearth-cms/components/organisms/DataConverters/project";
-import { fromGraphQLWorkspace } from "@reearth-cms/components/organisms/DataConverters/setting";
 import { useProjectCreate } from "@reearth-cms/components/organisms/Project/hooks/useProjectCreate";
 import { ProjectListSearchParams } from "@reearth-cms/components/organisms/Workspace/utils";
 import type { ProjectListParams } from "@reearth-cms/components/organisms/Workspace/utils";
-import type {
-  Workspace as GQLWorkspace,
-  Project as GQLProject,
-} from "@reearth-cms/gql/__generated__/graphql.generated";
+import type { Project as GQLProject } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { GetProjectsDocument } from "@reearth-cms/gql/__generated__/project.generated";
 import { GetMeDocument } from "@reearth-cms/gql/__generated__/user.generated";
-import { CreateWorkspaceDocument } from "@reearth-cms/gql/__generated__/workspace.generated";
-import { useT } from "@reearth-cms/i18n";
 import { useUserRights, useWorkspace } from "@reearth-cms/state";
 
 export default () => {
-  const t = useT();
   const navigate = useNavigate();
   const coverImageUrl = window.REEARTH_CONFIG?.coverImageUrl;
 
-  const [currentWorkspace, setCurrentWorkspace] = useWorkspace();
+  const [currentWorkspace] = useWorkspace();
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -123,27 +114,6 @@ export default () => {
     [workspaceId, navigate],
   );
 
-  const [createWorkspaceMutation] = useMutation(CreateWorkspaceDocument, {
-    refetchQueries: ["GetMe"],
-  });
-  const handleWorkspaceCreate = useCallback(
-    async (data: WorkspaceFormValues) => {
-      const results = await createWorkspaceMutation({
-        variables: { name: data.name },
-      });
-      if (results.data?.createWorkspace) {
-        Notification.success({ message: t("Successfully created workspace!") });
-        setCurrentWorkspace(
-          fromGraphQLWorkspace(results.data.createWorkspace.workspace as GQLWorkspace),
-        );
-        // a new workspace URL starts without list params
-        navigate(`/workspace/${results.data.createWorkspace.workspace.id}`);
-      }
-      projectsRefetch();
-    },
-    [createWorkspaceMutation, setCurrentWorkspace, projectsRefetch, navigate, t],
-  );
-
   return {
     username,
     privateProjectsAllowed,
@@ -160,7 +130,6 @@ export default () => {
     handleProjectSort,
     handleProjectCreate,
     handleProjectNavigation,
-    handleWorkspaceCreate,
     handleProjectAliasCheck,
     projectsRefetch,
     handlePageChange,

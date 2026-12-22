@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -38,7 +39,6 @@ type Config struct {
 	Mailer              string            `pp:",omitempty"`
 	SMTP                SMTPConfig        `pp:",omitempty"`
 	SendGrid            SendGridConfig    `pp:",omitempty"`
-	SignupSecret        string            `pp:",omitempty"`
 	GCS                 GCSConfig         `pp:",omitempty"`
 	Task                gcp.TaskConfig    `pp:",omitempty"`
 	Web                 map[string]string `pp:",omitempty"`
@@ -79,6 +79,8 @@ type Config struct {
 
 	// Account API Configuration
 	Account_Api AccountAPIConfig `pp:",omitempty"`
+
+	Accounts_Mock bool `pp:",omitempty"`
 
 	// Policy Checker Configuration
 	Policy_Checker PolicyCheckerConfig `pp:",omitempty"`
@@ -152,11 +154,9 @@ type GraphQLConfig struct {
 type AuthConfigs []AuthConfig
 
 type Auth0Config struct {
-	Domain       string `pp:",omitempty"`
-	Audience     string `pp:",omitempty"`
-	ClientID     string `pp:",omitempty"`
-	ClientSecret string `pp:",omitempty"`
-	WebClientID  string `pp:",omitempty"`
+	Domain      string `pp:",omitempty"`
+	Audience    string `pp:",omitempty"`
+	WebClientID string `pp:",omitempty"`
 }
 
 type CognitoConfig struct {
@@ -399,8 +399,14 @@ func ReadConfig(debug bool) (*Config, error) {
 		c.Task.AccountDBName = c.DB_Account
 	}
 
+	if err == nil && c.Accounts_Mock && c.Account_Api.Enabled {
+		err = ErrAccountsMockWithAccountAPI
+	}
+
 	return &c, err
 }
+
+var ErrAccountsMockWithAccountAPI = errors.New("REEARTH_CMS_ACCOUNTS_MOCK and REEARTH_CMS_ACCOUNT_API_ENABLED can't both be true")
 
 func (c *Config) Print() string {
 	s := pp.Sprint(c)
@@ -418,7 +424,6 @@ func (c *Config) Print() string {
 func (c *Config) secrets() []string {
 	s := []string{
 		c.DB,
-		c.Auth0.ClientSecret,
 		c.InternalApi.Token,
 		c.HealthCheck.Username,
 		c.HealthCheck.Password,

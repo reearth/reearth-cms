@@ -4,7 +4,6 @@ import CMSWrapperMolecule from "@reearth-cms/components/molecules/CMSWrapper";
 import MoleculeHeader from "@reearth-cms/components/molecules/Common/Header";
 import ProjectCreationModal from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
 import ProjectMenu from "@reearth-cms/components/molecules/Common/ProjectMenu";
-import WorkspaceCreationModal from "@reearth-cms/components/molecules/Common/WorkspaceCreationModal";
 import useUploaderHooks from "@reearth-cms/components/molecules/Uploader/hooks";
 
 import useHooks from "./hooks";
@@ -26,16 +25,12 @@ const CMSWrapper: React.FC = () => {
     personalWorkspace,
     workspaces,
     currentWorkspace,
-    workspaceModalShown,
     currentProject,
     selectedKey,
     secondaryRoute,
     collapsedMainMenu,
     handleCollapse,
     handleProjectMenuNavigate,
-    handleWorkspaceModalClose,
-    handleWorkspaceModalOpen,
-    handleWorkspaceCreate,
     handleNavigateToSettings,
     handleWorkspaceSettingsNavigate,
     handleMembersNavigate,
@@ -45,6 +40,7 @@ const CMSWrapper: React.FC = () => {
     handleWorkspaceNavigation,
     handleHomeNavigation,
     logoUrl,
+    hasDashboard,
   } = useHooks();
   const { isShowUploader, shouldPreventReload, uploaderState } = useUploaderHooks();
 
@@ -58,7 +54,7 @@ const CMSWrapper: React.FC = () => {
         onCollapse={handleCollapse}
         headerComponent={
           <MoleculeHeader
-            onWorkspaceModalOpen={handleWorkspaceModalOpen}
+            hasDashboard={hasDashboard}
             onNavigateToSettings={handleNavigateToSettings}
             onWorkspaceSettingsNavigate={handleWorkspaceSettingsNavigate}
             onMembersNavigate={handleMembersNavigate}
@@ -91,11 +87,6 @@ const CMSWrapper: React.FC = () => {
           )
         }
         contentComponent={<Outlet />}
-      />
-      <WorkspaceCreationModal
-        open={workspaceModalShown}
-        onClose={handleWorkspaceModalClose}
-        onSubmit={handleWorkspaceCreate}
       />
       <ProjectCreationModal
         open={projectModalShown}

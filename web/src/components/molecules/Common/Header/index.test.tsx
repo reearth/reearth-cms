@@ -27,7 +27,6 @@ const renderHeader = (props: Partial<React.ComponentProps<typeof Header>> = {}) 
   const handlers = {
     onProjectNavigation: vi.fn(),
     onProjectModalOpen: vi.fn(),
-    onWorkspaceModalOpen: vi.fn(),
     onNavigateToSettings: vi.fn(),
     onWorkspaceSettingsNavigate: vi.fn(),
     onMembersNavigate: vi.fn(),
@@ -44,6 +43,7 @@ const renderHeader = (props: Partial<React.ComponentProps<typeof Header>> = {}) 
       personalWorkspace={personalWorkspace}
       currentWorkspace={teamWorkspace}
       workspaces={[personalWorkspace, teamWorkspace]}
+      hasDashboard={true}
       {...handlers}
       {...props}
     />,
@@ -98,6 +98,16 @@ describe("Header", () => {
       await user.click(within(menu).getByText("Workspace Settings"));
       expect(onWorkspaceSettingsNavigate).toHaveBeenCalledTimes(1);
     });
+
+    test("has no workspace settings or members without a dashboard", async () => {
+      const { user } = renderHeader({ hasDashboard: false });
+
+      const menu = await openWorkspaceDropdown(user);
+
+      expect(within(menu).getByText("Workspace")).toBeInTheDocument();
+      expect(within(menu).queryByText("Workspace Settings")).not.toBeInTheDocument();
+      expect(within(menu).queryByText("Members")).not.toBeInTheDocument();
+    });
   });
 
   describe("workspace switch submenu", () => {
@@ -117,17 +127,7 @@ describe("Header", () => {
       expect(onWorkspaceNavigation).toHaveBeenCalledWith(personalWorkspace.id);
     });
 
-    test("opens the workspace creation modal from New workspace", async () => {
-      const { user, onWorkspaceModalOpen } = renderHeader();
-
-      await openSwitchSubmenu(user);
-      await user.click(screen.getByText("New workspace"));
-
-      expect(onWorkspaceModalOpen).toHaveBeenCalledTimes(1);
-    });
-
-    test("hides New workspace when the workspace UI is disabled", async () => {
-      window.REEARTH_CONFIG = { api: "/api", disableWorkspaceUi: true } as Config;
+    test("has no way to create a workspace", async () => {
       const { user } = renderHeader();
 
       await openSwitchSubmenu(user);
@@ -187,6 +187,16 @@ describe("Header", () => {
       await user.click(await screen.findByText("Logout"));
       expect(logout).toHaveBeenCalled();
     });
+
+    test("has no Account Settings without a dashboard", async () => {
+      const { user } = renderHeader({ currentWorkspace: teamWorkspace, hasDashboard: false });
+
+      const avatars = screen.getAllByText("J");
+      await user.click(avatars[avatars.length - 1]);
+
+      expect(await screen.findByText("Logout")).toBeInTheDocument();
+      expect(screen.queryByText("Account Settings")).not.toBeInTheDocument();
+    });
   });
 
   // e2e locates the header navigation by these anchors
@@ -205,15 +215,9 @@ describe("Header", () => {
       expect(screen.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__Members)).toHaveTextContent(
         "Members",
       );
-      // jsdom clicks the <li> itself; antd listens on its title, which a real click lands on
-      await user.click(
-        within(screen.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__CurrentWorkspace)).getByText(
-          teamWorkspace.name,
-        ),
-      );
       expect(
-        await screen.findByTestId(DATA_TEST_ID.Header__WorkspaceMenu__NewWorkspace),
-      ).toHaveTextContent("New workspace");
+        screen.getByTestId(DATA_TEST_ID.Header__WorkspaceMenu__CurrentWorkspace),
+      ).toHaveTextContent(teamWorkspace.name);
 
       await user.click(screen.getByTestId(DATA_TEST_ID.Header__IntegrationButton));
       expect(

@@ -2,7 +2,6 @@ package gql
 
 import (
 	"context"
-	"strings"
 
 	"github.com/reearth/reearth-cms/server/internal/adapter/gql/gqlmodel"
 	"github.com/reearth/reearth-cms/server/internal/usecase/interfaces"
@@ -39,21 +38,5 @@ func (c *UserLoader) Fetch(ctx context.Context, ids []gqlmodel.ID) ([]*gqlmodel.
 			return nil
 		}
 		return gqlmodel.ToUser(u)
-	}), nil
-}
-
-// Search finds users to invite to a workspace. Names match partially; a keyword
-// containing "@" matches only the user with that exact email (see gateway.AccountUsers).
-// The GraphQL User type has no email field; only Me exposes the signed-in user's own email.
-func (c *UserLoader) Search(ctx context.Context, keyword string) ([]*gqlmodel.User, error) {
-	res, err := c.usecase.Search(ctx, strings.TrimSpace(keyword))
-	if err != nil {
-		return nil, err
-	}
-	return lo.FilterMap(res, func(u *user.User, _ int) (*gqlmodel.User, bool) {
-		if u == nil {
-			return nil, false
-		}
-		return gqlmodel.ToUser(u), true
 	}), nil
 }

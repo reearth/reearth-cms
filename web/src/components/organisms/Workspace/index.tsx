@@ -19,7 +19,6 @@ const Workspace: React.FC = () => {
     handleProjectSort,
     handleProjectCreate,
     handleProjectNavigation,
-    handleWorkspaceCreate,
     handleProjectAliasCheck,
     handlePageChange,
   } = useHooks();
@@ -41,7 +40,6 @@ const Workspace: React.FC = () => {
       onProjectSort={handleProjectSort}
       onProjectNavigation={handleProjectNavigation}
       onProjectCreate={handleProjectCreate}
-      onWorkspaceCreate={handleWorkspaceCreate}
       onProjectAliasCheck={handleProjectAliasCheck}
       onPageChange={handlePageChange}
     />

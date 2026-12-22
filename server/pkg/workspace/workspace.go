@@ -8,8 +8,6 @@ import (
 // UserMember is a user's membership in a workspace.
 type UserMember struct {
 	Role Role
-	// Host is the account host of the member; empty for local users.
-	Host string
 }
 
 // IntegrationMember is an integration's membership in a workspace.
