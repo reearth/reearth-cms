@@ -18,7 +18,6 @@ var commands = map[string]command{
 	"text-normalization":    TextNormalizationMigration,
 	"drop-event-collection": DropEventCollection,
 	"metadata-item-threads": MetadataItemThreads,
-	"geometry-unification":  GeometryUnification,
 	"project-alias":         ProjectAlias,
 }
 
