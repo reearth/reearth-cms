@@ -10,6 +10,8 @@ import UserAvatar from "@reearth-cms/components/atoms/UserAvatar";
 import type { Project, Workspace } from "@reearth-cms/components/molecules/Workspace/types";
 import { ProjectVisibility } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { useT } from "@reearth-cms/i18n";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
+import { Constant } from "@reearth-cms/utils/constant";
 import { AntdToken, CustomColor } from "@reearth-cms/utils/style";
 
 import AppLauncher from "./AppLauncher";
@@ -48,6 +50,8 @@ const HeaderMolecule: React.FC<Props> = ({
     () => currentWorkspace?.id === personalWorkspace?.id,
     [currentWorkspace?.id, personalWorkspace?.id],
   );
+
+  const cookiePolicyUrl = window.REEARTH_CONFIG?.cookiePolicyUrl;
 
   const WorkspacesItems: MenuProps["items"] = useMemo(
     () => [
@@ -114,13 +118,32 @@ const HeaderMolecule: React.FC<Props> = ({
           ]
         : []),
       {
+        label: t("Share feedback"),
+        key: "share-feedback",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__ShareFeedback,
+        icon: <Icon icon="feedback" />,
+        extra: <Icon icon="arrowUpRight" />,
+        onClick: () => window.open(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer"),
+      },
+      {
+        label: t("Cookie Policy"),
+        key: "cookie-policy",
+        "data-testid": DATA_TEST_ID.Header__AccountMenu__CookiePolicy,
+        icon: <Icon icon="fileText" />,
+        extra: <Icon icon="arrowUpRight" />,
+        disabled: !cookiePolicyUrl,
+        onClick: () => {
+          if (cookiePolicyUrl) window.open(cookiePolicyUrl, "_blank", "noopener,noreferrer");
+        },
+      },
+      {
         label: t("Logout"),
         key: "logout",
         icon: <Icon icon="logout" />,
         onClick: logout,
       },
     ],
-    [t, hasDashboard, onNavigateToSettings, logout],
+    [t, hasDashboard, cookiePolicyUrl, onNavigateToSettings, logout],
   );
 
   return (
