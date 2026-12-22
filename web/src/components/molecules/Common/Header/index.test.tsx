@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { Workspace } from "@reearth-cms/components/molecules/Workspace/types";
+import type { Config } from "@reearth-cms/config";
+import { DATA_TEST_ID } from "@reearth-cms/test/utils";
 import { Constant } from "@reearth-cms/utils/constant";
 
 import Header from ".";
@@ -64,5 +66,41 @@ describe("Header", () => {
 
     expect(open).toHaveBeenCalledWith(Constant.FEEDBACK_URL, "_blank", "noopener,noreferrer");
     open.mockRestore();
+  });
+
+  describe("Cookie Policy", () => {
+    const originalConfig = window.REEARTH_CONFIG;
+
+    afterEach(() => {
+      window.REEARTH_CONFIG = originalConfig;
+      vi.restoreAllMocks();
+    });
+
+    test("opens in a new tab when its URL is configured", async () => {
+      const url = "https://reearth.io/cookie-policy";
+      window.REEARTH_CONFIG = { api: "/api", cookiePolicyUrl: url } as Config;
+      const open = vi.spyOn(window, "open").mockImplementation(() => null);
+      renderHeader(false);
+      await openAccountMenu();
+
+      const item = screen.getByTestId(DATA_TEST_ID.Header__AccountMenu__CookiePolicy);
+      expect(item).not.toHaveAttribute("aria-disabled", "true");
+      await userEvent.setup().click(within(item).getByText("Cookie Policy"));
+
+      expect(open).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
+    });
+
+    test.each([undefined, null, ""])("is disabled when its URL is %j", async cookiePolicyUrl => {
+      window.REEARTH_CONFIG = { api: "/api", cookiePolicyUrl } as Config;
+      const open = vi.spyOn(window, "open").mockImplementation(() => null);
+      renderHeader(false);
+      await openAccountMenu();
+
+      const item = screen.getByTestId(DATA_TEST_ID.Header__AccountMenu__CookiePolicy);
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      await userEvent.setup().click(within(item).getByText("Cookie Policy"));
+
+      expect(open).not.toHaveBeenCalled();
+    });
   });
 });

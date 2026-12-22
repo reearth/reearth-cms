@@ -16,6 +16,7 @@ export type Config = {
   dashboardBaseUrl?: string;
   visualizerBaseUrl?: string;
   flowBaseUrl?: string;
+  cookiePolicyUrl?: string | null;
 } & AuthInfo;
 
 const env = import.meta.env;
@@ -47,6 +48,7 @@ export const defaultConfig: Config = {
   dashboardBaseUrl: env.REEARTH_CMS_DASHBOARD_BASE_URL,
   visualizerBaseUrl: env.REEARTH_CMS_VISUALIZER_BASE_URL,
   flowBaseUrl: env.REEARTH_CMS_FLOW_BASE_URL,
+  cookiePolicyUrl: env.REEARTH_CMS_COOKIE_POLICY_URL,
 };
 
 export default async function loadConfig() {

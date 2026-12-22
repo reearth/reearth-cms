@@ -304,6 +304,7 @@ export enum DATA_TEST_ID {
 
   // Header
   Header__AccountMenu__ShareFeedback = "Header__AccountMenu__ShareFeedback",
+  Header__AccountMenu__CookiePolicy = "Header__AccountMenu__CookiePolicy",
 
   // AppLauncher
   AppLauncher__Trigger = "AppLauncher__Trigger",

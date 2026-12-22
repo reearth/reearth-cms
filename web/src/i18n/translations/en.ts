@@ -154,6 +154,7 @@ export default {
   "Continue anyway": "",
   "Control": "",
   "Control the visibility scope of the Public API": "",
+  "Cookie Policy": "",
   "Coordinates": "",
   "Coordinates are shown here for points, lines and polygons only.": "",
   "Coordinates must be [longitude, latitude]": "",

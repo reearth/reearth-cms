@@ -141,6 +141,7 @@ export default {
   "Continue anyway": "このまま追加",
   "Control": "制御",
   "Control the visibility scope of the Public API": "パブリックAPIの配信範囲を制御",
+  "Cookie Policy": "クッキーポリシー",
   "Coordinates": "座標",
   "Coordinates are shown here for points, lines and polygons only.": "ここではポイント・ライン・ポリゴンの座標のみ表示されます。",
   "Coordinates must be [longitude, latitude]": "座標は [経度, 緯度] の順で指定してください",
