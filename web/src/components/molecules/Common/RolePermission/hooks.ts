@@ -58,14 +58,6 @@ export const useRoleNoticeMessage = (notice: RoleNoticeType, role?: Role): strin
             return undefined;
         }
 
-      case RoleNoticeType.MEMBERS:
-        return role === "READER" || role === "WRITER"
-          ? t(
-              "You're a {{role}} in this workspace. Only Owners and Maintainers can invite people, change roles or remove people.",
-              { role: t(role) },
-            )
-          : undefined;
-
       case RoleNoticeType.WORKSPACE_SETTINGS:
         return role === "READER" || role === "WRITER"
           ? t(

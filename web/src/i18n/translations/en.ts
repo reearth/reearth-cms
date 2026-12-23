@@ -878,7 +878,6 @@ export default {
   "You can preview errors here or download the error log": "",
   "You can write some here to describe this record.": "",
   "You're a {{role}} in this workspace. Only Owners and Maintainers can change these settings.": "",
-  "You're a {{role}} in this workspace. Only Owners and Maintainers can invite people, change roles or remove people.": "",
   "You're a Reader in this workspace. You can open projects but not edit them. Ask an Owner or Maintainer if you need to edit.": "",
   "You're a Reader in this workspace. You can view these settings but not change them. Ask an Owner or Maintainer if you need to.": "",
   "You're a Writer in this workspace. Only Owners and Maintainers can edit General and Request, or change project visibility.": "",

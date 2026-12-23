@@ -861,7 +861,6 @@ export default {
   "You can preview errors here or download the error log": "ここでエラーをプレビューしたり、エラーログをダウンロードしたりできます。",
   "You can write some here to describe this record.": "このレコードの説明をここに記入できます。",
   "You're a {{role}} in this workspace. Only Owners and Maintainers can change these settings.": "このワークスペースでのあなたのロールは{{role}}です。これらの設定を変更できるのは、所有者と管理者のみです。",
-  "You're a {{role}} in this workspace. Only Owners and Maintainers can invite people, change roles or remove people.": "このワークスペースでのあなたのロールは{{role}}です。メンバーの招待、ロールの変更、メンバーの削除ができるのは、所有者と管理者のみです。",
   "You're a Reader in this workspace. You can open projects but not edit them. Ask an Owner or Maintainer if you need to edit.": "このワークスペースでのあなたのロールは閲覧者です。プロジェクトを開くことはできますが、編集はできません。編集が必要な場合は、所有者または管理者に依頼してください。",
   "You're a Reader in this workspace. You can view these settings but not change them. Ask an Owner or Maintainer if you need to.": "このワークスペースでのあなたのロールは閲覧者です。これらの設定を閲覧できますが、変更はできません。変更が必要な場合は、所有者または管理者に依頼してください。",
   "You're a Writer in this workspace. Only Owners and Maintainers can edit General and Request, or change project visibility.": "このワークスペースでのあなたのロールは編集者です。一般設定とリクエスト設定の編集、およびプロジェクトの公開範囲の変更ができるのは、所有者と管理者のみです。",
