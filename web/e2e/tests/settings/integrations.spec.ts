@@ -17,7 +17,14 @@ test.afterEach(async ({ integrationsPage }) => {
   await expect(integrationsPage.integrationTextById(id)).toBeHidden();
 });
 
-test("Integration CRUD and searching has succeeded", async ({ integrationsPage, page }) => {
+// CMS has one workspace, and an integration the user creates is a member of it straight away,
+// with the Owner role. Connecting an integration, changing its role and removing it from the
+// workspace are not supported (they return "not supported in mock mode"), so the test checks
+// the membership it gets on creation.
+test("Created integration is listed in the workspace and can be searched", async ({
+  integrationsPage,
+  page,
+}) => {
   await test.step("Create integration", async () => {
     await integrationsPage.myIntegrationsMenuItem.click();
     await expect(integrationsPage.createIntegrationButton).toBeVisible();
@@ -31,41 +38,16 @@ test("Integration CRUD and searching has succeeded", async ({ integrationsPage, 
     await page.waitForLoadState("networkidle");
   });
 
-  await test.step("Connect integration", async () => {
+  await test.step("Verify integration is a member of the workspace", async () => {
     await integrationsPage.integrationsMenuItem.click();
     await page.waitForLoadState("networkidle");
-    await expect(integrationsPage.connectIntegrationButton).toBeVisible();
-    await integrationsPage.connectIntegrationButton.click();
-    await expect(integrationsPage.integrationTextById(id)).toBeVisible();
-    await integrationsPage.integrationTextById(id).click();
-    await expect(integrationsPage.connectButton).toBeVisible();
-    await integrationsPage.clickAndExpectSuccess(integrationsPage.connectButton);
-    await page.waitForLoadState("networkidle");
-  });
-
-  await test.step("Verify integration is connected", async () => {
     await expect(integrationsPage.integrationCellById(id)).toBeVisible();
+    await expect(integrationsPage.integrationRowById(id)).toContainText("Owner");
     await expect(integrationsPage.connectIntegrationButton).toBeVisible();
     await integrationsPage.connectIntegrationButton.click();
-    await expect(integrationsPage.dialogIntegrationTextById(id)).toBeHidden();
     await expect(integrationsPage.cancelButton).toBeVisible();
+    await expect(integrationsPage.dialogIntegrationTextById(id)).toBeHidden();
     await integrationsPage.cancelButton.click();
-    await page.waitForLoadState("networkidle");
-  });
-
-  await test.step("Search and update role", async () => {
-    await integrationsPage.searchInput.click();
-    await integrationsPage.searchInput.fill(id);
-    await integrationsPage.searchButton.click();
-    await page.waitForLoadState("networkidle");
-    await expect(integrationsPage.settingSvgButton).toBeVisible();
-    await integrationsPage.settingSvgButton.click();
-    await expect(integrationsPage.readerRoleOption).toBeVisible();
-    await integrationsPage.readerRoleOption.click();
-    await integrationsPage.writerRoleOption.click();
-    await expect(integrationsPage.saveButton).toBeVisible();
-    await integrationsPage.clickAndExpectSuccess(integrationsPage.saveButton);
-    await expect(integrationsPage.writerCell).toBeVisible();
     await page.waitForLoadState("networkidle");
   });
 
@@ -80,20 +62,5 @@ test("Integration CRUD and searching has succeeded", async ({ integrationsPage, 
     await integrationsPage.searchButton.click();
     await page.waitForLoadState("networkidle");
     await expect(integrationsPage.integrationCellById(id)).toBeVisible();
-    await page.waitForLoadState("networkidle");
-  });
-
-  await test.step("Remove integration and verify", async () => {
-    await expect(integrationsPage.selectAllCheckbox).toBeVisible();
-    await integrationsPage.selectAllCheckbox.check();
-    await expect(integrationsPage.removeText).toBeVisible();
-    await integrationsPage.clickAndExpectSuccess(integrationsPage.removeText);
-    await page.waitForLoadState("networkidle");
-    await expect(integrationsPage.connectIntegrationButton).toBeVisible();
-    await integrationsPage.connectIntegrationButton.click();
-    await expect(integrationsPage.dialogIntegrationTextById(id)).toBeVisible();
-    await expect(integrationsPage.cancelButton).toBeVisible();
-    await integrationsPage.cancelButton.click();
-    await page.waitForLoadState("networkidle");
   });
 });
