@@ -58,8 +58,6 @@ func TestFromSchemaTypeProperty(t *testing.T) {
 		{input: integrationapi.ValueTypeInteger, want: value.TypeInteger},
 		{input: integrationapi.ValueTypeNumber, want: value.TypeNumber},
 		{input: integrationapi.ValueTypeUrl, want: value.TypeURL},
-		{input: integrationapi.ValueTypeGeometryObject, want: value.TypeGeometryObject},
-		{input: integrationapi.ValueTypeGeometryEditor, want: value.TypeGeometryEditor},
 		{input: integrationapi.ValueTypeGeometry, want: value.TypeGeometry},
 		{input: integrationapi.ValueTypeReference, wantErr: ErrNotImplemented},
 		{input: integrationapi.ValueTypeGroup, wantErr: ErrNotImplemented},

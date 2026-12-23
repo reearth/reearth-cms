@@ -1,10 +1,6 @@
 import type { UploadFile } from "@reearth-cms/components/atoms/Upload";
 import type { UploadType } from "@reearth-cms/components/molecules/Asset/AssetList";
 import type { Asset, SortType } from "@reearth-cms/components/molecules/Asset/types";
-import type {
-  ObjectSupportedType,
-  EditorSupportedType,
-} from "@reearth-cms/components/molecules/Schema/types";
 
 import type { SchemaFieldType } from "../../types";
 
@@ -26,7 +22,6 @@ type Props = {
   selectedType: SchemaFieldType;
   selectedValues?: string[];
   selectedTags?: { id: string; name: string; color: string }[];
-  selectedSupportedTypes?: ObjectSupportedType[] | EditorSupportedType;
   maxLength?: number;
   min?: number;
   max?: number;
@@ -59,7 +54,6 @@ const FieldDefaultInputs: React.FC<Props> = ({
   selectedType,
   selectedValues,
   selectedTags,
-  selectedSupportedTypes,
   maxLength,
   min,
   max,
@@ -138,16 +132,7 @@ const FieldDefaultInputs: React.FC<Props> = ({
     case "Group":
       return <GroupField />;
     case "Geometry":
-      return <GeometryField unified isEditor={false} multiple={multiple} />;
-    case "GeometryObject":
-    case "GeometryEditor":
-      return (
-        <GeometryField
-          supportedTypes={selectedSupportedTypes}
-          isEditor={selectedType === "GeometryEditor"}
-          multiple={multiple}
-        />
-      );
+      return <GeometryField multiple={multiple} />;
     case "Text":
     default:
       return <TextField multiple={multiple} maxLength={maxLength} />;

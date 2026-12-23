@@ -2074,8 +2074,6 @@ components:
         - url
         - group
         - tag
-        - geometryObject
-        - geometryEditor
         - geometry
     fieldCreateType:
       type: string
@@ -2093,8 +2091,6 @@ components:
         - number
         - url
         - tag
-        - geometryObject
-        - geometryEditor
         - geometry
     tagResponse:
       type: object

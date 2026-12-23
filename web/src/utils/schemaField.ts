@@ -4,11 +4,7 @@ import { SchemaFieldType } from "@reearth-cms/components/molecules/Schema/types"
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export abstract class SchemaFieldUtils {
   public static readonly GEOMETRY_FIELD_TYPES: ReadonlySet<SchemaFieldType> =
-    new Set<SchemaFieldType>([
-      SchemaFieldType.Geometry,
-      SchemaFieldType.GeometryObject,
-      SchemaFieldType.GeometryEditor,
-    ]);
+    new Set<SchemaFieldType>([SchemaFieldType.Geometry]);
 
   public static isGeometryType(type: SchemaFieldType): boolean {
     return SchemaFieldUtils.GEOMETRY_FIELD_TYPES.has(type);

@@ -1,24 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import Notification from "@reearth-cms/components/atoms/Notification";
-import type { ObjectSupportedType } from "@reearth-cms/components/molecules/Schema/types";
 import { useT } from "@reearth-cms/i18n";
-import { GeometryKind, GeoUtils } from "@reearth-cms/utils/geoUtils";
+import { GeoUtils } from "@reearth-cms/utils/geoUtils";
 
 import { collectionToText, readFieldValue } from "./core/fieldValue";
 import type { FieldValue, StoredValue } from "./core/fieldValue";
 import EditorModal from "./EditorModal";
 import FieldPreview from "./FieldPreview";
 
-const KIND_BY_SUPPORTED_TYPE: Record<ObjectSupportedType, GeometryKind> = {
-  POINT: GeometryKind.POINT,
-  MULTIPOINT: GeometryKind.MULTI_POINT,
-  LINESTRING: GeometryKind.LINE_STRING,
-  MULTILINESTRING: GeometryKind.MULTI_LINE_STRING,
-  POLYGON: GeometryKind.POLYGON,
-  MULTIPOLYGON: GeometryKind.MULTI_POLYGON,
-  GEOMETRYCOLLECTION: GeometryKind.GEOMETRY_COLLECTION,
-};
+// The Geometry field accepts every GeoJSON geometry type.
+const ALLOWED_KINDS = GeoUtils.ALL_KINDS;
 
 type Props = {
   /** Injected by antd Form.Item: a GeoJSON geometry, or a list of them when `multiple`. */
@@ -26,8 +18,6 @@ type Props = {
   onChange?: (value: FieldValue) => void;
   title: string;
   multiple: boolean;
-  /** Legacy Geometry Object restriction; omitted means every GeoJSON geometry type. */
-  supportedTypes?: ObjectSupportedType[];
   disabled?: boolean;
   onValidityChange?: (valid: boolean) => void;
 };
@@ -41,24 +31,15 @@ const GeometryEditorV2: React.FC<Props> = ({
   onChange,
   title,
   multiple,
-  supportedTypes,
   disabled = false,
   onValidityChange,
 }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
 
-  const allowedKinds = useMemo(
-    () =>
-      supportedTypes?.length
-        ? supportedTypes.map(type => KIND_BY_SUPPORTED_TYPE[type])
-        : [...GeoUtils.ALL_KINDS],
-    [supportedTypes],
-  );
-
   const read = useMemo(
-    () => readFieldValue(value, multiple, { allowedKinds }),
-    [allowedKinds, multiple, value],
+    () => readFieldValue(value, multiple, { allowedKinds: ALLOWED_KINDS }),
+    [multiple, value],
   );
 
   useEffect(() => onValidityChange?.(read.ok), [onValidityChange, read.ok]);
@@ -85,7 +66,7 @@ const GeometryEditorV2: React.FC<Props> = ({
         title={title}
         multiple={multiple}
         readOnly={disabled}
-        allowedKinds={allowedKinds}
+        allowedKinds={ALLOWED_KINDS}
         value={value}
         onApply={next => onChange?.(next)}
         onClose={() => setOpen(false)}

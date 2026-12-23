@@ -23,7 +23,7 @@ type Props = {
 
 /** A read-only map of a stored geometry value, framed to fit it. */
 const GeometryMiniMap: React.FC<Props> = ({ value, multiple, fallback }) => {
-  // Every kind is accepted: this only shows what is stored, legacy fields included.
+  // Every kind is accepted: this only shows what is stored.
   const result = useMemo<ReadResult>(() => readFieldValue(value, multiple), [value, multiple]);
   return result.ok ? <MiniMap collection={result.collection} /> : <>{fallback}</>;
 };

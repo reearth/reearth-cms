@@ -5,11 +5,7 @@ import type {
   ImportFieldInput,
 } from "@reearth-cms/components/molecules/Schema/types";
 import { ExportSchemaFieldType } from "@reearth-cms/components/molecules/Schema/types";
-import type {
-  GeometryEditorSupportedType,
-  GeometryObjectSupportedType,
-  SchemaFieldTypePropertyInput,
-} from "@reearth-cms/gql/__generated__/graphql.generated";
+import type { SchemaFieldTypePropertyInput } from "@reearth-cms/gql/__generated__/graphql.generated";
 import { Constant } from "@reearth-cms/utils/constant";
 import type { ImportSchema, ImportSchemaField } from "@reearth-cms/utils/importSchema";
 
@@ -44,10 +40,6 @@ export abstract class SchemaHelpers {
         return "URL";
       case "group":
         return "Group";
-      case "geometryObject":
-        return "GeometryObject";
-      case "geometryEditor":
-        return "GeometryEditor";
       case "geometry":
         return "Geometry";
       case "text":
@@ -103,22 +95,6 @@ export abstract class SchemaHelpers {
       case ExportSchemaFieldType.URL:
         return {
           url: { defaultValue: field["x-defaultValue"] },
-        };
-      case ExportSchemaFieldType.GeometryObject:
-        return {
-          geometryObject: {
-            defaultValue: field["x-defaultValue"],
-            supportedTypes: (field["x-geoSupportedTypes"] ?? []) as GeometryObjectSupportedType[],
-          },
-        };
-      case ExportSchemaFieldType.GeometryEditor:
-        return {
-          geometryEditor: {
-            defaultValue: field["x-defaultValue"],
-            supportedTypes: (field["x-geoSupportedType"]
-              ? [field["x-geoSupportedType"]]
-              : []) as GeometryEditorSupportedType[],
-          },
         };
       case ExportSchemaFieldType.Geometry:
         return {
