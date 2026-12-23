@@ -1,9 +1,20 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
 
-// CMS has one workspace, so these tests change its settings and undo each change.
+// CMS has one workspace, shared by every test. Each test starts with no tiles or terrains and
+// the workspace's previous settings are put back afterwards, so nothing it creates is left
+// behind for the next test or run.
+let restoreSettings: (() => Promise<void>) | undefined;
+
 test.beforeEach(async ({ reearth, settingsPage }) => {
+  const appRequest = settingsPage.waitForAuthorizedGraphQL();
   await reearth.goto("/", { waitUntil: "domcontentloaded" });
+  restoreSettings = await settingsPage.emptyWorkspaceSettings(await appRequest);
   await settingsPage.settingsMenuItem.click();
+});
+
+test.afterEach(async () => {
+  await restoreSettings?.();
+  restoreSettings = undefined;
 });
 
 test("Tiles CRUD has succeeded", async ({ settingsPage, page }) => {
