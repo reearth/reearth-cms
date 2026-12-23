@@ -172,7 +172,13 @@ const Provider: React.FC<Props> = ({ children }) => {
       ApolloLink.split(
         isSubscription,
         ApolloLink.split(shouldUseWebSocket, wsLink, sseLink), // Subscriptions: WS or SSE
-        ApolloLink.from([authLink, uploadLink]), // Queries/mutations
+        ApolloLink.from([
+          ...(import.meta.env.DEV && window.REEARTH_FAKE_SAAS_LINK
+            ? [window.REEARTH_FAKE_SAAS_LINK]
+            : []),
+          authLink,
+          uploadLink,
+        ]), // Queries/mutations
       ),
     ]),
     cache,

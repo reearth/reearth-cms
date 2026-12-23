@@ -1,3 +1,5 @@
+import type { ApolloLink } from "@apollo/client";
+
 import { getAuthInfo } from "./authInfo";
 import type { AuthInfo } from "./authInfo";
 import { configureCognito } from "./aws";
@@ -17,6 +19,9 @@ export type Config = {
   visualizerBaseUrl?: string;
   flowBaseUrl?: string;
   cookiePolicyUrl?: string | null;
+  // Dev server only (REEARTH_CMS_FAKE_SAAS=true): fake team workspaces with each role, fake
+  // creators and SaaS-only links, for manual testing against the mock accounts backend.
+  fakeSaas?: boolean;
 } & AuthInfo;
 
 const env = import.meta.env;
@@ -59,6 +64,11 @@ export default async function loadConfig() {
     ...(await (await fetch("/reearth_config.json")).json()),
   };
 
+  if (import.meta.env.DEV && window.REEARTH_CONFIG?.fakeSaas) {
+    const { FakeSaas } = await import("@reearth-cms/gql/fakeSaas");
+    FakeSaas.enable();
+  }
+
   const authInfo = getAuthInfo(window.REEARTH_CONFIG);
   if (authInfo?.authProvider === "cognito") configureCognito(authInfo.cognito ?? authInfo);
   if (authInfo?.authProvider === "firebase") configureFirebase(authInfo.firebase ?? authInfo);
@@ -77,5 +87,6 @@ declare global {
   interface Window {
     REEARTH_CONFIG?: Config;
     REEARTH_E2E_ACCESS_TOKEN?: string;
+    REEARTH_FAKE_SAAS_LINK?: ApolloLink;
   }
 }
