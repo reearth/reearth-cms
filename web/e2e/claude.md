@@ -343,6 +343,8 @@ test("My feature works correctly", async ({ myFeaturePage }) => {
 });
 ```
 
+If the spec changes account-wide state (language, login session, integrations, personal workspace projects), add it to `sharedStateSpecs` in `playwright.config.ts` so it runs one test at a time.
+
 ## 🚀 Running Tests
 
 ### Run All Tests
