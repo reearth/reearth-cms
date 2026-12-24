@@ -1,22 +1,23 @@
 import type { TooltipProps } from "antd";
 
 import Tooltip from "@reearth-cms/components/atoms/Tooltip";
+import type { Role } from "@reearth-cms/components/molecules/Member/types";
 
 import { usePermissionMessage } from "./hooks";
 import type { PermissionAction } from "./types";
 
 type Props = {
-  allowed: boolean;
+  role?: Role;
   action: PermissionAction;
   placement?: TooltipProps["placement"];
   children: React.ReactNode;
 };
 
-const PermissionTooltip: React.FC<Props> = ({ allowed, action, placement, children }) => {
-  const message = usePermissionMessage(action);
+const PermissionTooltip: React.FC<Props> = ({ role, action, placement, children }) => {
+  const message = usePermissionMessage(action, role);
 
   return (
-    <Tooltip title={allowed ? undefined : message} placement={placement}>
+    <Tooltip title={message} placement={placement}>
       {children}
     </Tooltip>
   );

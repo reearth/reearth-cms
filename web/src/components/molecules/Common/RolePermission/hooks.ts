@@ -6,27 +6,38 @@ import { useT } from "@reearth-cms/i18n";
 import { PermissionAction, RoleNoticeType } from "./types";
 
 // Full sentences rather than templates so each language can phrase them naturally.
-export const usePermissionMessage = (action: PermissionAction): string => {
+// Returns undefined when the role isn't blocked from the action.
+export const usePermissionMessage = (action: PermissionAction, role?: Role): string | undefined => {
   const t = useT();
 
-  return useMemo(() => {
+  return useMemo<string | undefined>(() => {
     switch (action) {
       case PermissionAction.CREATE_PROJECT:
-        return t("Readers can't create projects. Ask an Owner or Maintainer.");
+        return role === "READER"
+          ? t("Readers can't create projects. Ask an Owner or Maintainer.")
+          : undefined;
 
       case PermissionAction.CREATE_MODEL:
-        return t("Readers can't create models. Ask an Owner or Maintainer.");
+        return role === "READER"
+          ? t("Readers can't create models. Ask an Owner or Maintainer.")
+          : undefined;
 
       case PermissionAction.CREATE_VIEW:
-        return t("Only Owners and Maintainers can create views.");
+        return role === "READER" || role === "WRITER"
+          ? t("Only Owners and Maintainers can create views.")
+          : undefined;
 
       case PermissionAction.CREATE_API_KEY:
-        return t("Only Owners and Maintainers can create API keys.");
+        return role === "READER" || role === "WRITER"
+          ? t("Only Owners and Maintainers can create API keys.")
+          : undefined;
 
       case PermissionAction.CONNECT_INTEGRATION:
-        return t("Only Owners and Maintainers can connect integrations.");
+        return role === "READER" || role === "WRITER"
+          ? t("Only Owners and Maintainers can connect integrations.")
+          : undefined;
     }
-  }, [action, t]);
+  }, [action, role, t]);
 };
 
 // Returns undefined when the role has nothing to be told on that page.
