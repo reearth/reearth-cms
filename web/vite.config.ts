@@ -47,6 +47,7 @@ export default defineConfig({
     serverHeaders(),
     config(),
     injectCommitHashMeta(process.env.GITHUB_SHA || commitHash),
+    forbidDevOnlyModules(),
   ],
   css: {
     preprocessorOptions: {
@@ -167,6 +168,27 @@ function injectCommitHashMeta(commitHash: string): Plugin {
         "</head>",
         `    <meta name="reearth-commit-hash" content="${trimmedCommitHash}" />\n  </head>`,
       );
+    },
+  };
+}
+
+// The fake SaaS mode (src/gql/fakeSaas) is dev-only: it's reached only through a dynamic import
+// behind `import.meta.env.DEV`, which a production build drops. Fail the build if anything ever
+// pulls it into the bundle anyway. Checked on the final chunks, since a module behind a dead
+// branch may still be loaded before tree-shaking removes it.
+function forbidDevOnlyModules(): Plugin {
+  const devOnlyDir = resolve(__dirname, "src/gql/fakeSaas");
+  return {
+    name: "forbid-dev-only-modules",
+    apply: "build",
+    generateBundle(_, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type !== "chunk") continue;
+        const leaked = output.moduleIds.filter(id => id.startsWith(devOnlyDir));
+        if (leaked.length) {
+          this.error(`Dev-only modules in the production bundle: ${leaked.join(", ")}`);
+        }
+      }
     },
   };
 }
