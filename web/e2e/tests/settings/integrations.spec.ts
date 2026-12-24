@@ -38,6 +38,12 @@ test("Integration membership and searching has succeeded", async ({ integrations
     await page.waitForLoadState("networkidle");
     await integrationsPage.integrationsMenuItem.click();
     await page.waitForLoadState("networkidle");
+    // The table shows 10 rows per page in no fixed order, and the shared workspace can have more
+    // integrations; searching lists only this one, on the first page.
+    await integrationsPage.searchInput.click();
+    await integrationsPage.searchInput.fill(id);
+    await integrationsPage.searchButton.click();
+    await page.waitForLoadState("networkidle");
   });
 
   if (mockMode) {
