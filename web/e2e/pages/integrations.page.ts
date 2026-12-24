@@ -128,10 +128,12 @@ export class IntegrationsPage extends BasePage {
     return this.getByRole("button", { name: "Cancel", exact: true });
   }
 
-  get readerRoleOption(): Locator {
-    return this.locator("div")
-      .filter({ hasText: /^Reader$/ })
-      .nth(4);
+  /** The role select in the Integration Setting dialog. */
+  get roleSelect(): Locator {
+    // The box, not its input: antd draws the selected role on top of the input.
+    return this.getByRole("dialog")
+      .locator(".ant-select-selector")
+      .filter({ has: this.getByLabel("Role") });
   }
 
   get writerRoleOption(): Locator {

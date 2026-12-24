@@ -76,14 +76,10 @@ test("Integration membership and searching has succeeded", async ({ integrations
 
   if (!mockMode) {
     await test.step("Update role", async () => {
-      await integrationsPage.searchInput.click();
-      await integrationsPage.searchInput.fill(id);
-      await integrationsPage.searchButton.click();
-      await page.waitForLoadState("networkidle");
       await expect(integrationsPage.integrationSettingsButtonById(id)).toBeVisible();
       await integrationsPage.integrationSettingsButtonById(id).click();
-      await expect(integrationsPage.readerRoleOption).toBeVisible();
-      await integrationsPage.readerRoleOption.click();
+      await expect(integrationsPage.roleSelect).toBeVisible();
+      await integrationsPage.roleSelect.click();
       await integrationsPage.writerRoleOption.click();
       await expect(integrationsPage.saveButton).toBeVisible();
       await integrationsPage.clickAndExpectSuccess(integrationsPage.saveButton);
