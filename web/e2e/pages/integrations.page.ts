@@ -128,38 +128,28 @@ export class IntegrationsPage extends BasePage {
     return this.getByRole("button", { name: "Cancel", exact: true });
   }
 
-  get searchInput(): Locator {
-    return this.getByPlaceholder("input search text");
-  }
-
-  get searchButton(): Locator {
-    return this.getByRole("button", { name: "search" });
-  }
-
-  get settingSvgButton(): Locator {
-    return this.getByRole("cell", { name: "setting" }).locator("svg");
-  }
-
-  get readerRoleOption(): Locator {
-    return this.locator("div")
-      .filter({ hasText: /^Reader$/ })
-      .nth(4);
+  /** The role select in the Integration Setting dialog. */
+  get roleSelect(): Locator {
+    // The box, not its input: antd draws the selected role on top of the input.
+    return this.getByRole("dialog")
+      .locator(".ant-select-selector")
+      .filter({ has: this.getByLabel("Role") });
   }
 
   get writerRoleOption(): Locator {
     return this.getByTitle("Writer");
   }
 
-  get writerCell(): Locator {
-    return this.getByRole("cell", { name: "WRITER" });
-  }
-
-  get selectAllCheckbox(): Locator {
-    return this.getByLabel("", { exact: true });
-  }
-
-  get removeText(): Locator {
+  get removeButton(): Locator {
     return this.getByText("Remove");
+  }
+
+  get searchInput(): Locator {
+    return this.getByPlaceholder("input search text");
+  }
+
+  get searchButton(): Locator {
+    return this.getByRole("button", { name: "search" });
   }
 
   // Dynamic locators for integration-specific content
@@ -169,6 +159,18 @@ export class IntegrationsPage extends BasePage {
 
   integrationCellById(id: string): Locator {
     return this.getByRole("cell", { name: id, exact: true });
+  }
+
+  integrationRowById(id: string): Locator {
+    return this.getByRole("row").filter({ has: this.integrationCellById(id) });
+  }
+
+  integrationSettingsButtonById(id: string): Locator {
+    return this.integrationRowById(id).getByRole("cell", { name: "setting" }).locator("svg");
+  }
+
+  integrationCheckboxById(id: string): Locator {
+    return this.integrationRowById(id).getByRole("checkbox");
   }
 
   dialogIntegrationTextById(id: string): Locator {
