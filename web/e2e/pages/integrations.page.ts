@@ -120,8 +120,26 @@ export class IntegrationsPage extends BasePage {
     return this.getByRole("button", { name: "api Connect Integration" }).first();
   }
 
+  get connectButton(): Locator {
+    return this.getByRole("button", { name: "Connect", exact: true });
+  }
+
   get cancelButton(): Locator {
     return this.getByRole("button", { name: "Cancel", exact: true });
+  }
+
+  get readerRoleOption(): Locator {
+    return this.locator("div")
+      .filter({ hasText: /^Reader$/ })
+      .nth(4);
+  }
+
+  get writerRoleOption(): Locator {
+    return this.getByTitle("Writer");
+  }
+
+  get removeButton(): Locator {
+    return this.getByText("Remove");
   }
 
   get searchInput(): Locator {
@@ -143,6 +161,14 @@ export class IntegrationsPage extends BasePage {
 
   integrationRowById(id: string): Locator {
     return this.getByRole("row").filter({ has: this.integrationCellById(id) });
+  }
+
+  integrationSettingsButtonById(id: string): Locator {
+    return this.integrationRowById(id).getByRole("cell", { name: "setting" }).locator("svg");
+  }
+
+  integrationCheckboxById(id: string): Locator {
+    return this.integrationRowById(id).getByRole("checkbox");
   }
 
   dialogIntegrationTextById(id: string): Locator {

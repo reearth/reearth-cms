@@ -1,4 +1,5 @@
 import { expect, test } from "@reearth-cms/e2e/fixtures/test";
+import { isMockAccountsMode } from "@reearth-cms/e2e/helpers/accounts.helper";
 import { getId } from "@reearth-cms/e2e/helpers/mock.helper";
 
 let id: string;
@@ -17,14 +18,13 @@ test.afterEach(async ({ integrationsPage }) => {
   await expect(integrationsPage.integrationTextById(id)).toBeHidden();
 });
 
-// CMS has one workspace, and an integration the user creates is a member of it straight away,
-// with the Owner role. Connecting an integration, changing its role and removing it from the
-// workspace are not supported (they return "not supported in mock mode"), so the test checks
-// the membership it gets on creation.
-test("Created integration is listed in the workspace and can be searched", async ({
-  integrationsPage,
-  page,
-}) => {
+// The test runs in both accounts modes. In mock mode (`REEARTH_CMS_ACCOUNTS_MOCK=true`) CMS has one
+// workspace, and an integration the user creates is a member of it straight away, with the Owner
+// role; connecting it, changing its role and removing it are not supported. In the normal mode,
+// the test connects the integration, changes its role and removes it.
+test("Integration membership and searching has succeeded", async ({ integrationsPage, page }) => {
+  const mockMode = await isMockAccountsMode(page);
+
   await test.step("Create integration", async () => {
     await integrationsPage.myIntegrationsMenuItem.click();
     await expect(integrationsPage.createIntegrationButton).toBeVisible();
@@ -36,13 +36,30 @@ test("Created integration is listed in the workspace and can be searched", async
     await integrationsPage.descriptionInput.fill("e2e integration description");
     await integrationsPage.clickAndExpectSuccess(integrationsPage.createButton);
     await page.waitForLoadState("networkidle");
-  });
-
-  await test.step("Verify integration is a member of the workspace", async () => {
     await integrationsPage.integrationsMenuItem.click();
     await page.waitForLoadState("networkidle");
-    await expect(integrationsPage.integrationCellById(id)).toBeVisible();
-    await expect(integrationsPage.integrationRowById(id)).toContainText("Owner");
+  });
+
+  if (mockMode) {
+    await test.step("Verify integration is a member as Owner (mock mode)", async () => {
+      await expect(integrationsPage.integrationCellById(id)).toBeVisible();
+      await expect(integrationsPage.integrationRowById(id)).toContainText("Owner");
+    });
+  } else {
+    await test.step("Connect integration", async () => {
+      await expect(integrationsPage.integrationCellById(id)).toBeHidden();
+      await expect(integrationsPage.connectIntegrationButton).toBeVisible();
+      await integrationsPage.connectIntegrationButton.click();
+      await expect(integrationsPage.dialogIntegrationTextById(id)).toBeVisible();
+      await integrationsPage.dialogIntegrationTextById(id).click();
+      await expect(integrationsPage.connectButton).toBeVisible();
+      await integrationsPage.clickAndExpectSuccess(integrationsPage.connectButton);
+      await page.waitForLoadState("networkidle");
+      await expect(integrationsPage.integrationCellById(id)).toBeVisible();
+    });
+  }
+
+  await test.step("Verify the connect dialog doesn't offer a member", async () => {
     await expect(integrationsPage.connectIntegrationButton).toBeVisible();
     await integrationsPage.connectIntegrationButton.click();
     await expect(integrationsPage.cancelButton).toBeVisible();
@@ -50,6 +67,26 @@ test("Created integration is listed in the workspace and can be searched", async
     await integrationsPage.cancelButton.click();
     await page.waitForLoadState("networkidle");
   });
+
+  if (!mockMode) {
+    await test.step("Update role", async () => {
+      await integrationsPage.searchInput.click();
+      await integrationsPage.searchInput.fill(id);
+      await integrationsPage.searchButton.click();
+      await page.waitForLoadState("networkidle");
+      await expect(integrationsPage.integrationSettingsButtonById(id)).toBeVisible();
+      await integrationsPage.integrationSettingsButtonById(id).click();
+      await expect(integrationsPage.readerRoleOption).toBeVisible();
+      await integrationsPage.readerRoleOption.click();
+      await integrationsPage.writerRoleOption.click();
+      await expect(integrationsPage.saveButton).toBeVisible();
+      await integrationsPage.clickAndExpectSuccess(integrationsPage.saveButton);
+      await expect(integrationsPage.integrationRowById(id)).toContainText("Writer", {
+        ignoreCase: true,
+      });
+      await page.waitForLoadState("networkidle");
+    });
+  }
 
   await test.step("Test search filtering", async () => {
     await integrationsPage.searchInput.click();
@@ -63,4 +100,21 @@ test("Created integration is listed in the workspace and can be searched", async
     await page.waitForLoadState("networkidle");
     await expect(integrationsPage.integrationCellById(id)).toBeVisible();
   });
+
+  if (!mockMode) {
+    await test.step("Remove integration from the workspace and verify", async () => {
+      // Select only this integration's row: the workspace may have other integrations.
+      await integrationsPage.integrationCheckboxById(id).check();
+      await expect(integrationsPage.removeButton).toBeVisible();
+      await integrationsPage.clickAndExpectSuccess(integrationsPage.removeButton);
+      await page.waitForLoadState("networkidle");
+      await expect(integrationsPage.integrationCellById(id)).toBeHidden();
+      await expect(integrationsPage.connectIntegrationButton).toBeVisible();
+      await integrationsPage.connectIntegrationButton.click();
+      await expect(integrationsPage.dialogIntegrationTextById(id)).toBeVisible();
+      await expect(integrationsPage.cancelButton).toBeVisible();
+      await integrationsPage.cancelButton.click();
+      await page.waitForLoadState("networkidle");
+    });
+  }
 });
