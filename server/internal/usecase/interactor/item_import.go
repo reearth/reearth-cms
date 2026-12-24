@@ -856,7 +856,7 @@ func itemsParamsFrom(chunk []map[string]any, isGeoJson bool, geoField *string, s
 				return nil, rerror.ErrInvalidParams
 			}
 			geoFieldId := id.FieldIDFromRef(geoField)
-			f := sp.FieldByIDOrKey(geoFieldId, &geoFieldKey)
+			f := sp.Schema().FieldByIDOrKey(geoFieldId, &geoFieldKey)
 			if f == nil || !f.IsGeometryField() {
 				return nil, rerror.ErrInvalidParams
 			}

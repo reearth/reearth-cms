@@ -196,7 +196,7 @@ func buildFieldMap(headers []string, sp schema.Package) (map[string]*schema.Fiel
 		}
 		key := id.NewKey(h)
 		if key.IsValid() {
-			if f := sp.FieldByIDOrKey(nil, &key); f != nil {
+			if f := sp.Schema().FieldByIDOrKey(nil, &key); f != nil {
 				fieldMap[h] = f
 				columns = append(columns, matchedCSVColumn(h, f))
 				continue
