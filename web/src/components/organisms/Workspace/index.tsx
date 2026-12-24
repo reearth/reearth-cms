@@ -9,6 +9,7 @@ const Workspace: React.FC = () => {
     coverImageUrl,
     projects,
     loading,
+    role,
     hasCreateRight,
     page,
     pageSize,
@@ -29,6 +30,7 @@ const Workspace: React.FC = () => {
       coverImageUrl={coverImageUrl}
       projects={projects}
       loading={loading}
+      role={role}
       hasCreateRight={hasCreateRight}
       page={page}
       pageSize={pageSize}

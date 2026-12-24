@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Notification from "@reearth-cms/components/atoms/Notification";
 import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
 import type { SortBy } from "@reearth-cms/components/molecules/Workspace/types";
+import { WorkspaceUtils } from "@reearth-cms/components/molecules/Workspace/utils";
 import { fromGraphQLProject } from "@reearth-cms/components/organisms/DataConverters/project";
 import type { Project as GQLProject } from "@reearth-cms/gql/__generated__/graphql.generated";
 import {
@@ -54,6 +55,11 @@ export default () => {
 
   const { data: meData } = useQuery(GetMeDocument);
   const username = useMemo(() => meData?.me?.name || "", [meData?.me?.name]);
+  const role = useMemo(
+    () =>
+      currentWorkspace ? WorkspaceUtils.findUserRole(currentWorkspace, meData?.me?.id) : undefined,
+    [currentWorkspace, meData?.me?.id],
+  );
 
   const {
     data,
@@ -168,6 +174,7 @@ export default () => {
     coverImageUrl,
     projects,
     loading,
+    role,
     hasCreateRight,
     page,
     pageSize,

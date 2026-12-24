@@ -42,4 +42,21 @@ describe("Create project button", () => {
 
     expect(screen.getByRole("button")).toHaveAttribute("disabled");
   });
+
+  test("explains the disabled button to a Reader on hover", async () => {
+    render(
+      <CreateProjectButton
+        role="READER"
+        hasCreateRight={false}
+        onProjectCreate={onProjectCreate}
+        onProjectAliasCheck={onProjectAliasCheck}
+      />,
+    );
+
+    await user.hover(screen.getByRole("button"));
+
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Readers can't create projects. Ask an Owner or Maintainer.",
+    );
+  });
 });

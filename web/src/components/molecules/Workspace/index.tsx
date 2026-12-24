@@ -1,10 +1,16 @@
+import styled from "@emotion/styled";
+
 import InnerContent from "@reearth-cms/components/atoms/InnerContents/basic";
 import ContentSection from "@reearth-cms/components/atoms/InnerContents/ContentSection";
 import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
+import RoleNotice from "@reearth-cms/components/molecules/Common/RolePermission/RoleNotice";
+import { RoleNoticeType } from "@reearth-cms/components/molecules/Common/RolePermission/types";
+import type { Role } from "@reearth-cms/components/molecules/Member/types";
 import ProjectList from "@reearth-cms/components/molecules/ProjectList/ProjectList";
 import CreateProjectButton from "@reearth-cms/components/molecules/Workspace/CreateProjectButton";
 import Greeting from "@reearth-cms/components/molecules/Workspace/Greeting";
 import type { Project, SortBy } from "@reearth-cms/components/molecules/Workspace/types";
+import { AntdToken } from "@reearth-cms/utils/style";
 
 import WorkspaceHeader from "./WorkspaceHeader";
 
@@ -14,6 +20,7 @@ type Props = {
   coverImageUrl?: string;
   projects: Project[];
   loading: boolean;
+  role?: Role;
   hasCreateRight: boolean;
   page: number;
   pageSize: number;
@@ -33,6 +40,7 @@ const WorkspaceWrapper: React.FC<Props> = ({
   coverImageUrl,
   projects,
   loading,
+  role,
   hasCreateRight,
   page,
   pageSize,
@@ -53,18 +61,21 @@ const WorkspaceWrapper: React.FC<Props> = ({
         headerActions={
           <CreateProjectButton
             privateProjectsAllowed={privateProjectsAllowed}
+            role={role}
             hasCreateRight={hasCreateRight}
             onProjectCreate={onProjectCreate}
             onProjectAliasCheck={onProjectAliasCheck}
           />
         }
         hasPadding={false}>
+        <StyledRoleNotice notice={RoleNoticeType.WORKSPACE_PROJECTS} role={role} />
         <WorkspaceHeader
           onProjectSearch={onProjectSearch}
           onProjectSort={onProjectSort}
           projectSort={projectSort}
         />
         <ProjectList
+          role={role}
           hasCreateRight={hasCreateRight}
           projects={projects}
           loading={loading}
@@ -80,5 +91,9 @@ const WorkspaceWrapper: React.FC<Props> = ({
     </InnerContent>
   );
 };
+
+const StyledRoleNotice = styled(RoleNotice)`
+  margin: ${AntdToken.SPACING.LG}px ${AntdToken.SPACING.LG}px 0;
+`;
 
 export default WorkspaceWrapper;

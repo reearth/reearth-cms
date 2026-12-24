@@ -4,10 +4,14 @@ import Button from "@reearth-cms/components/atoms/Button";
 import Icon from "@reearth-cms/components/atoms/Icon";
 import type { FormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
 import ProjectCreationModal from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
+import PermissionTooltip from "@reearth-cms/components/molecules/Common/RolePermission/PermissionTooltip";
+import { PermissionAction } from "@reearth-cms/components/molecules/Common/RolePermission/types";
+import type { Role } from "@reearth-cms/components/molecules/Member/types";
 import { useT } from "@reearth-cms/i18n";
 
 type Props = {
   privateProjectsAllowed?: boolean;
+  role?: Role;
   hasCreateRight: boolean;
   onProjectCreate: (values: FormValues) => Promise<void>;
   onProjectAliasCheck: (alias: string) => Promise<boolean>;
@@ -15,6 +19,7 @@ type Props = {
 
 const CreateProjectButton: React.FC<Props> = ({
   privateProjectsAllowed,
+  role,
   hasCreateRight,
   onProjectCreate,
   onProjectAliasCheck,
@@ -42,13 +47,15 @@ const CreateProjectButton: React.FC<Props> = ({
 
   return (
     <>
-      <Button
-        onClick={handleProjectModalOpen}
-        type="primary"
-        icon={<Icon icon="plus" />}
-        disabled={!hasCreateRight}>
-        {t("New Project")}
-      </Button>
+      <PermissionTooltip role={role} action={PermissionAction.CREATE_PROJECT} placement="left">
+        <Button
+          onClick={handleProjectModalOpen}
+          type="primary"
+          icon={<Icon icon="plus" />}
+          disabled={!hasCreateRight}>
+          {t("New Project")}
+        </Button>
+      </PermissionTooltip>
       <ProjectCreationModal
         privateProjectsAllowed={privateProjectsAllowed}
         open={projectModalShown}

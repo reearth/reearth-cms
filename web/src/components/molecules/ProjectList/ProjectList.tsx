@@ -3,6 +3,7 @@ import styled from "@emotion/styled";
 import Loading from "@reearth-cms/components/atoms/Loading";
 import Pagination from "@reearth-cms/components/atoms/Pagination";
 import type { FormValues as ProjectFormValues } from "@reearth-cms/components/molecules/Common/ProjectCreationModal";
+import type { Role } from "@reearth-cms/components/molecules/Member/types";
 import ProjectCard from "@reearth-cms/components/molecules/ProjectList/ProjectCard";
 import CreateProjectButton from "@reearth-cms/components/molecules/Workspace/CreateProjectButton";
 import type { ProjectListItem } from "@reearth-cms/components/molecules/Workspace/types";
@@ -10,6 +11,7 @@ import { useT, Trans } from "@reearth-cms/i18n";
 import { AntdColor, AntdToken } from "@reearth-cms/utils/style";
 
 type Props = {
+  role?: Role;
   hasCreateRight: boolean;
   projects: ProjectListItem[];
   loading: boolean;
@@ -23,6 +25,7 @@ type Props = {
 };
 
 const ProjectList: React.FC<Props> = ({
+  role,
   hasCreateRight,
   projects,
   loading,
@@ -46,6 +49,7 @@ const ProjectList: React.FC<Props> = ({
           <Wrapper>
             <Suggestion>{t("Create a new project")}</Suggestion>
             <CreateProjectButton
+              role={role}
               hasCreateRight={hasCreateRight}
               onProjectCreate={onProjectCreate}
               onProjectAliasCheck={onProjectAliasCheck}
