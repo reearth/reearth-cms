@@ -17,7 +17,18 @@
     "jsx": "react-jsx",
     "paths": {
       "@reearth-cms/e2e/*": ["./e2e/*"],
-      "@reearth-cms/*": ["./src/*"]
+      "@reearth-cms/*": ["./src/*"],
+      // Storybook publishes its types only through package.json "exports", which "Node10" doesn't
+      // read. Point at the files directly until moduleResolution moves on (see below).
+      "@storybook/react": ["./node_modules/@storybook/react/dist/index.d.ts"],
+      "storybook/internal/*": [
+        "./node_modules/storybook/dist/*/index.d.ts",
+        "./node_modules/storybook/dist/*.d.ts"
+      ],
+      "storybook/*": [
+        "./node_modules/storybook/dist/*/index.d.ts",
+        "./node_modules/storybook/dist/*.d.ts"
+      ]
     },
     "types": ["@testing-library/jest-dom"],
     "maxNodeModuleJsDepth": 10,
@@ -28,8 +39,7 @@
     // resolution under Bundler mode) that need dedicated investigation — deferred for now.
     "ignoreDeprecations": "6.0"
   },
-  "include": ["src", "e2e", "codegen.ts"],
-  "exclude": ["src/**/*.stories.tsx"],
+  "include": ["src", "e2e", "codegen.ts", ".storybook/preview.tsx"],
   "ts-node": {
     "compilerOptions": {
       "module": "CommonJS"
