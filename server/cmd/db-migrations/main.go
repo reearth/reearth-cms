@@ -20,6 +20,7 @@ var commands = map[string]command{
 	"metadata-item-threads": MetadataItemThreads,
 	"geometry-unification":  GeometryUnification,
 	"project-alias":         ProjectAlias,
+	"reference-field-model": ReferenceFieldModel,
 }
 
 func main() {
