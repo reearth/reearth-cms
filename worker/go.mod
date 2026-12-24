@@ -13,7 +13,7 @@ require (
 	github.com/labstack/echo/v5 v5.4.7
 	github.com/oklog/ulid/v2 v2.1.2
 	github.com/reearth/reearth-cms/shared v0.0.0
-	github.com/reearth/reearthx v0.0.0-20261126113950-961ea2e2b719
+	github.com/reearth/reearthx v0.0.0-20261223060634-e999c19b5c64
 	github.com/samber/lo v1.53.0
 	github.com/stretchr/testify v1.12.1
 	go.mongodb.org/mongo-driver v1.17.10
@@ -74,7 +74,7 @@ require (
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto v0.0.0-20261123191846-1e707ab9fbc2 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261123191846-1e707ab9fbc2 // indirect
