@@ -202,6 +202,9 @@ func (i *Item) ApplyInput(inputs FieldInputList, sp *schema.Package) (changed Fi
 	topLevel := lo.Filter(inputs.TopLevel(), func(in FieldInput, _ int) bool {
 		return s.FieldByIDOrKey(in.Field, in.Key) != nil
 	})
+	if hasDuplicatedInputs(topLevel, s) {
+		return nil, nil, ErrDuplicatedField
+	}
 	changed, errs = parseInputs(topLevel, s)
 	i.updateFields(changed)
 
@@ -241,6 +244,27 @@ func parseInputs(inputs FieldInputList, s *schema.Schema) (Fields, schema.FieldV
 	return fields, errs
 }
 
+// hasDuplicatedInputs reports whether two inputs set the same field of s in the same group instance, by id or by key.
+func hasDuplicatedInputs(inputs FieldInputList, s *schema.Schema) bool {
+	type key struct {
+		field FieldID
+		group ItemGroupID
+	}
+	seen := map[key]struct{}{}
+	for _, in := range inputs {
+		sf := s.FieldByIDOrKey(in.Field, in.Key)
+		if sf == nil {
+			continue
+		}
+		k := key{field: sf.ID(), group: lo.FromPtr(in.Group)}
+		if _, ok := seen[k]; ok {
+			return true
+		}
+		seen[k] = struct{}{}
+	}
+	return false
+}
+
 func parseGroupInputs(inputs FieldInputList, sp *schema.Package, itemFields Fields) (Fields, schema.FieldValidationErrors, error) {
 	var res Fields
 	var errs schema.FieldValidationErrors
@@ -266,7 +290,11 @@ func parseGroupInputs(inputs FieldInputList, sp *schema.Package, itemFields Fiel
 			continue
 		}
 
-		fields, fieldErrs := parseInputs(inputs.InGroups(mvg), groupSchema)
+		groupInputs := inputs.InGroups(mvg)
+		if hasDuplicatedInputs(groupInputs, groupSchema) {
+			return nil, nil, ErrDuplicatedField
+		}
+		fields, fieldErrs := parseInputs(groupInputs, groupSchema)
 		errs = append(errs, fieldErrs...)
 		res = append(res, fields...)
 	}
