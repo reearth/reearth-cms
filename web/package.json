@@ -165,10 +165,10 @@
     "**/@allurereport/**/i18next": "26.3.6",
     "**/@ant-design/pro-layout/path-to-regexp": "8.4.2",
     "**/@firebase/firestore/@grpc/grpc-js": "1.14.7",
-    "**/@joshwooding/vite-plugin-react-docgen-typescript/glob": "14.0.9",
-    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.22",
+    "**/@joshwooding/vite-plugin-react-docgen-typescript/glob": "15.0.14",
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.25",
     "**/eslint-config-reearth/eslint-plugin-import-x": "4.20.4",
-    "**/graphql-config/minimatch": "11.0.22",
+    "**/graphql-config/minimatch": "11.0.25",
     "**/monaco-editor/dompurify": "3.5.2"
   }
 }
